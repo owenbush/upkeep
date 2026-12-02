@@ -268,3 +268,54 @@ func (c *Client) issuesForStatus(projectNid int, status IssueStatus) []Issue {
 		}
 	}
 }
+
+// commentPageSize is how many comments api-d7 is asked for at a time, and
+// maxCommentPages bounds how many pages are read. A thousand replies is far
+// past any issue upkeep is pointed at, and an unbounded loop against a
+// paginating API is how a bug becomes a denial of service against somebody
+// else's server.
+const (
+	commentPageSize = 100
+	maxCommentPages = 10
+)
+
+// IssueComments is every published reply on an issue, oldest first.
+//
+// Reports false when a page could not be read, with the reason in Warnings —
+// a partial thread would read as the whole conversation, which is the
+// under-reporting this client exists not to do. Hitting the page bound is
+// warned about rather than refused: the first thousand replies are still
+// worth showing, as long as nobody mistakes them for all of them.
+//
+// Not cached, unlike Issue: one command asks once, and holding every thread a
+// long run touches would be memory spent for no second reader.
+func (c *Client) IssueComments(nid int) ([]IssueComment, bool) {
+	comments := []IssueComment{}
+
+	for page := 0; page < maxCommentPages; page++ {
+		data, ok := c.getJSON(
+			fmt.Sprintf("%s/comment.json?node=%d&sort=created&direction=ASC&limit=%d&page=%d",
+				c.apiBase, nid, commentPageSize, page),
+			fmt.Sprintf("the comments on issue #%d", nid),
+		)
+		if !ok {
+			return nil, false
+		}
+
+		for _, entry := range listOf(data) {
+			comments = append(comments, IssueCommentFrom(entry))
+		}
+
+		// api-d7 names a next page only when there is one, which is a
+		// better stop than a short page: a page of exactly the limit would
+		// otherwise cost a request that returns nothing.
+		if _, more := data["next"]; !more {
+			return comments, true
+		}
+	}
+
+	c.warn("issue #%d has more than %d comments; only the first %d are shown.",
+		nid, commentPageSize*maxCommentPages, commentPageSize*maxCommentPages)
+
+	return comments, true
+}

@@ -1,0 +1,42 @@
+{
+  "upkeep": "1.0.0",
+  "schema": 1,
+  "command": "issue",
+  "warnings": [],
+  "data": {
+    "module": "pathauto",
+    "nid": 3223746,
+    "url": "https://www.drupal.org/project/pathauto/issues/3223746",
+    "issue": {
+      "nid": 3223746,
+      "title": "Fix the alias cache",
+      "status": "needs work",
+      "priority": "Normal",
+      "version": "8.x-1.x-dev",
+      "url": "https://www.drupal.org/project/pathauto/issues/3223746",
+      "patches": 0,
+      "category": "Bug report",
+      "component": "Code",
+      "description": "## Problem\n\nThe alias cache is never cleared."
+    },
+    "comments": [
+      {
+        "author": "maintainer",
+        "created": "2026-09-01T08:05:00Z",
+        "body": "Needs a test."
+      },
+      {
+        "author": "contributor",
+        "body": "Added one."
+      }
+    ],
+    "merge_request": {
+      "iid": 9,
+      "title": "Issue #3223746: Fix the alias cache",
+      "draft": false,
+      "source_branch": "3223746-fix-the-alias-cache",
+      "web_url": "https://git.drupalcode.org/project/pathauto/-/merge_requests/9",
+      "head_sha": "abc123"
+    }
+  }
+}

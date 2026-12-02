@@ -185,6 +185,9 @@ func issueFromRow(row map[string]any, project Project) drupal.Issue {
 		URL:     entry.str("web_url", ""),
 		Project: project.Path,
 		Status:  drupal.StatusActive,
+		// Markdown, with the inline HTML drupal.org's own templates write
+		// reduced to what the page shows — see drupal.MarkdownText.
+		Description: drupal.MarkdownText(entry.str("description", "")),
 	}
 	// The structural state is the floor. A closed issue carrying no reason
 	// label is plainly fixed, which is 92 of helper's 100 closed issues.

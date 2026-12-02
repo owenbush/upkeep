@@ -36,8 +36,8 @@ Name a module for its rows: `upkeep dashboard pathauto --json`.
 
 ## Use --json, not the tables
 
-Nine commands take `--json`: `dashboard`, `issues`, `patches`, `check`,
-`patch:check`, `status`, `review`, `publish`, `patch:promote`.
+Ten commands take `--json`: `dashboard`, `issues`, `issue`, `patches`,
+`check`, `patch:check`, `status`, `review`, `publish`, `patch:promote`.
 
 Do not parse the tables. They truncate titles to fit a column, print `–` for an
 empty cell, and set column widths from the widest row. The JSON carries the
@@ -158,6 +158,21 @@ committed database fixture before the work, on `check`, `patch:check` and
 is the point. On `review` be aware somebody may have been using that site.
 
 Nothing loads a fixture unless asked: there is no default and no inference.
+
+## Read the issue before you work it
+
+```bash
+upkeep issue <module> --issue <nid> --json
+```
+
+The description and every comment, from whichever queue the project uses
+(drupal.org, or GitLab for a project that has moved), with no merge request
+needed and no browser opened. Read it before writing a fix. `upkeep start`
+prints the description too, but not the comments, and the comments are often
+where the agreed approach is.
+
+`comments` is `[]` when nobody has replied and `null` when the thread could not
+be read. Do not report "no comments" from a `null`.
 
 ## Any module, registered or not
 

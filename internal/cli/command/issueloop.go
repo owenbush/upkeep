@@ -16,125 +16,6 @@ import (
 	"github.com/owenbush/upkeep/internal/workflow"
 )
 
-// NewIssue builds the issue command.
-//
-// Shows the drupal.org issue linked to a merge request and opens it in the
-// browser — the quickest path to changing an issue status, since the
-// drupal.org API is read-only and the change is a browser action.
-func NewIssue(clients cli.GitlabClients, issues IssueClients, browser cli.Browser) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "issue <module> <mr>",
-		Short: "Show and open the drupal.org issue linked to a merge request",
-		Args:  cobra.ExactArgs(2),
-	}
-	cli.Describe(cmd, cli.Traits{
-		Changes:    cli.ChangesNothing,
-		Credential: cli.CredentialNone,
-	})
-	cli.AddNoOpen(cmd)
-	cli.AddCockpit(cmd)
-	cli.AddModuleCompletion(cmd)
-
-	cmd.RunE = cli.Run(func(cmd *cobra.Command, args []string) (int, error) {
-		return runIssue(cmd, clients, issues, browser, args[0], args[1])
-	})
-
-	return cmd
-}
-
-func runIssue(
-	cmd *cobra.Command, clients cli.GitlabClients, issues IssueClients,
-	browser cli.Browser, moduleName, rawIID string,
-) (int, error) {
-	where, err := cli.Cockpit(cmd)
-	if err != nil {
-		return 0, err
-	}
-	modules, err := cli.Modules(where)
-	if err != nil {
-		return 0, err
-	}
-	module, err := cli.ResolveModule(where, modules, moduleName)
-	if err != nil {
-		return 0, err
-	}
-	iid, err := cli.MrIID(rawIID)
-	if err != nil {
-		return 0, err
-	}
-
-	client := cli.ReadingClient(cmd, clients)
-
-	project, failure := client.Project(module.Project)
-	if failure != nil {
-		return 0, fmt.Errorf("could not resolve project [%s]: %s", failure.ShortCode(), failure.Message)
-	}
-
-	mergeRequest, failure := client.MergeRequest(*project, iid)
-	if failure != nil {
-		return 0, fmt.Errorf("could not fetch MR !%d [%s]: %s", iid, failure.ShortCode(), failure.Message)
-	}
-
-	nid, found := drupal.ExtractIssue(
-		mergeRequest.Title, mergeRequest.SourceBranch, mergeRequest.Description)
-	if !found {
-		return 0, fmt.Errorf(
-			"no issue number found in MR !%d. Checked title (%q) and branch (%q) — "+
-				"neither contains an issue reference",
-			iid, mergeRequest.Title, mergeRequest.SourceBranch,
-		)
-	}
-
-	issueURL := drupal.IssueURL(nid)
-
-	cli.Printf(cmd, "Issue #%d\n", nid)
-	if issue, readable := issues.Issues().Issue(module.Name, nid); readable {
-		describeIssue(cmd, issue)
-		issueURL = issue.URL
-	} else {
-		cli.Printf(cmd, "  URL:        %s\n", issueURL)
-		cli.Println(cmd,
-			"  (Could not fetch issue details from drupal.org — the URL is still valid.)")
-	}
-	cli.Printf(cmd, "  MR:         !%d %q\n", mergeRequest.IID, mergeRequest.Title)
-	cli.Println(cmd, "")
-
-	if !cli.Switched(cmd, cli.FlagNoOpen) {
-		if browser.Open(issueURL) {
-			cli.Println(cmd, "Opened in browser. Change the status on the drupal.org issue page.")
-		} else {
-			cli.Printf(cmd, "Could not open browser automatically. Visit: %s\n", issueURL)
-		}
-	}
-
-	return workflow.OK, nil
-}
-
-// describeIssue prints what drupal.org knows, omitting the fields it does not.
-//
-// Omitted rather than shown blank: an empty "Priority:" line is a field
-// somebody forgot, while its absence is the API not having said.
-func describeIssue(cmd *cobra.Command, issue drupal.Issue) {
-	cli.Printf(cmd, "  Title:      %s\n", issue.Title)
-	cli.Printf(cmd, "  Status:     %s\n", issue.Status)
-
-	for _, field := range []struct {
-		label string
-		value string
-	}{
-		{"Priority", issue.PriorityLabel()},
-		{"Category", issue.Category},
-		{"Version", issue.Version},
-		{"Component", issue.Component},
-	} {
-		if field.value != "" {
-			cli.Printf(cmd, "  %-11s %s\n", field.label+":", field.value)
-		}
-	}
-
-	cli.Printf(cmd, "  URL:        %s\n", issue.URL)
-}
-
 // NewStart builds the start command.
 //
 // Begins work on a drupal.org issue: an environment, and a branch to write on.
@@ -201,6 +82,7 @@ func runStart(
 	branch := branchFor(cmd, issue)
 
 	cli.Progressf(cmd, "Issue #%d %q (%s)", issue.Nid, issue.Title, issue.Status.ShortLabel())
+	describeWork(cmd, issue, module.Name)
 	cli.Progressf(cmd, "Target: Drupal core %s, module %s", coreMajor, module.Name)
 
 	engine, err := cli.Engine(cmd, engines, where)
@@ -235,6 +117,25 @@ func runStart(
 	cli.Println(cmd, environment.ProjectPath)
 
 	return workflow.OK, nil
+}
+
+// describeWork says what the issue asks for, at the moment somebody starts on
+// it (#82).
+//
+// On stderr with the rest of the progress, because stdout is the path and
+// nothing else — `cd $(upkeep start …)` is how this is used. The description
+// only: it arrived with the issue at no extra cost, while the comments are a
+// request or more of their own, and `issue --issue` is named for anyone who
+// wants the whole thread rather than paid for on every start.
+func describeWork(cmd *cobra.Command, issue drupal.Issue, moduleName string) {
+	if issue.Description == "" {
+		cli.Progressf(cmd, "The issue has no description.")
+	} else {
+		cli.Progressf(cmd, "")
+		cli.Progressf(cmd, "%s", indent(issue.Description, "  "))
+		cli.Progressf(cmd, "")
+	}
+	cli.Progressf(cmd, "Comments: upkeep issue %s --issue %d", moduleName, issue.Nid)
 }
 
 // requireIssue reads an issue, refusing a node id that cannot be one.

@@ -47,6 +47,7 @@ type IssueQueues struct {
 type drupalQueue interface {
 	ProjectIssues(machineName string, statuses []drupal.IssueStatus) []drupal.Issue
 	Issue(nid int) (drupal.Issue, bool)
+	IssueComments(nid int) ([]drupal.IssueComment, bool)
 	User(uid int) (drupal.User, bool)
 	// UsesDrupalIssueQueue is drupal.org's own statement about where the
 	// project keeps its issues.
@@ -60,6 +61,7 @@ type gitlabQueue interface {
 	Project(moduleOrPath string) (*gitlab.Project, *gitlab.Failure)
 	OpenIssues(project gitlab.Project) ([]drupal.Issue, *gitlab.Failure)
 	Issue(project gitlab.Project, iid int) (*drupal.Issue, bool)
+	IssueComments(project gitlab.Project, iid int) ([]drupal.IssueComment, *gitlab.Failure)
 }
 
 // Queue names an issue queue, for the commands that tell you which was read.
@@ -183,6 +185,36 @@ func (q *IssueQueues) Issue(machineName string, nid int) (drupal.Issue, bool) {
 	}
 
 	return *issue, true
+}
+
+// IssueComments is the conversation on one issue, from the queue that holds
+// it.
+//
+// Routed exactly as Issue is, and for the same reason: a migrated project's
+// iid is also some unrelated drupal.org node's id, so asking api-d7 for its
+// comments would return somebody else's thread with nothing to show it.
+// Reports false when the thread could not be read, with the reason in
+// Warnings — never an empty thread, which would read as nobody having said
+// anything.
+func (q *IssueQueues) IssueComments(machineName string, nid int) ([]drupal.IssueComment, bool) {
+	if !q.readsGitLab(machineName) {
+		return q.drupalClient.IssueComments(nid)
+	}
+
+	project, failure := q.gitlab().Project(machineName)
+	if failure == nil {
+		var comments []drupal.IssueComment
+		if comments, failure = q.gitlab().IssueComments(*project, nid); failure == nil {
+			return comments, true
+		}
+	}
+
+	q.note(fmt.Sprintf(
+		"could not read the comments on %s #%d [%s]: %s",
+		machineName, nid, failure.ShortCode(), failure.Message,
+	))
+
+	return nil, false
 }
 
 // User is the account that posted a patch file, which only drupal.org has.

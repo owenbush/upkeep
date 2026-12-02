@@ -27,7 +27,7 @@ Conventions worth knowing before the list:
 | [`exec`](#upkeep-exec) | Run a command in a module's environment directory |
 | [`explain`](#upkeep-explain) | Explain a term from upkeep's output |
 | [`init`](#upkeep-init) | Scaffold a new cockpit |
-| [`issue`](#upkeep-issue) | Show and open the drupal.org issue linked to a merge request |
+| [`issue`](#upkeep-issue) | Show an issue — its description and comments — by merge request or by number |
 | [`issue:assign`](#upkeep-issueassign) | Assign users to an issue (default: you) |
 | [`issue:fork`](#upkeep-issuefork) | Create the issue fork for an issue (posts /do:fork) |
 | [`issue:fork-checkout`](#upkeep-issuefork-checkout) | Check out an issue fork's branch in the module working copy |
@@ -83,7 +83,7 @@ program reads.
 | [`exec`](#upkeep-exec) | an environment | – | – | – | can do anything the command you hand it does |
 | [`explain`](#upkeep-explain) | nothing | – | – | – | – |
 | [`init`](#upkeep-init) | the cockpit | – | – | – | – |
-| [`issue`](#upkeep-issue) | nothing | – | – | – | – |
+| [`issue`](#upkeep-issue) | nothing | – | yes | – | – |
 | [`issue:assign`](#upkeep-issueassign) | drupal.org | **yes** | – | – | – |
 | [`issue:fork`](#upkeep-issuefork) | drupal.org | **yes** | – | – | – |
 | [`issue:fork-checkout`](#upkeep-issuefork-checkout) | your working copy | – | – | – | – |
@@ -370,19 +370,30 @@ Changes **the cockpit**.
 
 ## `upkeep issue`
 
-Show and open the drupal.org issue linked to a merge request
+Shows an issue's details, its description and its comments, from whichever
+queue the project uses (drupal.org, or GitLab for a project that has moved).
+
+  upkeep issue pathauto 9                  the issue merge request !9 names; opens it
+  upkeep issue pathauto --issue 3223746    an issue by its number; opens nothing
+  upkeep issue pathauto --issue 3223746 --json
+
+Reached from a merge request it also opens the issue page in your browser,
+which is where a status is changed (--no-open to skip that). By number it
+only reads, so it works before anyone has opened a merge request.
 
 ```
-upkeep issue <module> <mr> [flags]
+upkeep issue <module> [<mr>] [flags]
 ```
 
-Changes **nothing**.
+Changes **nothing**; `--json` for one JSON document on stdout.
 
 **Options**
 
 | Option | What it does |
 | --- | --- |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--issue=ISSUE` | Show this issue by its number, instead of the one a merge request names |
+| `--json` | Emit the result as a single JSON document on stdout instead of a table |
 | `--no-open` | Do not open the drupal.org issue in the browser |
 
 ## `upkeep issue:assign`

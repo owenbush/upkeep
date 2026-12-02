@@ -21,6 +21,9 @@ type fakeDrupalQueue struct {
 	scanned []string
 	reads   int
 	user    *drupal.User
+
+	comments     []drupal.IssueComment
+	commentReads int
 }
 
 func (f *fakeDrupalQueue) ProjectIssues(machineName string, _ []drupal.IssueStatus) []drupal.Issue {
@@ -36,6 +39,12 @@ func (f *fakeDrupalQueue) Issue(int) (drupal.Issue, bool) {
 	}
 
 	return *f.issue, true
+}
+
+func (f *fakeDrupalQueue) IssueComments(int) ([]drupal.IssueComment, bool) {
+	f.commentReads++
+
+	return f.comments, f.comments != nil
 }
 
 func (f *fakeDrupalQueue) User(int) (drupal.User, bool) {
@@ -64,6 +73,10 @@ type fakeGitlabQueue struct {
 	listFails    *gitlab.Failure
 	scanned      []string
 	reads        int
+
+	comments     []drupal.IssueComment
+	commentsFail *gitlab.Failure
+	commentReads int
 }
 
 func (f *fakeGitlabQueue) Project(moduleOrPath string) (*gitlab.Project, *gitlab.Failure) {
@@ -87,6 +100,15 @@ func (f *fakeGitlabQueue) Issue(gitlab.Project, int) (*drupal.Issue, bool) {
 	f.reads++
 
 	return f.issue, f.issue != nil
+}
+
+func (f *fakeGitlabQueue) IssueComments(gitlab.Project, int) ([]drupal.IssueComment, *gitlab.Failure) {
+	f.commentReads++
+	if f.commentsFail != nil {
+		return nil, f.commentsFail
+	}
+
+	return f.comments, nil
 }
 
 // queuesFor builds a router over the two fakes.
@@ -533,5 +555,65 @@ func TestAnUndecidedReaderIsNotReadAsGitlab(t *testing.T) {
 func TestASourceThatCannotSayIsReadAsDrupalOrg(t *testing.T) {
 	if readFromGitLab(noIssues{}, "helper") {
 		t.Error("a source with no opinion was read as GitLab")
+	}
+}
+
+// Comments follow the issue: drupal.org for a project that has not moved.
+func TestCommentsOnAnUnmovedProjectAreReadFromDrupalOrg(t *testing.T) {
+	drupalSide := &fakeDrupalQueue{comments: []drupal.IssueComment{{Body: "from drupal.org"}}}
+	gitlabSide := &fakeGitlabQueue{comments: []drupal.IssueComment{{Body: "from GitLab"}}}
+	queues := queuesFor(drupalSide, gitlabSide)
+
+	comments, ok := queues.IssueComments("pathauto", 1)
+
+	if !ok || len(comments) != 1 || comments[0].Body != "from drupal.org" {
+		t.Fatalf("got %+v %v", comments, ok)
+	}
+	if gitlabSide.commentReads != 0 {
+		t.Error("it asked GitLab")
+	}
+}
+
+// And GitLab for one that has, where the same number on drupal.org is
+// somebody else's thread.
+func TestCommentsOnAMovedProjectAreReadFromGitlab(t *testing.T) {
+	drupalSide := &fakeDrupalQueue{
+		movedQueue: map[string]bool{"helper": true},
+		comments:   []drupal.IssueComment{{Body: "an unrelated node's thread"}},
+	}
+	gitlabSide := &fakeGitlabQueue{comments: []drupal.IssueComment{{Body: "from GitLab"}}}
+	queues := queuesFor(drupalSide, gitlabSide)
+
+	comments, ok := queues.IssueComments("helper", 3619172)
+
+	if !ok || len(comments) != 1 || comments[0].Body != "from GitLab" {
+		t.Fatalf("got %+v %v", comments, ok)
+	}
+	if drupalSide.commentReads != 0 {
+		t.Error("it asked drupal.org")
+	}
+}
+
+// Either GitLab read failing is a shortfall said in the warnings, never an
+// empty thread.
+func TestUnreadableGitlabCommentsAreAShortfall(t *testing.T) {
+	for name, gitlabSide := range map[string]*fakeGitlabQueue{
+		"project": {projectFails: &gitlab.Failure{Kind: gitlab.NotFound, Message: "no project"}},
+		"thread":  {commentsFail: &gitlab.Failure{Kind: gitlab.RequestRejected, Message: "refused"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			drupalSide := &fakeDrupalQueue{movedQueue: map[string]bool{"helper": true}}
+			queues := queuesFor(drupalSide, gitlabSide)
+
+			comments, ok := queues.IssueComments("helper", 7)
+
+			if ok || comments != nil {
+				t.Fatalf("got %+v %v", comments, ok)
+			}
+			warnings := queues.Warnings()
+			if len(warnings) != 1 || !strings.Contains(warnings[0], "comments on helper #7") {
+				t.Errorf("warnings %v", warnings)
+			}
+		})
 	}
 }
