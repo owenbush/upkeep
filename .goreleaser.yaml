@@ -110,24 +110,12 @@ snapshot:
   version_template: "{{ incpatch .Version }}-next"
 
 changelog:
-  # Grouped and filtered rather than a raw log: a release page is read by
-  # somebody deciding whether to upgrade.
-  #
-  # The *first* release has no previous tag to diff against, so this is the
-  # whole history — 223 commits after these filters, most of them about a PHP
-  # implementation that release deletes. Deliberately not worked around in
-  # config: tagging a release candidate first puts that wall on a prerelease
-  # nobody reads, and the release after it diffs against the candidate and is
-  # short. A `changelog.disable` would have cost every later release the thing
-  # this is for.
-  sort: asc
-  filters:
-    exclude:
-      - "^docs:"
-      - "^test:"
-      - "^chore:"
-      - Merge pull request
-      - Merge branch
+  # release-please writes the changelog (#83): it owns CHANGELOG.md and the
+  # notes on the release it creates, grouped from the same conventional
+  # commits this used to group. Generating a second one here would put the
+  # list on the release page twice. A tag pushed by hand gets the header and
+  # footer below and no list, which is the fallback's cost.
+  disable: true
 
 homebrew_casks:
   - name: upkeep
@@ -190,6 +178,11 @@ release:
   # formula pointing at assets nobody can download yet.
   draft: false
   prerelease: auto
+  # release-please has already created the release, with its notes, by the
+  # time this runs. Prepend puts the header and footer above those notes
+  # rather than replacing them; on a tag pushed by hand there is no release
+  # yet and this is created as before.
+  mode: prepend
   # What the thing is, above the commit list. A release page is the first page
   # most people see, and a list of commit subjects does not say what they are
   # looking at or whether they want it.
