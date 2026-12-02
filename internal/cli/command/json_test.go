@@ -32,6 +32,14 @@ type jsonCase struct {
 // that declares the trait and is missing here fails the suite.
 func jsonCases() map[string]jsonCase {
 	return map[string]jsonCase{
+		"issue": {want: "issue", run: func(t *testing.T) (int, string) {
+			root := anEnvironmentCockpit(t)
+			code, stdout, _ := runIssueLoop(t, aWorkingEngine(), aDescribedIssue(), noClients{},
+				cli.NoBrowser{}, "issue", "pathauto", "--issue", "3223746", "--json", "--cockpit="+root)
+
+			return code, stdout
+		}},
+
 		"issues": {want: "issues", run: func(t *testing.T) (int, string) {
 			root := aDashboardCockpit(t)
 			server := aQuietGitlab(t)

@@ -27,6 +27,7 @@ remember that the dashboard tells you what to type.
 | One module's rows in detail | `upkeep dashboard <module>` |
 | Every open issue, including ones nobody has touched | `upkeep issues <module>` |
 | Only issues nobody has contributed to | `upkeep issues <module> --unclaimed` |
+| What one issue asks for, and every comment on it | `upkeep issue <module> --issue <nid>` |
 | Issues carrying patch files rather than merge requests | `upkeep patches [<module>]` |
 | What a word in the output means | `upkeep explain <term>` |
 
@@ -201,7 +202,7 @@ Four appear nearly everywhere:
 | `--cockpit=<path>` | which cockpit to use, if not `$UPKEEP_COCKPIT` or the nearest directory at or above the current one holding a `registry.yml` |
 | `-v` | every line of the engine's own output, rather than the latest. The way to see a truncated check report in full |
 | `--fixture=<name>` | on the three commands above |
-| `--json` | one JSON document on stdout instead of a table, on the nine commands a program reads |
+| `--json` | one JSON document on stdout instead of a table, on the ten commands a program reads |
 
 `upkeep <command> --help` is authoritative for the rest, and
 [the reference](../commands.md) lists them all in one page.

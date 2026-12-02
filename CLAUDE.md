@@ -541,9 +541,9 @@ and was learned the hard way.
   dashboard asking what happened, where the first lines are where a check says
   what it was doing.
 - **`--json` is a published contract, and the internal models are not.**
-  `internal/report` declares the payloads; the nine commands a program reads
-  (`dashboard`, `issues`, `patches`, `check`, `patch:check`, `status`,
-  `review`, `publish`, `patch:promote`) emit them. **Not `json.Marshal` of the
+  `internal/report` declares the payloads; the ten commands a program reads
+  (`dashboard`, `issues`, `issue`, `patches`, `check`, `patch:check`,
+  `status`, `review`, `publish`, `patch:promote`) emit them. **Not `json.Marshal` of the
   internal structs**: `dashboard.Row` holds pointers into gitlab, gate, results
   and patches, so marshalling it would publish the whole internal object graph
   and freeze it — every field rename in those packages would become a breaking
@@ -1024,6 +1024,31 @@ and was learned the hard way.
   and report a verdict on the contribution alone. `publish` opens merge
   requests and never merges: proposing work for review is the opposite of the
   risk the one-approval-per-merge stance manages.
+- **An issue can be read by its number** (#82): `upkeep issue <module>
+  --issue <nid>` prints the details, the description and every comment, and
+  `start` prints the description. Before this the only way in was a merge
+  request, and the moment the description matters most is before one exists —
+  an agent told to stay inside upkeep had to stop and ask. The by-number form
+  **never opens a browser** (it exists to be read, often by something with no
+  browser), the merge request form still does, and `--json` never does.
+  `IssueSource.IssueComments` is routed like `Issue`, because a migrated
+  project's iid is also an unrelated drupal.org node's id and asking api-d7
+  would return somebody else's thread. **GitLab comments are read through
+  GraphQL, not REST**, because REST's `/issues/:iid/notes` answers 401 to an
+  anonymous read while the issue itself and GraphQL's `notes` connection both
+  answer — measured on helper 3619172. System notes are dropped. An unread
+  thread is `null` in the JSON and an empty one `[]`, and neither reader ever
+  returns a partial thread as a whole one. **drupal.org stores HTML**, so
+  `drupal.PlainText` reduces it (a deliberately small regexp reducer over the
+  filtered-HTML vocabulary, not a parser, and no new dependency);
+  **GitLab's Markdown carries HTML too** — the migration's issue template and
+  the bot's note on every migrated issue — so `drupal.MarkdownText` holds code
+  fences and spans aside and reduces the rest, which matches what the page
+  shows since GitLab renders inline HTML rather than printing it. The
+  description is **not** in `Issue.ToAPIMap`, so the dashboard snapshot does
+  not carry every open issue's prose for no reader; a command that shows an
+  issue reads it live. Comments are never read by a scan: they are a request
+  or more per issue.
 - `internal/patches/` — the patch-contribution surface. `patches.Select`
   decides *which* patch on an issue was meant (`--file` pins, `--latest` takes
   the newest, one candidate settles itself, several are `ambiguous` so the

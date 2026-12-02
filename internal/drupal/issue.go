@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // IssueFile is an attachment on an issue.
@@ -51,6 +52,27 @@ type Issue struct {
 	Component string
 	Category  string
 	Files     []IssueFile
+
+	// Description is what the issue asks for, as text: drupal.org's HTML
+	// body reduced by PlainText, or a GitLab issue's Markdown as written.
+	// Empty when the issue has none, or when it came from a snapshot — see
+	// ToAPIMap for why a snapshot does not carry it.
+	Description string
+}
+
+// IssueComment is one reply on an issue.
+//
+// Read only when somebody asks to see an issue, never by a scan: comments are
+// a request (or several) per issue, and a listing of ninety issues has no use
+// for them.
+type IssueComment struct {
+	// Author is the name the queue shows: a drupal.org username, or a GitLab
+	// one. Empty when the payload did not say.
+	Author string
+	// Created is when it was posted. Zero when the payload did not say.
+	Created time.Time
+	// Body is the comment as text, reduced the same way the description is.
+	Body string
 }
 
 // Patches are the attachments upkeep could apply.
@@ -141,6 +163,12 @@ func (f IssueFile) ToAPIMap() map[string]any {
 
 // ToAPIMap renders the issue back into the shape it was read from, so a
 // snapshot round-trips through the same narrowing a live fetch uses.
+//
+// The description is deliberately left out. Nothing that reads a snapshot
+// shows one — the dashboard, the gate and the patch surface are about status
+// and contributions — and writing every open issue's body into the cache would
+// grow it by the size of the queue's prose for no reader. A command that shows
+// an issue reads it live.
 func (i Issue) ToAPIMap() map[string]any {
 	var project any
 	if i.Project != "" {

@@ -4,6 +4,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // api-d7 is a Drupal 7 Services endpoint, and it is loose about types: a node
@@ -254,6 +255,9 @@ func IssueFrom(entry map[string]any) (Issue, bool) {
 		Category:  categoryLabel(intOr(entry, "field_issue_category")),
 		Files:     issueFilesFrom(entry),
 	}
+	if body, ok := entry["body"].(map[string]any); ok {
+		issue.Description = PlainText(stringField(body, "value"))
+	}
 	if issue.URL == "" {
 		issue.URL = IssueURL(nid)
 	}
@@ -362,4 +366,22 @@ func baseName(rawURL string) string {
 	}
 
 	return name
+}
+
+// IssueCommentFrom reads one api-d7 comment.
+//
+// Tolerant, like every reader here: a comment with an empty body arrives as an
+// empty list rather than an object, and a missing timestamp leaves Created
+// zero rather than inventing the epoch.
+func IssueCommentFrom(entry map[string]any) IssueComment {
+	comment := IssueComment{Author: stringField(entry, "name")}
+
+	if created, ok := intField(entry, "created"); ok && created > 0 {
+		comment.Created = time.Unix(int64(created), 0).UTC()
+	}
+	if body, ok := entry["comment_body"].(map[string]any); ok {
+		comment.Body = PlainText(stringField(body, "value"))
+	}
+
+	return comment
 }

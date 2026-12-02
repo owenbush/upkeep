@@ -28,6 +28,9 @@ type scriptedIssues struct {
 	users    map[int]drupal.User
 	warnings []string
 	scans    *int
+	// comments is each issue's thread; an issue absent from it reads as a
+	// thread that could not be read, not as an empty one.
+	comments map[int][]drupal.IssueComment
 }
 
 func (s scriptedIssues) Issues() IssueSource { return s }
@@ -42,6 +45,12 @@ func (s scriptedIssues) Issue(_ string, nid int) (drupal.Issue, bool) {
 	}
 
 	return drupal.Issue{}, false
+}
+
+func (s scriptedIssues) IssueComments(_ string, nid int) ([]drupal.IssueComment, bool) {
+	comments, known := s.comments[nid]
+
+	return comments, known
 }
 
 func (s scriptedIssues) User(uid int) (drupal.User, bool) {

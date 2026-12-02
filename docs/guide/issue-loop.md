@@ -28,6 +28,21 @@ most actionable row on the list. The old scan covered Needs Review and RTBC
 only — 42 of pathauto's 93 open issues — so everything Active, Needs work or
 Postponed was invisible, which is precisely where work begins.
 
+Read what an issue asks for, and what has been said on it, before starting:
+
+```bash
+upkeep issue pathauto --issue 3223746
+upkeep issue pathauto --issue 3223746 --json
+```
+
+That prints the issue's details, its description and every comment, oldest
+first, from whichever queue the project uses — drupal.org, or GitLab for a
+project that has moved. It needs no merge request and opens no browser.
+drupal.org stores issue text as HTML, so upkeep reduces it to readable text,
+keeping code blocks and link targets; GitLab's Markdown is shown as written,
+with any inline HTML reduced the same way. In the JSON, `comments` is `[]` when
+nobody has replied and `null` when the thread could not be read.
+
 Then:
 
 ```bash
@@ -35,6 +50,10 @@ cd $(upkeep start pathauto 3223746 --version=11)
 # ... write the fix, commit it ...
 upkeep publish pathauto 3223746
 ```
+
+`start` prints the issue's description as it begins, on stderr, so stdout is
+still only the path. It does not print the comments, which cost a request of
+their own; it names the `upkeep issue` command that does.
 
 `start` provisions the environment and opens a branch named to drupal.org's
 issue-fork convention (`<nid>-<slug>`), so drupal.org, GitLab and upkeep all

@@ -46,6 +46,12 @@ type IssueSource interface {
 	// api-d7 node id was global. Both callers always had the module in hand.
 	Issue(machineName string, nid int) (drupal.Issue, bool)
 
+	// IssueComments is the conversation on one issue, oldest first,
+	// reporting false when it could not be read. Asked only by a command
+	// showing a single issue: it costs a request or more per issue, which a
+	// scan has no use for.
+	IssueComments(machineName string, nid int) ([]drupal.IssueComment, bool)
+
 	// User is the account that posted a file, which is what a promotion
 	// credits the work to.
 	User(uid int) (drupal.User, bool)

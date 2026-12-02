@@ -43,6 +43,7 @@ func TestTheWirePayloadsHoldTheirShape(t *testing.T) {
 		"review":         goldenReview(),
 		"publish":        goldenPublish(),
 		"patch-promote":  goldenPromote(),
+		"issue":          goldenIssueDetail(),
 	} {
 		t.Run(name, func(t *testing.T) {
 			// The same encoder settings EmitDocument uses, so what is pinned
@@ -210,4 +211,24 @@ func goldenPromote() PromotePayload {
 		Module: "pathauto", Issue: 3597857, Branch: "3597857-config-schema",
 		Committed: true, SHA: "a1b2c3d4e5f6", Rejects: []string{},
 	}
+}
+
+// goldenIssueDetail is `issue` reached from a merge request, with a comment whose
+// time the queue did not say.
+func goldenIssueDetail() IssuePayload {
+	issue := drupal.Issue{
+		Nid: 3223746, Title: "Fix the alias cache", Status: drupal.StatusNeedsWork,
+		Priority: 200, Version: "8.x-1.x-dev", Category: "Bug report", Component: "Code",
+		URL:         "https://www.drupal.org/project/pathauto/issues/3223746",
+		Description: "## Problem\n\nThe alias cache is never cleared.",
+	}
+	mr := gitlab.MergeRequest{
+		IID: 9, Title: "Issue #3223746: Fix the alias cache", SourceBranch: "3223746-fix-the-alias-cache",
+		WebURL: "https://git.drupalcode.org/project/pathauto/-/merge_requests/9", HeadSHA: "abc123",
+	}
+
+	return IssueDetail("pathauto", issue.Nid, issue.URL, &issue, &mr, []drupal.IssueComment{
+		{Author: "maintainer", Created: time.Date(2026, 9, 1, 8, 5, 0, 0, time.UTC), Body: "Needs a test."},
+		{Author: "contributor", Body: "Added one."},
+	})
 }

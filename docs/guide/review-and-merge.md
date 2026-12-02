@@ -56,10 +56,14 @@ etc.:
 upkeep issue entity_type_access_conditions 2
 ```
 
-This extracts the issue number from the MR, fetches the issue from
-drupal.org (title, status, priority, version), and opens the drupal.org
+This extracts the issue number from the MR, fetches the issue from its queue
+(title, status, priority, version, description and comments), and opens the
 issue page in your browser. Use `--no-open` to just print the details
-without launching the browser.
+without launching the browser, or `--json` for a document instead.
+
+To read an issue that has no merge request yet, name it directly:
+`upkeep issue <module> --issue <nid>`. That form only reads, and never opens
+a browser.
 
 The `<mr>` argument must be a merge request IID — a positive integer.
 Anything else (`abc`, `0`, `-3`) is refused with exit 2 rather than being
