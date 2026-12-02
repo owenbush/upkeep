@@ -1,0 +1,43 @@
+name: Release please
+
+# Keeps a release PR open against main, with the next version worked out from
+# the conventional commits since the last release and CHANGELOG.md written to
+# match (#83). Merging that PR is the decision to release: release-please then
+# tags the merge commit and creates the GitHub release, and the job below
+# builds, signs and publishes into it.
+#
+# The human step moved from pushing a tag to merging a pull request. It is
+# still one deliberate act by a person, and now the version and the notes are
+# in front of them, in review, before it happens.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # The same workflow a hand-pushed tag runs, called rather than triggered: a
+  # tag created with the default GITHUB_TOKEN deliberately triggers nothing,
+  # and calling it avoids a second credential just to get round that.
+  release:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/go-release.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+    secrets: inherit

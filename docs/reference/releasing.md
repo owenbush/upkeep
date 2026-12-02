@@ -6,18 +6,49 @@ without publishing, and what signs the macOS binaries.
 This is about releasing *this tool*. For drafting release notes for a Drupal
 module you maintain, see `upkeep notes`.
 
-A tag a human pushed, and nothing else. `upkeep` itself drafts release notes
-and leaves the tagging to a person; its own releases work the same way.
+A pull request a person merges, and nothing else. `upkeep` itself drafts
+release notes and leaves the decision to a person; its own releases work the
+same way.
+
+[release-please](https://github.com/googleapis/release-please) keeps a release
+pull request open against `main` (`.github/workflows/release-please.yml`). It
+works out the next version from the
+[conventional commits](https://www.conventionalcommits.org/) since the last
+release — `fix:` is a patch, `feat:` a minor, a `!` or `BREAKING CHANGE:` a
+major — and writes `CHANGELOG.md` to match. Every merge to `main` updates it.
+Commits that are not conventional are left out of the notes, so write them
+that way.
+
+**Merging that pull request is the release.** release-please tags the merge
+commit, creates the GitHub release with the changelog as its notes, and calls
+`.github/workflows/go-release.yml`, which runs GoReleaser: it re-runs the
+gates against the tag, cross-compiles for darwin and linux on amd64 and arm64,
+uploads the archives and checksums to that release with the header and install
+footer above the notes, and pushes a Homebrew cask to the tap.
+
+To release a different version from the one it proposes, put
+`Release-As: 1.2.0` in the body of a commit on `main`. Do not edit
+`.release-please-manifest.json` for that: it records what was last released,
+and release-please reads it to know where to start.
+
+A tag pushed by hand still works, as a fallback, and releases the same
+binaries:
 
 ```bash
-git tag v1.0.0 && git push --tags
+git tag v1.0.1 && git push --tags
 ```
 
-`.github/workflows/go-release.yml` then runs GoReleaser:
-it re-runs the gates against the tag (CI ran them against the commit, and a
-tag can be pushed at a commit CI never saw), cross-compiles for darwin and
-linux on amd64 and arm64, publishes a GitHub release with archives and
-checksums, and pushes a Homebrew cask to the tap.
+That release has the header and footer but no list of changes, because
+release-please writes the list and it was not involved. Prefer the pull
+request.
+
+Two things about the release pull request that look like faults and are not.
+**CI does not run on it**: GitHub does not start workflows for a pull request
+opened with the default `GITHUB_TOKEN`. It only changes `CHANGELOG.md` and the
+manifest, and the gates run again on the tag before anything is built. And the
+called release job is **why no second credential is needed** — a tag created
+with `GITHUB_TOKEN` triggers no workflow either, so the release is called
+directly rather than waited for.
 
 ```bash
 brew install owenbush/tap/upkeep
@@ -39,6 +70,10 @@ than inheriting a default.
 
 ## What it needs set up once
 
+- **"Allow GitHub Actions to create and approve pull requests"**, under
+  Settings → Actions → General → Workflow permissions. Without it
+  release-please cannot open its pull request.
+
 - **`owenbush/homebrew-tap`**, a public repository. GoReleaser creates the
   `Casks/` directory in it; nothing else needs to be in it.
 - **`HOMEBREW_TAP_GITHUB_TOKEN`**, a repository secret here: a fine-grained
@@ -55,7 +90,7 @@ A *malformed* secret does fail the release, before anything is published.
 ## Validating it without releasing
 
 The workflow runs itself in dry-run on any pull request that touches the
-release config — builds everything, publishes none of it, and keeps the
+release config or the release-please files — builds everything, publishes none of it, and keeps the
 artifacts for a week. A release description is otherwise only ever exercised
 at the moment you least want to debug it.
 
