@@ -1,6 +1,8 @@
 package command
 
 import (
+	"github.com/spf13/cobra"
+
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -614,5 +616,73 @@ func TestNotesNamesAFailedRangeRead(t *testing.T) {
 	code, _, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
 	if code != workflow.Infrastructure || !strings.Contains(stderr, "commit list failed") {
 		t.Errorf("exit %d, stderr %q", code, stderr)
+	}
+}
+
+// --format=html is the release node's body on stdout, and what it covers on
+// stderr: stdout is what gets pasted.
+func TestNotesWritesHTMLForDrupalOrg(t *testing.T) {
+	root := aDashboardCockpit(t)
+	scene := aReleasingGitlab(t)
+	scene.merged = someMergedWork
+
+	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--format=html", "--cockpit="+root)
+
+	if code != workflow.OK {
+		t.Fatalf("exit %d (%s)", code, stderr)
+	}
+	if !strings.HasPrefix(stdout, "<h3>Compatibility updates</h3>\n<ul>") ||
+		!strings.Contains(stdout, `<a href="https://git.drupalcode.org/project/pathauto/-/merge_requests/42">!42</a>`) {
+		t.Errorf("stdout is not the HTML body:\n%s", stdout)
+	}
+	if strings.Contains(stdout, "##") || strings.Contains(stdout, "since") {
+		t.Errorf("the heading reached stdout:\n%s", stdout)
+	}
+	if !strings.Contains(stderr, "pathauto — 2.0.x since 2.0.1") {
+		t.Errorf("stderr does not say what the draft covers:\n%s", stderr)
+	}
+}
+
+// Nothing merged is an empty stdout in HTML — nothing to paste — with the
+// reason on stderr; and Markdown, the default, is unchanged.
+func TestNotesHTMLOfNothingIsAnEmptyStdout(t *testing.T) {
+	scene := aReleasingGitlab(t)
+
+	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--format=html",
+		"--cockpit="+aDashboardCockpit(t))
+
+	if code != workflow.OK || stdout != "" {
+		t.Fatalf("exit %d, stdout %q", code, stdout)
+	}
+	if !strings.Contains(stderr, "No merge requests have been merged into 2.0.x since tag 2.0.1") {
+		t.Errorf("stderr:\n%s", stderr)
+	}
+}
+
+// An unknown format is refused before anything is asked of GitLab.
+func TestNotesRefusesAnUnknownFormat(t *testing.T) {
+	scene := aReleasingGitlab(t)
+
+	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--format=rst",
+		"--cockpit="+aDashboardCockpit(t))
+
+	if code != workflow.Infrastructure || stdout != "" || !strings.Contains(stderr, "markdown or html") {
+		t.Errorf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if len(scene.requests) != 0 {
+		t.Errorf("it asked GitLab first: %v", scene.requests)
+	}
+}
+
+// --format completes to the formats there are.
+func TestNotesCompletesFormats(t *testing.T) {
+	cmd := NewNotes(scriptedClients{})
+	complete, ok := cmd.GetFlagCompletionFunc("format")
+	if !ok {
+		t.Fatal("no completion for --format")
+	}
+	names, directive := complete(cmd, nil, "")
+	if strings.Join(names, ",") != "markdown,html" || directive != cobra.ShellCompDirectiveNoFileComp {
+		t.Errorf("got %v, %v", names, directive)
 	}
 }

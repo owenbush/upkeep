@@ -10,6 +10,7 @@ import (
 	"github.com/owenbush/upkeep/internal/adapter"
 	"github.com/owenbush/upkeep/internal/cli"
 	"github.com/owenbush/upkeep/internal/gitlab"
+	"github.com/owenbush/upkeep/internal/notes"
 	"github.com/owenbush/upkeep/internal/release"
 	"github.com/owenbush/upkeep/internal/workflow"
 )
@@ -34,7 +35,7 @@ var releaseAnswers = []string{"no", "yes"}
 //
 // It stops at the tag. The release node on drupal.org is created in the
 // browser, so the command ends by printing the link to do that with and the
-// notes to paste into it — drafted by the same code as `notes`.
+// notes to paste into it, as HTML — drafted by the same code as `notes`.
 func NewRelease(clients cli.GitlabClients, issues IssueClients, prompts func(*cobra.Command) cli.Prompt,
 	pusher ReleasePusher,
 ) *cobra.Command {
@@ -54,7 +55,8 @@ on that line's branch — X.Y.Z on X.Y.x (or X.x), 8.x-1.5 on 8.x-1.x — at the
 branch's tip. When the branch does not exist yet, --ref names the commit to
 create it from, and the branch and tag are pushed together.
 
-Shows the tag, commit, branch and draft notes first. The notes go to stdout;
+Shows the tag, commit, branch and draft notes first. The notes go to stdout as
+HTML for the release node's body (as notes --format=html writes them);
 everything else goes to stderr. Pushes over SSH, as publish does, and needs no
 token and no environment.
 
@@ -141,7 +143,8 @@ func runRelease(
 	}
 
 	describeRelease(cmd, plan)
-	cli.Println(cmd, draft)
+	// HTML, because the one place these are pasted is the release node.
+	printDraft(cmd, draft, notes.HTML)
 
 	if dryRun {
 		fmt.Fprintln(cmd.ErrOrStderr(), "\nDry run: nothing was pushed.")

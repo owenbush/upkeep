@@ -82,8 +82,8 @@ The dashboard also shows issue status for each MR in the ISSUE column (e.g.
 upkeep notes conditions_helper
 ```
 
-drafts paste-ready Markdown release notes: every MR merged into a release
-branch since that branch's last tag, grouped and linked. Takes a registered
+drafts paste-ready release notes: every MR merged into a release branch since
+that branch's last tag, grouped and linked. Markdown by default. Takes a registered
 machine name or a full project path (e.g. `project/conditions_helper`).
 
 What counts as new is decided by git history, not dates: an MR is listed when
@@ -98,6 +98,25 @@ it. Pass `--branch` to draft another:
 ```bash
 upkeep notes liquid_voting --branch=2.0.x
 ```
+
+For a drupal.org release node, whose body is HTML, pass `--format=html`:
+
+```bash
+upkeep notes liquid_voting --format=html
+```
+
+```html
+<h3>Changes</h3>
+<ul>
+  <li>Issue #2: Fix stale vote form after voting (<a href="https://git.drupalcode.org/project/liquid_voting/-/merge_requests/3">!3</a> by owenbush)</li>
+</ul>
+```
+
+It uses only `h3`, `ul`, `li` and `a`, which drupal.org's text format keeps,
+and escapes titles and names, so a title with `<` or `&` in it pastes as
+written. The heading is left out — drupal.org shows the project, version and
+date — and the range is printed on stderr instead. With nothing merged,
+stdout is empty.
 
 ## Cutting a release
 
@@ -128,5 +147,6 @@ phpcs and phpstan), and asks. With no terminal it refuses unless `--yes`;
 `--dry-run` shows everything and pushes nothing. It pushes over SSH and needs
 no token and no environment.
 
-Afterwards it prints the drupal.org link for creating the release node. The
-API is read-only, so that step is yours: choose the tag, paste the notes.
+The notes are printed as HTML, as `notes --format=html` writes them. Afterwards
+it prints the drupal.org link for creating the release node. The API is
+read-only, so that step is yours: choose the tag, paste the notes.

@@ -46,7 +46,7 @@ Conventions worth knowing before the list:
 | [`modules:untrack`](#upkeep-modulesuntrack) | Stop watching a module: remove its entry from the cockpit module registry |
 | [`mr:logs`](#upkeep-mrlogs) | Print the logs of a merge request's failed CI jobs |
 | [`needs-work`](#upkeep-needs-work) | Post local check results as a comment on the merge request |
-| [`notes`](#upkeep-notes) | Draft paste-ready Markdown release notes: merged MRs since the branch's last tag |
+| [`notes`](#upkeep-notes) | Draft paste-ready release notes: merged MRs since the branch's last tag |
 | [`patch:apply`](#upkeep-patchapply) | Download a patch from a drupal.org issue and apply it in the module environment |
 | [`patch:check`](#upkeep-patchcheck) | Run one drupal.org patch through the full isolated check flow |
 | [`patch:promote`](#upkeep-patchpromote) | Apply a drupal.org patch onto an issue work branch, credited to its author |
@@ -795,12 +795,18 @@ Changes **drupal.org**; needs a GitLab token.
 ## `upkeep notes`
 
 Drafts release notes for a module — every merge request merged into a
-release branch since the last tag on that branch, as Markdown on stdout ready to
-paste into a release.
+release branch since the last tag on that branch, on stdout ready to paste into
+a release.
 
   upkeep notes pathauto
   upkeep notes liquid_voting --branch=2.0.x
+  upkeep notes liquid_voting --format=html
   upkeep notes project/conditions_helper > notes.md
+
+--format=html is the body of a drupal.org release node: h3, ul, li and a only,
+the tags drupal.org's release text format keeps, with titles and names escaped.
+It leaves out the heading — drupal.org shows the project, version and date —
+and says the range it covers on stderr instead.
 
 What is new is decided by git history: a merge request is listed when the
 commit it landed as is in <last tag>..<branch>. Without --branch the newest
@@ -823,6 +829,7 @@ Changes **nothing**.
 | --- | --- |
 | `--branch=BRANCH` | Release branch to draft for (default: the newest release branch, else the default branch) |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--format=FORMAT` | Output format: markdown or html (drupal.org's release node) Default: `markdown`. |
 
 ## `upkeep patch:apply`
 
@@ -1055,7 +1062,8 @@ on that line's branch — X.Y.Z on X.Y.x (or X.x), 8.x-1.5 on 8.x-1.x — at the
 branch's tip. When the branch does not exist yet, --ref names the commit to
 create it from, and the branch and tag are pushed together.
 
-Shows the tag, commit, branch and draft notes first. The notes go to stdout;
+Shows the tag, commit, branch and draft notes first. The notes go to stdout as
+HTML for the release node's body (as notes --format=html writes them);
 everything else goes to stderr. Pushes over SSH, as publish does, and needs no
 token and no environment.
 

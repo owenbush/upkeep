@@ -7,7 +7,7 @@ description: >-
   uses, work an issue, and prepare it for a merge request. Use when working on a
   Drupal contrib module, a drupal.org issue, a patch, or a merge request on
   git.drupalcode.org, and whenever asked to triage, check, review or fix
-  contributed Drupal module code. Reads structured output with --json and stops
+  contributed Drupal module code, or to draft a module's release notes. Reads structured output with --json and stops
   before anything that writes to drupal.org.
 metadata:
   author: owenbush
@@ -94,6 +94,26 @@ equivalent of forging a signature.
 `release --dry-run` checks the version and shows the tag, commit, branch and
 notes and pushes nothing. Those are the right way to prepare either for
 review.
+
+## Release notes are a read, the release is not
+
+```bash
+upkeep notes <module> --format=html
+```
+
+Drafts what merged into the newest release branch since its last tag (or
+`--branch=<X.Y.x>`), decided by git history, so nothing already released is
+listed. It writes nothing and needs no token, so run it whenever somebody asks
+what is unreleased.
+
+`--format=html` is the body of a drupal.org release node: only the tags
+drupal.org keeps, everything from GitLab escaped. Hand that over as it is, and
+do not convert the Markdown yourself or add markup, because drupal.org strips
+tags it does not allow. In HTML the range it covers is on stderr, and an empty
+stdout means nothing was merged. Markdown, the default, is for anywhere else.
+
+Tagging is `release`, which is on the list above. `release --dry-run` prints
+the same HTML notes.
 
 ## Which branches survive
 

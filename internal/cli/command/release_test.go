@@ -100,9 +100,13 @@ func TestReleaseTagsTheTipOfTheLinesBranch(t *testing.T) {
 			t.Errorf("stderr is missing %q:\n%s", expected, stderr)
 		}
 	}
-	// The notes are the payload, drafted up to the commit being tagged.
-	if !strings.Contains(stdout, "2.0.x since 2.0.1") || !strings.Contains(stdout, "!42") {
-		t.Errorf("stdout:\n%s", stdout)
+	// The notes are the payload, drafted up to the commit being tagged, as the
+	// release node's HTML body; the range they cover is said on stderr.
+	if !strings.HasPrefix(stdout, "<h3>") || !strings.Contains(stdout, ">!42</a>") {
+		t.Errorf("stdout is not the HTML body:\n%s", stdout)
+	}
+	if strings.Contains(stdout, "since") || !strings.Contains(stderr, "2.0.x since 2.0.1") {
+		t.Errorf("the range is not on stderr alone:\nstdout:\n%s\nstderr:\n%s", stdout, stderr)
 	}
 	if !scene.asked("ref_name=2.0.1.." + tipOf20x) {
 		t.Errorf("the notes were not drafted up to the commit: %v", scene.requests)
@@ -131,8 +135,8 @@ func TestReleaseCreatesTheLinesBranchFromRef(t *testing.T) {
 		!strings.Contains(stderr, "and created branch 2.1.x") {
 		t.Errorf("stderr:\n%s", stderr)
 	}
-	if !strings.Contains(stdout, "2.1.x since 2.0.1") {
-		t.Errorf("the notes are not headed with the new branch:\n%s", stdout)
+	if !strings.Contains(stderr, "2.1.x since 2.0.1") || !strings.Contains(stdout, "!42") {
+		t.Errorf("the notes are not drafted for the new branch:\nstdout:\n%s\nstderr:\n%s", stdout, stderr)
 	}
 	// A new branch has no merge requests of its own: any target counts, and
 	// history decides.

@@ -1,6 +1,7 @@
 package notes
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -19,6 +20,13 @@ func at(day string) time.Time {
 }
 
 func aGenerator() *Generator { return NewGenerator(config.BotPatternForCore("11")) }
+
+// generate is a draft as Markdown, the form most tests read.
+func generate(
+	module, branch string, sinceTag gitlab.Tag, tagged bool, merged []gitlab.MergeRequest,
+) string {
+	return aGenerator().Generate(module, branch, sinceTag, tagged, merged).Markdown()
+}
 
 // byBot is a merge request the Project Update Bot opened.
 func byBot(iid int, title string) gitlab.MergeRequest {
@@ -133,7 +141,7 @@ func TestOnlyMergeRequestsThatLandedInTheRangeAreKept(t *testing.T) {
 // Bot merge requests are the homogeneous noise, so they go under one heading;
 // everything else is listed individually.
 func TestBotWorkIsCompressedAndEverythingElseIsListed(t *testing.T) {
-	draft := aGenerator().Generate("pathauto", "1.x",
+	draft := generate("pathauto", "1.x",
 		gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true,
 		[]gitlab.MergeRequest{
 			byBot(101, "Automated Project Update Bot fixes"),
@@ -172,7 +180,7 @@ func TestBotWorkIsCompressedAndEverythingElseIsListed(t *testing.T) {
 // note is pasted into a public node, and an unattributed line is somebody's
 // work with their name taken off it.
 func TestAnEntryLinksAndAttributes(t *testing.T) {
-	draft := aGenerator().Generate("pathauto", "1.x",
+	draft := generate("pathauto", "1.x",
 		gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true,
 		[]gitlab.MergeRequest{byPerson(102, "Fix the token cache invalidation", "someone")})
 
@@ -185,14 +193,14 @@ func TestAnEntryLinksAndAttributes(t *testing.T) {
 
 // A heading with only one kind of work does not print an empty section.
 func TestAGroupWithNothingInItIsNotPrinted(t *testing.T) {
-	onlyBot := aGenerator().Generate("pathauto", "1.x",
+	onlyBot := generate("pathauto", "1.x",
 		gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true,
 		[]gitlab.MergeRequest{byBot(101, "Automated Project Update Bot fixes")})
 	if strings.Contains(onlyBot, "### Changes") {
 		t.Errorf("an empty Changes heading was printed:\n%s", onlyBot)
 	}
 
-	onlyPeople := aGenerator().Generate("pathauto", "1.x",
+	onlyPeople := generate("pathauto", "1.x",
 		gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true,
 		[]gitlab.MergeRequest{byPerson(102, "Fix it", "someone")})
 	if strings.Contains(onlyPeople, "### Compatibility updates") {
@@ -203,7 +211,7 @@ func TestAGroupWithNothingInItIsNotPrinted(t *testing.T) {
 // A project with no tag drafts its whole history, and says so — otherwise the
 // draft reads as "everything since some release" and there was no release.
 func TestAProjectWithNoTagDraftsItsWholeHistoryAndSaysSo(t *testing.T) {
-	draft := aGenerator().Generate("pathauto", "1.x", gitlab.Tag{}, false,
+	draft := generate("pathauto", "1.x", gitlab.Tag{}, false,
 		[]gitlab.MergeRequest{byPerson(1, "The first thing", "someone")})
 
 	if !strings.Contains(draft, "1.x, full merged history (no previous tag)") {
@@ -220,7 +228,7 @@ func TestAProjectWithNoTagDraftsItsWholeHistoryAndSaysSo(t *testing.T) {
 // Nothing merged is a statement, not an empty draft: "nothing since 1.5.0" and
 // "nothing ever" are different facts and a blank page is neither.
 func TestNothingMergedSaysWhichKindOfNothing(t *testing.T) {
-	sinceTag := aGenerator().Generate("pathauto", "1.x",
+	sinceTag := generate("pathauto", "1.x",
 		gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true, nil)
 	if !strings.Contains(sinceTag, "merged into 1.x since tag 1.5.0") {
 		t.Errorf("got:\n%s", sinceTag)
@@ -229,7 +237,7 @@ func TestNothingMergedSaysWhichKindOfNothing(t *testing.T) {
 		t.Errorf("an empty draft printed headings:\n%s", sinceTag)
 	}
 
-	untagged := aGenerator().Generate("pathauto", "1.x", gitlab.Tag{}, false, nil)
+	untagged := generate("pathauto", "1.x", gitlab.Tag{}, false, nil)
 	if !strings.Contains(untagged, "merged into 1.x.") {
 		t.Errorf("got:\n%s", untagged)
 	}
@@ -241,7 +249,7 @@ func TestNothingMergedSaysWhichKindOfNothing(t *testing.T) {
 // A tag from somewhere other than TagsNewestFirst may carry no date, and a heading
 // claiming one nobody has is worse than one saying so.
 func TestAHeadingNeverInventsADate(t *testing.T) {
-	draft := aGenerator().Generate("pathauto", "1.x", gitlab.Tag{Name: "8.x-1.0"}, true, nil)
+	draft := generate("pathauto", "1.x", gitlab.Tag{Name: "8.x-1.0"}, true, nil)
 
 	if !strings.Contains(draft, "since 8.x-1.0 (date unknown)") {
 		t.Errorf("got:\n%s", draft)
@@ -260,7 +268,7 @@ func TestClassificationHereIsAuthorOnly(t *testing.T) {
 		SourceBranch: "some-other-branch",
 	}
 
-	draft := aGenerator().Generate("pathauto", "1.x",
+	draft := generate("pathauto", "1.x",
 		gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true,
 		[]gitlab.MergeRequest{onAnotherBranch})
 
@@ -269,5 +277,124 @@ func TestClassificationHereIsAuthorOnly(t *testing.T) {
 	}
 	if pattern.Matches(pattern.AuthorUsername, pattern.AuthorID, "some-other-branch") {
 		t.Error("the gate's stricter match has stopped being stricter")
+	}
+}
+
+// The HTML is drupal.org's release-node body, exactly: the report's own
+// example, from liquid_voting 2.1.2.
+func TestHTMLIsTheReleaseNodeBody(t *testing.T) {
+	draft := aGenerator().Generate("liquid_voting", "2.1.x",
+		gitlab.Tag{Name: "2.1.1", CreatedAt: at("2026-03-11")}, true,
+		[]gitlab.MergeRequest{{
+			IID: 3, Title: "Issue #2: Fix stale vote form after voting", AuthorUsername: "owenbush",
+			WebURL: "https://git.drupalcode.org/project/liquid_voting/-/merge_requests/3",
+		}})
+
+	want := "<h3>Changes</h3>\n<ul>\n" +
+		`  <li>Issue #2: Fix stale vote form after voting (<a href="https://git.drupalcode.org/project/liquid_voting/-/merge_requests/3">!3</a> by owenbush)</li>` +
+		"\n</ul>"
+	if got := draft.HTML(); got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// drupal.org shows the project, version and date itself; the range is for the
+// person pasting, so it is in Context and not in the body.
+func TestHTMLLeavesTheHeadingToContext(t *testing.T) {
+	draft := aGenerator().Generate("pathauto", "1.x", gitlab.Tag{}, false,
+		[]gitlab.MergeRequest{byBot(1, "Automated Project Update Bot fixes"), byPerson(2, "Fix it", "someone")})
+
+	body := draft.HTML()
+	for _, absent := range []string{"pathauto —", "no previous tag", "##"} {
+		if strings.Contains(body, absent) {
+			t.Errorf("the body carries %q:\n%s", absent, body)
+		}
+	}
+	if !strings.Contains(body, "<h3>Compatibility updates</h3>") || !strings.Contains(body, "<h3>Changes</h3>") {
+		t.Errorf("a section is missing:\n%s", body)
+	}
+	assertOnlyAllowedTags(t, body)
+	context := draft.Context()
+	if !strings.Contains(context, "1.x, full merged history") || !strings.Contains(context, "No previous tag exists") {
+		t.Errorf("context:\n%s", context)
+	}
+}
+
+// Nothing merged is no body at all — a release with an empty list pasted in
+// is worse than one with nothing — and the kind of nothing goes to Context.
+func TestHTMLOfNothingIsEmpty(t *testing.T) {
+	draft := aGenerator().Generate("pathauto", "1.x", gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true, nil)
+
+	if draft.HTML() != "" {
+		t.Errorf("got a body: %q", draft.HTML())
+	}
+	if !strings.Contains(draft.Context(), "since tag 1.5.0") {
+		t.Errorf("context: %q", draft.Context())
+	}
+}
+
+// Everything from GitLab is text. A title with markup in it reads as written
+// rather than closing the list or opening a tag drupal.org strips, and an
+// author name cannot either.
+func TestHTMLEscapesWhatGitLabSays(t *testing.T) {
+	hostile := gitlab.MergeRequest{
+		IID: 7, Title: `Allow <script> & "quotes" in 'labels'</li></ul>`, AuthorUsername: "a<b>",
+		WebURL: `https://git.drupalcode.org/x?a=1&b="2"`,
+	}
+	body := aGenerator().Generate("pathauto", "1.x", gitlab.Tag{}, false, []gitlab.MergeRequest{hostile}).HTML()
+
+	for _, want := range []string{
+		"Allow &lt;script&gt; &amp; &#34;quotes&#34; in &#39;labels&#39;&lt;/li&gt;&lt;/ul&gt;",
+		"by a&lt;b&gt;)",
+		`href="https://git.drupalcode.org/x?a=1&amp;b=&#34;2&#34;"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %q:\n%s", want, body)
+		}
+	}
+	assertOnlyAllowedTags(t, body)
+}
+
+// A link that is not a web address is left as the plain reference:
+// drupal.org's filter drops other schemes anyway.
+func TestHTMLLinksOnlyWebAddresses(t *testing.T) {
+	for url, linked := range map[string]bool{
+		"https://git.drupalcode.org/p/-/merge_requests/9": true,
+		"http://example.test/9":                           true,
+		"javascript:alert(1)":                             false,
+		"":                                                false,
+	} {
+		mergeRequest := gitlab.MergeRequest{IID: 9, Title: "T", AuthorUsername: "u", WebURL: url}
+		body := aGenerator().Generate("p", "1.x", gitlab.Tag{}, false, []gitlab.MergeRequest{mergeRequest}).HTML()
+		if strings.Contains(body, "<a ") != linked {
+			t.Errorf("%q: linked=%v:\n%s", url, !linked, body)
+		}
+		if !strings.Contains(body, "!9") {
+			t.Errorf("%q: the reference is gone:\n%s", url, body)
+		}
+	}
+}
+
+// drupal.org strips tags its release text format does not allow; these are the
+// ones the HTML uses, all on that list.
+var allowedTags = regexp.MustCompile(`^</?(h3|ul|li|a)( href="[^"<>]*")?>$`)
+
+func assertOnlyAllowedTags(t *testing.T, body string) {
+	t.Helper()
+	for _, tag := range regexp.MustCompile(`<[^>]*>`).FindAllString(body, -1) {
+		if !allowedTags.MatchString(tag) {
+			t.Errorf("tag %q is not on the allowed list:\n%s", tag, body)
+		}
+	}
+}
+
+func TestParseFormat(t *testing.T) {
+	for _, format := range Formats {
+		if parsed, err := ParseFormat(string(format)); err != nil || parsed != format {
+			t.Errorf("%s: %v, %v", format, parsed, err)
+		}
+	}
+	if _, err := ParseFormat("rst"); err == nil || !strings.Contains(err.Error(), "markdown or html") {
+		t.Errorf("an unknown format: %v", err)
 	}
 }

@@ -16,7 +16,7 @@ import (
 // NewNotes builds the notes command.
 //
 // Drafts release notes for a module: what merged since its last tag, as
-// paste-ready Markdown on stdout.
+// paste-ready Markdown or HTML on stdout.
 //
 // Strictly read-only, and deliberately so: tagging is `release`'s job, which
 // drafts its notes through the same draftNotes. There are no tag or release
@@ -24,14 +24,20 @@ import (
 func NewNotes(clients cli.GitlabClients) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "notes <module>",
-		Short: "Draft paste-ready Markdown release notes: merged MRs since the branch's last tag",
+		Short: "Draft paste-ready release notes: merged MRs since the branch's last tag",
 		Long: `Drafts release notes for a module — every merge request merged into a
-release branch since the last tag on that branch, as Markdown on stdout ready to
-paste into a release.
+release branch since the last tag on that branch, on stdout ready to paste into
+a release.
 
   upkeep notes pathauto
   upkeep notes liquid_voting --branch=2.0.x
+  upkeep notes liquid_voting --format=html
   upkeep notes project/conditions_helper > notes.md
+
+--format=html is the body of a drupal.org release node: h3, ul, li and a only,
+the tags drupal.org's release text format keeps, with titles and names escaped.
+It leaves out the heading — drupal.org shows the project, version and date —
+and says the range it covers on stderr instead.
 
 What is new is decided by git history: a merge request is listed when the
 commit it landed as is in <last tag>..<branch>. Without --branch the newest
@@ -51,6 +57,16 @@ when there is not.`,
 	cli.AddModuleCompletion(cmd)
 	cmd.Flags().String("branch", "",
 		"Release branch to draft for (default: the newest release branch, else the default branch)")
+	cmd.Flags().String("format", string(notes.Markdown), "Output format: markdown or html (drupal.org's release node)")
+	_ = cmd.RegisterFlagCompletionFunc("format",
+		func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
+			names := make([]string, 0, len(notes.Formats))
+			for _, format := range notes.Formats {
+				names = append(names, string(format))
+			}
+
+			return names, cobra.ShellCompDirectiveNoFileComp
+		})
 
 	cmd.RunE = cli.Run(func(cmd *cobra.Command, args []string) (int, error) {
 		return runNotes(cmd, clients, args[0])
@@ -60,6 +76,12 @@ when there is not.`,
 }
 
 func runNotes(cmd *cobra.Command, clients cli.GitlabClients, moduleName string) (int, error) {
+	// Checked before any request: a typo should not cost a round of reads.
+	format, err := notes.ParseFormat(cli.Flag(cmd, "format"))
+	if err != nil {
+		return 0, err
+	}
+
 	projectPath := notesProjectPath(cmd, moduleName)
 
 	// Read-only, so no credential is required: git.drupalcode.org serves a
@@ -83,9 +105,24 @@ func runNotes(cmd *cobra.Command, clients cli.GitlabClients, moduleName string) 
 		return 0, err
 	}
 
-	cli.Println(cmd, draft)
+	printDraft(cmd, draft, format)
 
 	return workflow.OK, nil
+}
+
+// printDraft writes a draft out. Markdown is whole on stdout. HTML is only the
+// body, which is what gets pasted, so what it covers goes to stderr — and
+// nothing merged leaves stdout empty rather than pasting an empty list.
+func printDraft(cmd *cobra.Command, draft notes.Draft, format notes.Format) {
+	if format == notes.Markdown {
+		cli.Println(cmd, draft.Markdown())
+
+		return
+	}
+	fmt.Fprintln(cmd.ErrOrStderr(), draft.Context())
+	if body := draft.HTML(); body != "" {
+		cli.Println(cmd, body)
+	}
 }
 
 // noteRange is what a draft covers: the history up to head, headed as branch,
@@ -105,10 +142,10 @@ type noteRange struct {
 // module with two release lines tags both, and 2.0.x's last tag says nothing
 // about what is new on 2.1.x. Undated tags cannot be ordered and are left
 // out.
-func draftNotes(client *gitlab.Client, project gitlab.Project, module string, span noteRange) (string, error) {
+func draftNotes(client *gitlab.Client, project gitlab.Project, module string, span noteRange) (notes.Draft, error) {
 	tags, failure := client.Tags(project)
 	if failure != nil {
-		return "", fmt.Errorf("tag list failed [%s]: %s", failure.ShortCode(), failure.Message)
+		return notes.Draft{}, fmt.Errorf("tag list failed [%s]: %s", failure.ShortCode(), failure.Message)
 	}
 
 	var latest gitlab.Tag
@@ -116,7 +153,7 @@ func draftNotes(client *gitlab.Client, project gitlab.Project, module string, sp
 	for _, tag := range notes.TagsNewestFirst(tags) {
 		reachable, failure := client.TagReachable(project, tag.Name, span.head)
 		if failure != nil {
-			return "", fmt.Errorf("tag history check failed [%s]: %s", failure.ShortCode(), failure.Message)
+			return notes.Draft{}, fmt.Errorf("tag history check failed [%s]: %s", failure.ShortCode(), failure.Message)
 		}
 		if reachable {
 			latest, tagged = tag, true
@@ -127,7 +164,7 @@ func draftNotes(client *gitlab.Client, project gitlab.Project, module string, sp
 
 	merged, err := mergedSinceTag(client, project, span, latest, tagged)
 	if err != nil {
-		return "", err
+		return notes.Draft{}, err
 	}
 
 	return notes.NewGenerator(config.BotPatternForCore("")).
