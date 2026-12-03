@@ -4,7 +4,7 @@ How a release of upkeep itself is cut: what to set up once, how to validate it
 without publishing, and what signs the macOS binaries.
 
 This is about releasing *this tool*. For drafting release notes for a Drupal
-module you maintain, see `upkeep notes`.
+module you maintain, see `upkeep release:notes`.
 
 A tag a human pushed, and nothing else. `upkeep` itself drafts release notes
 and leaves the tagging to a person; its own releases work the same way.

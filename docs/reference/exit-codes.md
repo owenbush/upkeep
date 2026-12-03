@@ -4,12 +4,12 @@
 
 Every Upkeep command answers with one of exactly three codes. This is a
 contract you can script against, and it is the same contract for all of them —
-not just `check` and `review`:
+not just `mr:check` and `mr:review`:
 
 | Code | Meaning |
 | ---- | ------- |
 | 0 | the command did what was asked |
-| 1 | the work it supervised failed — a red check, a merge GitLab refused, a non-zero command run through `exec` |
+| 1 | the work it supervised failed — a red check, a merge GitLab refused, a non-zero command run through `env:exec` |
 | 2 | Upkeep could not do the job, so there is no verdict — no cockpit or registry, no token, an unregistered module, an untracked core version, an argument Upkeep rejected, an unresolvable MR, an engine or API failure |
 
 The distinction that matters to a script: **1 means look at the subject, 2
@@ -18,14 +18,14 @@ means look at your setup.**
 Consequences worth knowing:
 
 - **No GitLab token exits 2** — from every command that needs one
-  (`api:probe`, `check`, `review`, `dashboard`, `merge`, `notes`, `issue`,
-  `needs-work`, `modules:add`), because no credential means no verdict was
+  (`api:probe`, `mr:check`, `mr:review`, `dashboard`, `mr:merge`, `release:notes`, `issue`,
+  `mr:needs-work`, `modules:add`), because no credential means no verdict was
   produced. The one deliberate exception is `patches`, whose token-less mode
   is documented and degraded rather than broken: it warns once, scans without
   cross-referencing merge requests, and still exits 0.
-- **`merge` exits 1 when any merge failed**, and 2 if GitLab rejected the
+- **`mr:merge` exits 1 when any merge failed**, and 2 if GitLab rejected the
   credential (HTTP 401).
-- **`upkeep exec` does not pass the child's exit code through** — see
+- **`upkeep env:exec` does not pass the child's exit code through** — see
   [Working in an environment](../guide/environments.md).
 - Anything Upkeep itself could not do exits 2, including a malformed
   `registry.yml`, a module missing from it, a core version the module's entry

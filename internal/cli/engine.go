@@ -23,7 +23,7 @@ import (
 //
 // A deliberate divergence from the PHP, which sends stage lines to stdout on
 // the commands whose payload is a table. Those lines are progress, not
-// results: `upkeep check pathauto 12 > verdict.txt` should leave the
+// results: `upkeep mr:check pathauto 12 > verdict.txt` should leave the
 // provisioning transcript on the terminal and put the verdict in the file, and
 // on the PHP side it does not. Everything a command *answers* with still goes
 // to stdout.

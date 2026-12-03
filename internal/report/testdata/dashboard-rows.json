@@ -41,7 +41,7 @@
         "ready_auto": true,
         "landed": null,
         "status": "ready to merge",
-        "next": "upkeep merge --fast-lane"
+        "next": "upkeep mr:merge --fast-lane"
       }
     ]
   }

@@ -13,7 +13,7 @@ import "github.com/owenbush/upkeep/internal/check"
 //	    configured.)
 //	1 — Failed: upkeep worked, but the work it supervised reported failure — a
 //	    red check, a merge GitLab refused, or a non-zero exit from a command
-//	    run through `upkeep exec`.
+//	    run through `upkeep env:exec`.
 //	2 — Infrastructure: upkeep could not do the job at all, so there is no
 //	    verdict to report — bad usage, no cockpit or registry, no GitLab
 //	    token, an unregistered module, an untracked core version, an
@@ -21,7 +21,7 @@ import "github.com/owenbush/upkeep/internal/check"
 //
 // The distinction that matters to a script: 1 means "look at the subject", 2
 // means "look at your setup". A command never returns any other value —
-// notably, `upkeep exec` collapses every non-zero child code to 1 rather than
+// notably, `upkeep env:exec` collapses every non-zero child code to 1 rather than
 // passing it through, so a child exiting 2 can never be mistaken for an upkeep
 // infrastructure failure.
 const (

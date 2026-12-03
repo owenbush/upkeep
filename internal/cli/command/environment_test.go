@@ -273,7 +273,7 @@ func TestExecHandsStdoutToTheWrappedCommand(t *testing.T) {
 	engine := &fakeEngine{envPaths: map[string]string{"pathauto/11": dir}}
 
 	code, stdout, _, _ := runWithEngine(t, engine,
-		"exec", "pathauto", "--cockpit="+root, "--", "sh", "-c", "echo payload")
+		"env:exec", "pathauto", "--cockpit="+root, "--", "sh", "-c", "echo payload")
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d", code)
@@ -290,7 +290,7 @@ func TestExecRunsInTheEnvironmentDirectory(t *testing.T) {
 	engine := &fakeEngine{envPaths: map[string]string{"pathauto/11": dir}}
 
 	_, stdout, _, _ := runWithEngine(t, engine,
-		"exec", "pathauto", "--cockpit="+root, "--", "pwd")
+		"env:exec", "pathauto", "--cockpit="+root, "--", "pwd")
 
 	if !strings.HasSuffix(strings.TrimSpace(stdout), filepath.Base(dir)) {
 		t.Errorf("it ran somewhere else: %q, want %q", stdout, dir)
@@ -306,7 +306,7 @@ func TestEveryFailingChildCollapsesToOne(t *testing.T) {
 
 	for _, childCode := range []string{"1", "2", "3", "127"} {
 		code, _, _, _ := runWithEngine(t, engine,
-			"exec", "pathauto", "--cockpit="+root, "--", "sh", "-c", "exit "+childCode)
+			"env:exec", "pathauto", "--cockpit="+root, "--", "sh", "-c", "exit "+childCode)
 
 		if code != workflow.Failed {
 			t.Errorf("a child exiting %s gave upkeep exit %d", childCode, code)
@@ -322,7 +322,7 @@ func TestAChildThatNeverStartedIsAnInfrastructureFailure(t *testing.T) {
 	engine := &fakeEngine{envPaths: map[string]string{"pathauto/11": dir}}
 
 	code, _, stderr, _ := runWithEngine(t, engine,
-		"exec", "pathauto", "--cockpit="+root, "--", "no-such-binary-anywhere")
+		"env:exec", "pathauto", "--cockpit="+root, "--", "no-such-binary-anywhere")
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -337,7 +337,7 @@ func TestExecNeedsSomethingToRun(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 	engine := &fakeEngine{envPaths: map[string]string{"pathauto/11": t.TempDir()}}
 
-	code, _, _, factory := runWithEngine(t, engine, "exec", "pathauto", "--cockpit="+root)
+	code, _, _, factory := runWithEngine(t, engine, "env:exec", "pathauto", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -356,7 +356,7 @@ func TestDevProvisionsAndSaysWhereToGo(t *testing.T) {
 		PrimaryURL: "https://upkeep-pathauto-d11.ddev.site",
 	}}
 
-	code, stdout, _, _ := runWithEngine(t, engine, "dev", "pathauto", "--cockpit="+root)
+	code, stdout, _, _ := runWithEngine(t, engine, "env:dev", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d", code)
@@ -377,14 +377,14 @@ func TestDevProvisionsAndSaysWhereToGo(t *testing.T) {
 }
 
 // The provisioning transcript is progress, not the answer: it stays on stderr
-// so `upkeep dev pathauto > where.txt` gets the four lines it asked for.
+// so `upkeep env:dev pathauto > where.txt` gets the four lines it asked for.
 func TestDevsProgressStaysOffItsAnswer(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 	engine := &fakeEngine{environment: adapter.Environment{
 		ProjectName: "upkeep-pathauto-d11", ProjectPath: "/projects/upkeep-pathauto-d11",
 	}}
 
-	_, stdout, stderr, _ := runWithEngine(t, engine, "dev", "pathauto", "--cockpit="+root)
+	_, stdout, stderr, _ := runWithEngine(t, engine, "env:dev", "pathauto", "--cockpit="+root)
 
 	if strings.Contains(stdout, "Provisioning") {
 		t.Errorf("progress landed in the answer:\n%s", stdout)
@@ -401,7 +401,7 @@ func TestDevChecksOutTheBranchItWasGiven(t *testing.T) {
 	engine := &fakeEngine{environment: adapter.Environment{ProjectPath: "/projects/x"}}
 
 	code, _, _, _ := runWithEngine(t, engine,
-		"dev", "pathauto", "--branch=2.0.x", "--cockpit="+root)
+		"env:dev", "pathauto", "--branch=2.0.x", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d", code)
@@ -413,7 +413,7 @@ func TestDevChecksOutTheBranchItWasGiven(t *testing.T) {
 	// And without the flag it touches nothing: a working copy left on a branch
 	// is where somebody left it.
 	engine.checkedOut = nil
-	runWithEngine(t, engine, "dev", "pathauto", "--cockpit="+root)
+	runWithEngine(t, engine, "env:dev", "pathauto", "--cockpit="+root)
 	if len(engine.checkedOut) != 0 {
 		t.Errorf("it moved the working copy unasked: %v", engine.checkedOut)
 	}
@@ -429,7 +429,7 @@ func TestDevFailsWhenTheBranchWillNotCheckOut(t *testing.T) {
 	}
 
 	code, stdout, stderr, _ := runWithEngine(t, engine,
-		"dev", "pathauto", "--branch=nope", "--cockpit="+root)
+		"env:dev", "pathauto", "--branch=nope", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -456,9 +456,9 @@ func TestTheProjectsRootFlagReachesTheEngine(t *testing.T) {
 
 	for name, args := range map[string][]string{
 		"env:path": {"env:path", "pathauto", "--cockpit=" + root, "--projects-root=" + elsewhere},
-		"dev":      {"dev", "pathauto", "--cockpit=" + root, "--projects-root=" + elsewhere},
+		"dev":      {"env:dev", "pathauto", "--cockpit=" + root, "--projects-root=" + elsewhere},
 		"exec": {
-			"exec", "pathauto", "--cockpit=" + root, "--projects-root=" + elsewhere, "--", "true",
+			"env:exec", "pathauto", "--cockpit=" + root, "--projects-root=" + elsewhere, "--", "true",
 		},
 	} {
 		engine := &fakeEngine{
@@ -481,7 +481,7 @@ func TestThePassThroughCommandsGetASilentEngine(t *testing.T) {
 
 	for name, args := range map[string][]string{
 		"env:path": {"env:path", "pathauto", "--cockpit=" + root},
-		"exec":     {"exec", "pathauto", "--cockpit=" + root, "--", "true"},
+		"exec":     {"env:exec", "pathauto", "--cockpit=" + root, "--", "true"},
 	} {
 		engine := &fakeEngine{envPaths: map[string]string{"pathauto/11": t.TempDir()}}
 		_, _, _, factory := runWithEngine(t, engine, args...)
@@ -494,7 +494,7 @@ func TestThePassThroughCommandsGetASilentEngine(t *testing.T) {
 	// And dev, whose answer is its own, is not silent — a provision is minutes
 	// long and a silent one is indistinguishable from a wedged one.
 	engine := &fakeEngine{environment: adapter.Environment{ProjectPath: "/projects/x"}}
-	_, _, _, factory := runWithEngine(t, engine, "dev", "pathauto", "--cockpit="+root)
+	_, _, _, factory := runWithEngine(t, engine, "env:dev", "pathauto", "--cockpit="+root)
 	if factory.quiet {
 		t.Error("dev provisions in silence")
 	}
@@ -516,7 +516,7 @@ func TestExecHandsStdinToTheWrappedCommand(t *testing.T) {
 	tree.SetOut(out)
 	tree.SetErr(errOut)
 	tree.SetIn(strings.NewReader("typed at the prompt\n"))
-	tree.SetArgs([]string{"exec", "pathauto", "--cockpit=" + root, "--", "cat"})
+	tree.SetArgs([]string{"env:exec", "pathauto", "--cockpit=" + root, "--", "cat"})
 
 	if code := cli.Execute(tree, errOut); code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, errOut)

@@ -165,7 +165,7 @@ func TestAMergeRequestsOwnBranchIsCheckedOutFromItsFork(t *testing.T) {
 	scene := mrOnAFork(t)
 
 	code, stdout, stderr, engine := runCheckoutCommand(t, scene,
-		"checkout", "jumplinks", "1", "--cockpit="+root)
+		"mr:checkout", "jumplinks", "1", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -191,11 +191,11 @@ func TestAMergeRequestsOwnBranchIsCheckedOutFromItsFork(t *testing.T) {
 	// line without it sends somebody to the wrong environment. This line
 	// shipped without it once and did exactly that.
 	if !strings.Contains(stdout,
-		"upkeep publish jumplinks 3628056 --branch project-update-bot-only --version=11") {
+		"upkeep issue:publish jumplinks 3628056 --branch project-update-bot-only --version=11") {
 		t.Errorf("the report does not say how to send the work back:\n%s", stdout)
 	}
 	// And the local check that needs neither a push nor a merge request.
-	if !strings.Contains(stdout, "--working-copy") {
+	if !strings.Contains(stdout, "upkeep check jumplinks --version=11") {
 		t.Errorf("the report does not name the local check:\n%s", stdout)
 	}
 }
@@ -212,7 +212,7 @@ func TestCheckingOutAMergeRequestDoesNotRequireTheCoreToBeDeclared(t *testing.T)
 	scene := mrOnAFork(t)
 
 	code, _, stderr, engine := runCheckoutCommand(t, scene,
-		"checkout", "jumplinks", "1", "--version=12", "--cockpit="+root)
+		"mr:checkout", "jumplinks", "1", "--version=12", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d — it refused a core the merge request does not declare (%s)", code, stderr)
@@ -241,7 +241,7 @@ func TestABranchOnTheProjectItselfIsCheckedOut(t *testing.T) {
 	scene.sourceProject = 1
 
 	code, stdout, stderr, engine := runCheckoutCommand(t, scene,
-		"checkout", "jumplinks", "1", "--cockpit="+root)
+		"mr:checkout", "jumplinks", "1", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -260,7 +260,7 @@ func TestABranchOnTheProjectItselfIsCheckedOut(t *testing.T) {
 	}
 	// No issue fork means no issue to publish against, so the report says to
 	// push rather than naming a command that would refuse.
-	if strings.Contains(stdout, "upkeep publish") {
+	if strings.Contains(stdout, "upkeep issue:publish") {
 		t.Errorf("it offered publish for a branch with no issue:\n%s", stdout)
 	}
 	if !strings.Contains(stdout, "push canonical project-update-bot-only") {
@@ -279,7 +279,7 @@ func TestAProjectWithNoSshUrlIsRefused(t *testing.T) {
 	scene.noSSH = true
 
 	code, _, stderr, engine := runCheckoutCommand(t, scene,
-		"checkout", "jumplinks", "1", "--cockpit="+root)
+		"mr:checkout", "jumplinks", "1", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -300,7 +300,7 @@ func TestABranchOnAnUnrelatedProjectIsRefused(t *testing.T) {
 	scene.forks = `[]`
 
 	code, _, stderr, _ := runCheckoutCommand(t, scene,
-		"checkout", "jumplinks", "1", "--cockpit="+root)
+		"mr:checkout", "jumplinks", "1", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -319,7 +319,7 @@ func TestAClosedMergeRequestWarnsAndStillChecksOut(t *testing.T) {
 	scene.state = "merged"
 
 	code, _, stderr, engine := runCheckoutCommand(t, scene,
-		"checkout", "jumplinks", "1", "--cockpit="+root)
+		"mr:checkout", "jumplinks", "1", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -340,7 +340,7 @@ func TestANonMergeRequestIidIsRefusedBeforeAnyRequest(t *testing.T) {
 
 	for _, iid := range []string{"0", "-1", "two"} {
 		code, _, _, engine := runCheckoutCommand(t, scene,
-			"checkout", "jumplinks", iid, "--cockpit="+root)
+			"mr:checkout", "jumplinks", iid, "--cockpit="+root)
 
 		if code != workflow.Infrastructure {
 			t.Errorf("%q: exit %d", iid, code)
@@ -376,7 +376,7 @@ func TestEveryReadAMergeRequestCheckoutMakesCanFail(t *testing.T) {
 		breaks(scene)
 
 		code, _, stderr, engine := runCheckoutCommand(t, scene,
-			"checkout", "jumplinks", "1", "--cockpit="+root)
+			"mr:checkout", "jumplinks", "1", "--cockpit="+root)
 
 		if code != workflow.Infrastructure {
 			t.Errorf("%s: exit %d, want %d", name, code, workflow.Infrastructure)
@@ -398,7 +398,7 @@ func TestAnIssueWithNoForkIsReported(t *testing.T) {
 	scene.forkMissing = true
 
 	code, _, stderr, _ := runCheckoutCommand(t, scene,
-		"checkout", "jumplinks", "1", "--cockpit="+root)
+		"mr:checkout", "jumplinks", "1", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -422,7 +422,7 @@ func TestACheckoutTheEngineRefusesFailsTheCommand(t *testing.T) {
 		Volumes: noVolumes{}, Sizer: noSizer, Browser: cli.NoBrowser{},
 	})
 
-	code, stdout, _ := invokeWith(t, rootCmd, "checkout", "jumplinks", "1", "--cockpit="+root)
+	code, stdout, _ := invokeWith(t, rootCmd, "mr:checkout", "jumplinks", "1", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d, want %d", code, workflow.Infrastructure)
@@ -443,7 +443,7 @@ func TestAModuleWhoseProjectCannotBeResolvedIsReported(t *testing.T) {
 	scene.breakProject = true
 
 	code, _, stderr, _ := runCheckoutCommand(t, scene,
-		"checkout", "jumplinks", "1", "--cockpit="+root)
+		"mr:checkout", "jumplinks", "1", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -466,7 +466,7 @@ func TestAnEnvironmentThatCannotBeProvisionedStopsTheCheckout(t *testing.T) {
 		Volumes: noVolumes{}, Sizer: noSizer, Browser: cli.NoBrowser{},
 	})
 
-	code, _, _ := invokeWith(t, rootCmd, "checkout", "jumplinks", "1", "--cockpit="+root)
+	code, _, _ := invokeWith(t, rootCmd, "mr:checkout", "jumplinks", "1", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d, want %d", code, workflow.Infrastructure)
@@ -496,7 +496,7 @@ func TestAMergeRequestWithNoSourceProjectIsRefused(t *testing.T) {
 	scene.sourceProject = 0
 
 	code, _, stderr, engine := runCheckoutCommand(t, scene,
-		"checkout", "jumplinks", "1", "--cockpit="+root)
+		"mr:checkout", "jumplinks", "1", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -521,7 +521,7 @@ func TestAForkThatCannotBeReadIsReported(t *testing.T) {
 	scene.breakFork = true
 
 	code, _, stderr, _ := runCheckoutCommand(t, scene,
-		"checkout", "jumplinks", "1", "--cockpit="+root)
+		"mr:checkout", "jumplinks", "1", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -545,36 +545,12 @@ func TestCheckoutAndCheckAreDistinctCommands(t *testing.T) {
 		byName[command.Name()] = command
 	}
 
-	for _, name := range []string{"check", "checkout"} {
+	for _, name := range []string{"check", "mr:check", "mr:checkout"} {
 		if byName[name] == nil {
 			t.Fatalf("there is no %q command", name)
 		}
 	}
-	if byName["check"] == byName["checkout"] {
+	if byName["mr:check"] == byName["mr:checkout"] {
 		t.Error("one command answers to both names")
-	}
-	if byName["mr:checkout"] != nil {
-		t.Error("the old namespaced name is still registered")
-	}
-}
-
-// The old name fails, and the failure names the command to run.
-//
-// Not an alias: `mr:checkout` is gone and exits 2. But it was the name while
-// this was being built, so it is in shell histories, and a bare "unknown
-// command" is the dead end every other refusal in this tool avoids. Cobra's
-// own suggestion would not fire — the edit distance is 3 against a minimum
-// of 2 — so SuggestFor carries it.
-func TestTheOldNameNamesTheNewOne(t *testing.T) {
-	code, _, stderr := invoke(t, "mr:checkout", "jumplinks", "1")
-
-	if code != workflow.Infrastructure {
-		t.Errorf("exit %d, want %d", code, workflow.Infrastructure)
-	}
-	if !strings.Contains(stderr, "checkout") {
-		t.Errorf("the failure does not name the command to run: %q", stderr)
-	}
-	if !strings.Contains(stderr, "Did you mean") {
-		t.Errorf("the failure does not offer it: %q", stderr)
 	}
 }

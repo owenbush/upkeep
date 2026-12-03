@@ -33,7 +33,7 @@ func TestIssueByNumberShowsTheDescriptionAndComments(t *testing.T) {
 	browser := &recordingBrowser{}
 
 	code, stdout, stderr := runIssueLoop(t, aWorkingEngine(), aDescribedIssue(), noClients{}, browser,
-		"issue", "pathauto", "--issue", "3223746", "--cockpit="+root)
+		"issue", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -68,7 +68,7 @@ func TestIssueSaysWhenThereIsNothingToShow(t *testing.T) {
 	issues.comments = map[int][]drupal.IssueComment{3223746: {}}
 
 	code, stdout, stderr := runIssueLoop(t, aWorkingEngine(), issues, noClients{}, cli.NoBrowser{},
-		"issue", "pathauto", "--issue", "3223746", "--cockpit="+root)
+		"issue", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -86,7 +86,7 @@ func TestIssueSaysWhenTheCommentsCouldNotBeRead(t *testing.T) {
 	issues.warnings = []string{"Could not read the comments on issue #3223746: HTTP 500."}
 
 	code, stdout, stderr := runIssueLoop(t, aWorkingEngine(), issues, noClients{}, cli.NoBrowser{},
-		"issue", "pathauto", "--issue", "3223746", "--cockpit="+root)
+		"issue", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -103,7 +103,7 @@ func TestIssueByNumberRefusesAnIssueItCannotRead(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 
 	code, stdout, stderr := runIssueLoop(t, aWorkingEngine(), noIssues{}, noClients{}, cli.NoBrowser{},
-		"issue", "pathauto", "--issue", "3223746", "--cockpit="+root)
+		"issue", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure || stdout != "" {
 		t.Fatalf("exit %d, stdout %q", code, stdout)
@@ -117,7 +117,7 @@ func TestIssueByNumberRefusesANumberThatIsNotOne(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 
 	code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(), noClients{}, cli.NoBrowser{},
-		"issue", "pathauto", "--issue", "abc", "--cockpit="+root)
+		"issue", "pathauto", "abc", "--cockpit="+root)
 
 	if code != workflow.Infrastructure || !strings.Contains(stderr, "positive integer") {
 		t.Fatalf("exit %d: %q", code, stderr)
@@ -125,15 +125,17 @@ func TestIssueByNumberRefusesANumberThatIsNotOne(t *testing.T) {
 }
 
 // One subject or the other, refused before anything is read.
-func TestIssueTakesAMergeRequestOrANumberNotBothOrNeither(t *testing.T) {
+func TestIssueTakesANumberOrAMergeRequestNotBothOrNeither(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 
 	for name, tc := range map[string]struct {
 		args []string
 		says string
 	}{
-		"both":    {[]string{"pathauto", "9", "--issue", "3223746"}, "not both"},
-		"neither": {[]string{"pathauto"}, "--issue <number>"},
+		"both":         {[]string{"pathauto", "3223746", "--mr", "9"}, "not both"},
+		"neither":      {[]string{"pathauto"}, "upkeep issue <module> <number>"},
+		"twice":        {[]string{"pathauto", "3223746", "--issue", "3223746"}, "once"},
+		"old and --mr": {[]string{"pathauto", "--issue", "3223746", "--mr", "9"}, "not both"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			args := append([]string{"issue"}, tc.args...)
@@ -156,7 +158,7 @@ func TestIssueByMergeRequestShowsTheDescriptionAndOpensThePage(t *testing.T) {
 
 	code, stdout, stderr := runIssueLoop(t, aWorkingEngine(), aDescribedIssue(),
 		scriptedClients{client: scene.client()}, browser,
-		"issue", "pathauto", "9", "--cockpit="+root)
+		"issue", "pathauto", "--mr", "9", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -180,7 +182,7 @@ func TestIssueJSONCarriesTheDescriptionAndComments(t *testing.T) {
 
 	code, stdout, stderr := runIssueLoop(t, aWorkingEngine(), aDescribedIssue(),
 		scriptedClients{client: scene.client()}, browser,
-		"issue", "pathauto", "9", "--json", "--cockpit="+root)
+		"issue", "pathauto", "--mr", "9", "--json", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -229,7 +231,7 @@ func TestIssueJSONTellsAnUnreadThreadFromAnEmptyOne(t *testing.T) {
 			issues.comments = tc.comments
 
 			code, stdout, stderr := runIssueLoop(t, aWorkingEngine(), issues, noClients{}, cli.NoBrowser{},
-				"issue", "pathauto", "--issue", "3223746", "--json", "--cockpit="+root)
+				"issue", "pathauto", "3223746", "--json", "--cockpit="+root)
 
 			if code != workflow.OK {
 				t.Fatalf("exit %d (%s)", code, stderr)
@@ -242,12 +244,12 @@ func TestIssueJSONTellsAnUnreadThreadFromAnEmptyOne(t *testing.T) {
 }
 
 // start says what the issue asks for, on stderr, and stdout stays the path
-// alone so `cd $(upkeep start …)` still works (#82).
+// alone so `cd $(upkeep issue:start …)` still works (#82).
 func TestStartSaysWhatTheIssueAsksFor(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 
 	code, stdout, stderr := runIssueLoop(t, aWorkingEngine(), aDescribedIssue(), noClients{}, cli.NoBrowser{},
-		"start", "pathauto", "3223746", "--cockpit="+root)
+		"issue:start", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -257,7 +259,7 @@ func TestStartSaysWhatTheIssueAsksFor(t *testing.T) {
 	}
 	for _, expected := range []string{
 		"  The alias cache is never cleared.",
-		"Comments: upkeep issue pathauto --issue 3223746",
+		"Comments: upkeep issue pathauto 3223746",
 	} {
 		if !strings.Contains(stderr, expected) {
 			t.Errorf("stderr is missing %q:\n%s", expected, stderr)
@@ -269,9 +271,28 @@ func TestStartSaysWhenTheIssueHasNoDescription(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 
 	code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(), noClients{}, cli.NoBrowser{},
-		"start", "pathauto", "3223746", "--cockpit="+root)
+		"issue:start", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK || !strings.Contains(stderr, "The issue has no description.") {
 		t.Fatalf("exit %d:\n%s", code, stderr)
+	}
+}
+
+// The release candidates' --issue still works until 2.0, and says what to
+// type instead — on stderr, so the document is still alone on stdout (#97).
+func TestTheOldIssueFlagStillWorksAndSaysSo(t *testing.T) {
+	root := anEnvironmentCockpit(t)
+
+	code, stdout, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(), noClients{}, cli.NoBrowser{},
+		"issue", "pathauto", "--issue", "3223746", "--json", "--cockpit="+root)
+
+	if code != workflow.OK {
+		t.Fatalf("exit %d (%s)", code, stderr)
+	}
+	if !strings.Contains(stderr, "--issue is deprecated") {
+		t.Errorf("no deprecation warning: %q", stderr)
+	}
+	if !strings.HasPrefix(stdout, "{") || !strings.Contains(stdout, "3223746") {
+		t.Errorf("stdout: %q", stdout)
 	}
 }

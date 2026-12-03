@@ -82,7 +82,7 @@ func forEmptyMergeRequest(row Row) Guidance {
 
 	return Guidance{
 		Status:  "empty MR, nothing to check",
-		Command: fmt.Sprintf("upkeep issue %s %d", row.Module, row.MergeRequest.IID),
+		Command: fmt.Sprintf("upkeep issue %s --mr %d", row.Module, row.MergeRequest.IID),
 	}
 }
 
@@ -96,7 +96,7 @@ func forMergeRequest(row Row) Guidance {
 	iid := row.MergeRequest.IID
 
 	if row.Verdict != nil && row.Verdict.Status == gate.ReadyAuto {
-		return Guidance{Status: "ready to merge", Command: "upkeep merge --fast-lane"}
+		return Guidance{Status: "ready to merge", Command: "upkeep mr:merge --fast-lane"}
 	}
 
 	// Evidence the work is wrong, and it is *your* evidence — worth telling
@@ -109,7 +109,7 @@ func forMergeRequest(row Row) Guidance {
 
 		return Guidance{
 			Status:  status,
-			Command: fmt.Sprintf("upkeep needs-work %s %d", row.Module, iid),
+			Command: fmt.Sprintf("upkeep mr:needs-work %s %d", row.Module, iid),
 		}
 	}
 
@@ -164,7 +164,7 @@ func forMergeRequest(row Row) Guidance {
 
 	return Guidance{
 		Status:  prefix + status,
-		Command: fmt.Sprintf("upkeep review %s %d", row.Module, iid),
+		Command: fmt.Sprintf("upkeep mr:review %s %d", row.Module, iid),
 	}
 }
 
@@ -207,7 +207,7 @@ func forDormantIssue(row Row) Guidance {
 	if row.Local.AnyFailed() {
 		return Guidance{
 			Status:  status + ", failed",
-			Command: fmt.Sprintf("upkeep start %s %d", row.Module, nid),
+			Command: fmt.Sprintf("upkeep issue:start %s %d", row.Module, nid),
 		}
 	}
 
@@ -241,7 +241,7 @@ func landingGuidance(row Row, ifNewerWork string) (Guidance, bool) {
 
 	return Guidance{
 		Status:  "merged " + merged,
-		Command: fmt.Sprintf("upkeep issue %s %d", row.Module, row.Landed.IID),
+		Command: fmt.Sprintf("upkeep issue %s --mr %d", row.Module, row.Landed.IID),
 	}, true
 }
 
@@ -250,7 +250,7 @@ func landingGuidance(row Row, ifNewerWork string) (Guidance, bool) {
 // and the core named is the one the LOCAL cell named, so the table and the
 // command cannot disagree about which core is the problem.
 func checkCommand(row Row, iid int) string {
-	return "upkeep check " + row.Module + " " + strconv.Itoa(iid) + coreSuffix(row)
+	return "upkeep mr:check " + row.Module + " " + strconv.Itoa(iid) + coreSuffix(row)
 }
 
 func patchCheckCommand(row Row, nid int) string {

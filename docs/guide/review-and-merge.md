@@ -5,7 +5,7 @@ Looking at the thing in a browser, the one-approval-per-merge fast lane, draftin
 ## Review an MR in the browser
 
 ```bash
-upkeep review field_visibility_conditions 2 --version=11
+upkeep mr:review field_visibility_conditions 2 --version=11
 ```
 
 applies the MR to the running site in that environment, makes sure the module
@@ -14,7 +14,7 @@ is installed, and prints the site URL plus a one-time login URL.
 ## Fast-lane merge
 
 ```bash
-upkeep merge --fast-lane
+upkeep mr:merge --fast-lane
 ```
 
 walks the current `READY-AUTO` rows **one at a time** and asks for an
@@ -41,7 +41,7 @@ manually. You perform the same single human action, just in the browser. A
 rejected *credential* is HTTP 401 and is reported differently, because "use
 the browser" would be the wrong advice for a bad token.
 
-**Exit codes.** `merge` exits 0 when everything you approved went through (or
+**Exit codes.** `mr:merge` exits 0 when everything you approved went through (or
 you approved nothing), 1 when any merge failed, and 2 when GitLab rejected the
 credential or no token was configured.
 
@@ -53,7 +53,7 @@ it in the browser — where you can change the status to RTBC, Needs work,
 etc.:
 
 ```bash
-upkeep issue entity_type_access_conditions 2
+upkeep issue entity_type_access_conditions --mr 2
 ```
 
 This extracts the issue number from the MR, fetches the issue from its queue
@@ -62,13 +62,13 @@ issue page in your browser. Use `--no-open` to just print the details
 without launching the browser, or `--json` for a document instead.
 
 To read an issue that has no merge request yet, name it directly:
-`upkeep issue <module> --issue <nid>`. That form only reads, and never opens
+`upkeep issue <module> <nid>`. That form only reads, and never opens
 a browser.
 
-The `<mr>` argument must be a merge request IID — a positive integer.
+The `--mr` value must be a merge request IID — a positive integer.
 Anything else (`abc`, `0`, `-3`) is refused with exit 2 rather than being
 turned into a request for `!0` and a confusing 404. The same rule applies
-everywhere an MR number is taken: `check`, `review`, `issue`, `needs-work`.
+everywhere an MR number is taken: `mr:check`, `mr:review`, `issue`, `mr:needs-work`.
 
 The dashboard also shows issue status for each MR in the ISSUE column (e.g.
 `#3467675 (review)`), pulled live from the drupal.org API.
@@ -79,7 +79,7 @@ The dashboard also shows issue status for each MR in the ISSUE column (e.g.
 ## Release notes
 
 ```bash
-upkeep notes conditions_helper
+upkeep release:notes conditions_helper
 ```
 
 drafts paste-ready release notes: every MR merged into a release branch since
@@ -96,13 +96,13 @@ falling back to the project's default branch, and the heading always names
 it. Pass `--branch` to draft another:
 
 ```bash
-upkeep notes liquid_voting --branch=2.0.x
+upkeep release:notes liquid_voting --branch=2.0.x
 ```
 
 For a drupal.org release node, whose body is HTML, pass `--format=html`:
 
 ```bash
-upkeep notes liquid_voting --format=html
+upkeep release:notes liquid_voting --format=html
 ```
 
 ```html
@@ -147,6 +147,6 @@ phpcs and phpstan), and asks. With no terminal it refuses unless `--yes`;
 `--dry-run` shows everything and pushes nothing. It pushes over SSH and needs
 no token and no environment.
 
-The notes are printed as HTML, as `notes --format=html` writes them. Afterwards
+The notes are printed as HTML, as `release:notes --format=html` writes them. Afterwards
 it prints the drupal.org link for creating the release node. The API is
 read-only, so that step is yours: choose the tag, paste the notes.

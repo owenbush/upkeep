@@ -4,35 +4,35 @@ Getting a shell, a path and a running site — and what to do when the engine re
 
 ## Interact with an environment
 
-Once a `check` or `review` has provisioned an environment, you can run
+Once a `mr:check` or `mr:review` has provisioned an environment, you can run
 commands in it directly without knowing the project path:
 
 ```bash
-upkeep exec entity_type_access_conditions -- ddev drush cr
-upkeep exec entity_type_access_conditions -- ddev ssh
-upkeep exec entity_type_access_conditions --version=10 -- ddev logs
+upkeep env:exec entity_type_access_conditions -- ddev drush cr
+upkeep env:exec entity_type_access_conditions -- ddev ssh
+upkeep env:exec entity_type_access_conditions --version=10 -- ddev logs
 ```
 
 Everything after `--` is run with the environment directory as the working
 directory.
 
-**The child's exit code is not passed through.** `exec` answers on the same
+**The child's exit code is not passed through.** `env:exec` answers on the same
 0/1/2 contract as every other command: 0 if the command succeeded, **1 for any
 non-zero exit** — 1, 2, 7 and 127 all collapse to 1 — and 2 if Upkeep could not
 run it at all (unregistered module, untracked core version, no provisioned
 environment, or a child process that never started). Collapsing is deliberate:
 it means a child exiting 2 can never be mistaken for an Upkeep infrastructure
 failure. If you need the child's own code, have the child report it — for
-example `upkeep exec mod -- sh -c 'mycmd; echo "rc=$?"'`.
+example `upkeep env:exec mod -- sh -c 'mycmd; echo "rc=$?"'`.
 
 **The child does not inherit `UPKEEP_GITLAB_TOKEN`.** The credential is
 removed from every child environment, because Symfony's process layer
 otherwise copies the whole parent environment into every subprocess — and this
 tool logs, renders and caches that subprocess's output. If a command you run
-through `exec` needs a GitLab token, give it one from its own source rather
+through `env:exec` needs a GitLab token, give it one from its own source rather
 than relying on inheritance.
 
-Upkeep's own diagnostics from `exec` go to **stderr**; stdout belongs entirely
+Upkeep's own diagnostics from `env:exec` go to **stderr**; stdout belongs entirely
 to the wrapped command, so piping it stays clean.
 
 To get the bare path (for `cd` or other tools):

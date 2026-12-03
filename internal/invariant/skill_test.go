@@ -124,8 +124,8 @@ func TestTheSkillNamesNoParticularAgent(t *testing.T) {
 //
 // A file that lost this list would still install, still read well, and no
 // longer do the one job it exists for. Pinned to the bullets rather than to
-// the names: the section also explains that publish and needs-work take --yes
-// and that merge refuses outright, so every name survives deleting the list
+// the names: the section also explains that issue:publish and mr:needs-work take --yes
+// and that mr:merge refuses outright, so every name survives deleting the list
 // itself — which a mutation run found, twice.
 func TestTheSkillStillListsWhatNotToRun(t *testing.T) {
 	_, body := readSkill(t)
@@ -140,7 +140,7 @@ func TestTheSkillStillListsWhatNotToRun(t *testing.T) {
 		section = section[:next]
 	}
 
-	for _, name := range []string{"publish", "needs-work", "merge", "release", "issue:create"} {
+	for _, name := range []string{"issue:publish", "mr:needs-work", "mr:merge", "release", "issue:create"} {
 		if !strings.Contains(section, "\n- `"+name+"` — ") {
 			t.Errorf("the stop section no longer lists %q as one not to run", name)
 		}

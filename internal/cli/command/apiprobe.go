@@ -24,8 +24,11 @@ import (
 // Read-only, and only ever GETs.
 func NewAPIProbe(clients cli.GitlabClients) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "api:probe <module>",
-		Short: "Probe the git.drupalcode.org API for a module: open MRs and head pipeline status",
+		Use: "api:probe <module>",
+		// A diagnostic, not part of what 1.0 promises (#97): it works, and
+		// is left out of help and the command reference.
+		Hidden: true,
+		Short:  "Probe the git.drupalcode.org API for a module: open MRs and head pipeline status",
 		Long: `What GitLab actually says about a module — for when a row looks wrong and
 the question is whether upkeep misread the API or the API said something
 surprising.

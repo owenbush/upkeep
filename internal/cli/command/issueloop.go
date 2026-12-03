@@ -30,18 +30,18 @@ import (
 // branches, this may hold the only copy of something a human wrote.
 func NewStart(engines adapter.Factory, issues IssueClients) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "start <module> <issue>",
+		Use:   "issue:start <module> <issue>",
 		Short: "Start (or resume) work on a drupal.org issue",
 		Long: `Begins work on an issue nobody has contributed to yet: provisions the
 environment and opens a branch named to drupal.org's issue-fork convention, so
 the merge request that follows is linked to the issue.
 
-  cd $(upkeep start pathauto 3223746)
-  upkeep start pathauto 3223746 --version=11
+  cd $(upkeep issue:start pathauto 3223746)
+  upkeep issue:start pathauto 3223746 --version=11
 
 Resumes rather than restarts: an existing branch is checked out as it stands,
 and nothing here ever resets or discards.
-When the work is ready: upkeep publish <module> <issue>.`,
+When the work is ready: upkeep issue:publish <module> <issue>.`,
 		Args: cobra.ExactArgs(2),
 	}
 	cli.Describe(cmd, cli.Traits{
@@ -110,7 +110,7 @@ func runStart(
 		began = "Resumed"
 	}
 	cli.Progressf(cmd,
-		"%s %s. Write your fix, then: upkeep check %s --working-copy, and upkeep publish %s %d",
+		"%s %s. Write your fix, then: upkeep check %s, and upkeep issue:publish %s %d",
 		began, branch.Name, module.Name, module.Name, issue.Nid)
 	cli.Progressf(cmd, "Issue: %s", issue.URL)
 
@@ -123,7 +123,7 @@ func runStart(
 // it (#82).
 //
 // On stderr with the rest of the progress, because stdout is the path and
-// nothing else — `cd $(upkeep start …)` is how this is used. The description
+// nothing else — `cd $(upkeep issue:start …)` is how this is used. The description
 // only: it arrived with the issue at no extra cost, while the comments are a
 // request or more of their own, and `issue --issue` is named for anyone who
 // wants the whole thread rather than paid for on every start.
@@ -135,7 +135,7 @@ func describeWork(cmd *cobra.Command, issue drupal.Issue, moduleName string) {
 		cli.Progressf(cmd, "%s", indent(issue.Description, "  "))
 		cli.Progressf(cmd, "")
 	}
-	cli.Progressf(cmd, "Comments: upkeep issue %s --issue %d", moduleName, issue.Nid)
+	cli.Progressf(cmd, "Comments: upkeep issue %s %d", moduleName, issue.Nid)
 }
 
 // requireIssue reads an issue, refusing a node id that cannot be one.
@@ -258,13 +258,13 @@ func NewPublish(
 	engines adapter.Factory, clients cli.GitlabClients, issues IssueClients,
 ) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "publish <module> <issue>",
+		Use:   "issue:publish <module> <issue>",
 		Short: "Push an issue's work branch and open a merge request for it",
 		Long: `Pushes the work branch for an issue and opens its merge request — after which
 it is an ordinary MR that dashboard, check and merge already handle.
 
-  upkeep publish pathauto 3223746
-  upkeep publish pathauto 3223746 --draft
+  upkeep issue:publish pathauto 3223746
+  upkeep issue:publish pathauto 3223746 --draft
 
 Opens merge requests; never merges one. Re-running after more commits updates
 the existing MR rather than opening a second.
@@ -436,7 +436,7 @@ func runPublish(
 	cli.Printf(cmd, "Opened !%d against %s.\n", created.IID, target)
 	cli.Println(cmd, created.WebURL)
 	cli.Printf(cmd,
-		"It is now an ordinary MR: upkeep check %s %d, and it appears on the dashboard.\n",
+		"It is now an ordinary MR: upkeep mr:check %s %d, and it appears on the dashboard.\n",
 		module.Name, created.IID)
 
 	return workflow.OK, nil
@@ -468,7 +468,7 @@ func publishTarget(
 
 	return "", fmt.Errorf(
 		"the branch was pushed, but upkeep does not know what to open the merge request "+
-			"against.\nName it: upkeep publish %s %d --target=<branch> (a branch on the "+
+			"against.\nName it: upkeep issue:publish %s %d --target=<branch> (a branch on the "+
 			"project, like 2.0.x — not a core version)", moduleName, nid)
 }
 
@@ -669,7 +669,7 @@ func missingIssueForkError(nid int, moduleName string) error {
 			"from the project itself.\n\n"+
 			"  1. Open %s\n"+
 			"  2. Click \"Create issue fork\" (under the issue summary)\n"+
-			"  3. Re-run: upkeep publish %s %d\n\n"+
+			"  3. Re-run: upkeep issue:publish %s %d\n\n"+
 			"upkeep does not create it: drupal.org mints the fork *and* links it to the "+
 			"issue, and one made straight from the GitLab API would be a repository "+
 			"nothing points at.",
@@ -681,7 +681,7 @@ func missingIssueForkError(nid int, moduleName string) error {
 // Suppressible, because it is upkeep's words in somebody else's merge request
 // and plenty of maintainers would rather it were not there. Nothing reads it:
 // the issue reference does the pairing, and this is a courtesy note.
-const publishFooter = "Opened with `upkeep publish`."
+const publishFooter = "Opened with `upkeep issue:publish`."
 
 // publishDescription composes the merge request body.
 //

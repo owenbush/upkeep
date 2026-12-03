@@ -15,8 +15,11 @@ import (
 	"github.com/owenbush/upkeep/internal/workflow"
 )
 
-// flagIssue names the issue directly, instead of a merge request.
+// flagIssue is the deprecated way to name the issue by number (#97).
 const flagIssue = "issue"
+
+// flagMr reaches the issue through a merge request that names it.
+const flagMr = "mr"
 
 // NewIssue builds the issue command.
 //
@@ -37,14 +40,14 @@ const flagIssue = "issue"
 // answer.
 func NewIssue(clients cli.GitlabClients, issues IssueClients, browser cli.Browser) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "issue <module> [<mr>]",
-		Short: "Show an issue — its description and comments — by merge request or by number",
+		Use:   "issue <module> [<issue>]",
+		Short: "Show an issue — its description and comments — by number or by merge request",
 		Long: `Shows an issue's details, its description and its comments, from whichever
 queue the project uses (drupal.org, or GitLab for a project that has moved).
 
-  upkeep issue pathauto 9                  the issue merge request !9 names; opens it
-  upkeep issue pathauto --issue 3223746    an issue by its number; opens nothing
-  upkeep issue pathauto --issue 3223746 --json
+  upkeep issue pathauto 3223746            an issue by its number; opens nothing
+  upkeep issue pathauto 3223746 --json
+  upkeep issue pathauto --mr 9             the issue merge request !9 names; opens it
 
 Reached from a merge request it also opens the issue page in your browser,
 which is where a status is changed (--no-open to skip that). By number it
@@ -56,8 +59,13 @@ only reads, so it works before anyone has opened a merge request.`,
 		Credential: cli.CredentialNone,
 		JSON:       true,
 	})
-	cmd.Flags().String(flagIssue, "",
-		"Show this issue by its number, instead of the one a merge request names")
+	cmd.Flags().String(flagMr, "",
+		"Show the issue this merge request names, instead of one by its number")
+	// The release candidates took the number as --issue and the merge request
+	// as the argument (#97). The number is the argument now, as on every
+	// issue:* command; --issue still works, with a warning, until 2.0.
+	cmd.Flags().String(flagIssue, "", "Deprecated: pass the issue number as the argument")
+	_ = cmd.Flags().MarkHidden(flagIssue)
 	cli.AddNoOpen(cmd)
 	cli.AddJSON(cmd)
 	cli.AddCockpit(cmd)
@@ -74,18 +82,29 @@ func runIssue(
 	cmd *cobra.Command, clients cli.GitlabClients, issues IssueClients,
 	browser cli.Browser, args []string,
 ) (int, error) {
-	byNumber := cli.Flag(cmd, flagIssue)
+	byMergeRequest, byNumber := cli.Flag(cmd, flagMr), ""
+	if len(args) == 2 {
+		byNumber = args[1]
+	}
+	if deprecated := cli.Flag(cmd, flagIssue); deprecated != "" {
+		cli.Warnf(cmd, "--issue is deprecated: pass the number as the argument "+
+			"(upkeep issue <module> <number>). It stops working in 2.0.")
+		if byNumber != "" {
+			return 0, errors.New("give the issue number once: as the argument, not also as --issue")
+		}
+		byNumber = deprecated
+	}
 
 	// One subject or the other, said before anything is read: both is a
 	// question about which was meant, and neither has nothing to show.
 	switch {
-	case byNumber != "" && len(args) == 2:
+	case byNumber != "" && byMergeRequest != "":
 		return 0, errors.New(
-			"give a merge request or --issue, not both: the merge request names an issue of its own")
-	case byNumber == "" && len(args) == 1:
+			"give an issue number or --mr, not both: the merge request names an issue of its own")
+	case byNumber == "" && byMergeRequest == "":
 		return 0, errors.New(
-			"name what to show: a merge request (upkeep issue <module> <mr>) or an issue " +
-				"(upkeep issue <module> --issue <number>)")
+			"name what to show: an issue (upkeep issue <module> <number>) or a merge request " +
+				"(upkeep issue <module> --mr <iid>)")
 	}
 
 	where, err := cli.Cockpit(cmd)
@@ -107,7 +126,7 @@ func runIssue(
 	if byNumber != "" {
 		shown, err = issueByNumber(cmd, issues, module, byNumber)
 	} else {
-		shown, err = issueByMergeRequest(cmd, clients, source, module, args[1])
+		shown, err = issueByMergeRequest(cmd, clients, source, module, byMergeRequest)
 	}
 	if err != nil {
 		return 0, err

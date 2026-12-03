@@ -5,7 +5,7 @@
 ```bash
 upkeep dashboard --json
 upkeep issues pathauto --json
-upkeep check pathauto 183 --version=12 --json
+upkeep mr:check pathauto 183 --version=12 --json
 ```
 
 It exists because the tables are built for a person and are hostile to a
@@ -23,10 +23,10 @@ untruncated values, and the table stays free to change shape.
 | `dashboard` | per-module summaries, or rows when a module is named |
 | `issues` | open issues and what has been contributed to each |
 | `patches` | issues carrying patch files |
-| `check`, `patch:check` | the verdict, per check |
+| `check`, `mr:check`, `patch:check` | the verdict, per check |
 | `status` | the disk inventory |
-| `review` | the site URL and the one-time login URL |
-| `publish` | the merge request, and whether it was opened or updated |
+| `mr:review` | the site URL and the one-time login URL |
+| `issue:publish` | the merge request, and whether it was opened or updated |
 | `patch:promote` | the commit, or the rejects when partial |
 
 [The command reference](../commands.md#what-each-one-does-to-you) has a
@@ -75,7 +75,7 @@ payload *and* exits 1, so a consumer can act on the code without parsing
 anything:
 
 ```bash
-upkeep check pathauto 183 --json > verdict.json
+upkeep mr:check pathauto 183 --json > verdict.json
 case $? in
   0) echo "green" ;;
   1) jq -r '.data.checks[] | select(.status=="failed") | .check' verdict.json ;;
@@ -99,7 +99,7 @@ status and the literal command to run next — alongside the structured facts:
   "verdict": { "status": "BLOCKED", "reasons": ["ci-red"] },
   "ready_auto": false,
   "status": "CI failed",
-  "next": "upkeep check pathauto 40 --version=10"
+  "next": "upkeep mr:check pathauto 40 --version=10"
 }
 ```
 

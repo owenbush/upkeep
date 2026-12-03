@@ -28,7 +28,7 @@
           }
         ],
         "landed": null,
-        "next": "upkeep start pathauto 3597857"
+        "next": "upkeep issue:start pathauto 3597857"
       }
     ]
   }

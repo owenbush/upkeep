@@ -10,7 +10,7 @@ content types with fields. A **fixture** captures that setup once instead of
 rebuilding it every time.
 
 ```bash
-upkeep check pathauto 12 --fixture=smoke
+upkeep mr:check pathauto 12 --fixture=smoke
 upkeep patch:check pathauto 3597857 --fixture=smoke
 ```
 
@@ -42,12 +42,12 @@ major throughout.
 ### 1. Get a running site
 
 ```bash
-upkeep dev helper --version=11
+upkeep env:dev helper --version=11
 cd "$(upkeep env:path helper --version=11)"
 ddev launch
 ```
 
-`dev` provisions the environment if there is not one yet and prints where it
+`env:dev` provisions the environment if there is not one yet and prints where it
 is. What you get is a clean minimal install of that core major with your module
 linked in — the same thing every check runs against, which is the point: a
 fixture captured anywhere else is a fixture that may not load here.
@@ -129,7 +129,7 @@ Two things it does for you, both worth knowing about rather than discovering:
 
 ```bash
 ddev upkeep-fixture-list
-upkeep check helper --working-copy --version=11 --fixture=smoke
+upkeep check helper --version=11 --fixture=smoke
 ```
 
 The second line is the real test, because it is the thing that will consume the
@@ -158,11 +158,11 @@ every co-maintainer the same state without them running upkeep at all.
 ### Using it from then on
 
 ```bash
-upkeep check helper 94 --fixture=smoke
+upkeep mr:check helper 94 --fixture=smoke
 upkeep patch:check helper 3597857 --fixture=smoke
 ```
 
-Those two are the only commands that take `--fixture`; `review`, `dev` and
+Those two are the only commands that take `--fixture`; `mr:review`, `env:dev` and
 `patch:apply` do not. First use imports the dump and materializes a snapshot;
 every later load restores the snapshot instead, which is most of why this is
 worth doing.

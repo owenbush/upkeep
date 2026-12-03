@@ -4,14 +4,14 @@ The directory that holds your registry, environments, base artifacts, fixtures a
 
 ## Cockpit setup
 
-**You do not have to register a module to work on it.** `check`, `review`,
-`start`, `publish`, `issue`, `issues`, `patch:*`, `dev`, `exec` and `env:path`
+**You do not have to register a module to work on it.** `mr:check`, `mr:review`,
+`issue:start`, `issue:publish`, `issue`, `issues`, `patch:*`, `env:dev`, `env:exec` and `env:path`
 take any module machine name: the project is `project/<name>` by drupal.org
 convention, and the core version comes from the base artifacts you have built.
 So reviewing one patch on somebody else's module needs no setup:
 
 ```bash
-upkeep check paragraphs 42
+upkeep mr:check paragraphs 42
 ```
 
 The registry is a **watchlist**. It decides what `dashboard`, `patches`,
@@ -121,7 +121,7 @@ upkeep modules:untrack jumplinks
 
 The entry goes, so `dashboard`, `patches`, `modules`, `status` and `prune` stop
 covering it. **Nothing on disk is removed and nothing stops working**: the
-registry is a watchlist rather than a gate, so `check`, `review` and `dev`
+registry is a watchlist rather than a gate, so `mr:check`, `mr:review` and `env:dev`
 still take the module by name. To reclaim its environments and cached results,
 run [`prune`](../reference/disk.md).
 

@@ -60,7 +60,7 @@ Upkeep adds a few things on top of the CLI. Each one is deliberate:
   "Mercury Editor" from another project.
 - **The write gate.** The eight posting commands act in public under your name,
   so they refuse to run without a terminal unless you pass `--yes`, the same
-  rule as `publish` and `needs-work`. Running the CLI directly has no such
+  rule as `issue:publish` and `mr:needs-work`. Running the CLI directly has no such
   check.
 - **One credential source.** Upkeep passes the GitLab token it already uses
   (`UPKEEP_GITLAB_TOKEN` or `~/.config/upkeep/drupal-pat`) to the CLI as
@@ -69,7 +69,7 @@ Upkeep adds a few things on top of the CLI. Each one is deliberate:
   This is the one place upkeep hands a credential to another program, and it
   is documented as the only one.
 - **A different name for checkout.** The CLI's `issue:checkout` is
-  `issue:fork-checkout` in upkeep, because upkeep's own `checkout` (take over
+  `issue:fork-checkout` in upkeep, because upkeep's own `mr:checkout` (take over
   a merge request) already exists and does something different.
 - **Text, not JSON.** Upkeep passes the CLI's own output through to you and
   parses none of it.

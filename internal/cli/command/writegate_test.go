@@ -21,7 +21,7 @@ func TestPublishRefusesWithNobodyThereToConfirm(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d, want %d", code, workflow.Infrastructure)
@@ -54,7 +54,7 @@ func TestYesGetsPublishThroughTheGate(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -70,7 +70,7 @@ func TestNeedsWorkRefusesWithNobodyThereToConfirm(t *testing.T) {
 	scene := aNotingGitlab(t)
 
 	code, _, stderr := runNeedsWorkCommand(t, scene, cli.NoBrowser{},
-		"needs-work", "pathauto", "12", "--cockpit="+root)
+		"mr:needs-work", "pathauto", "12", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d, want %d", code, workflow.Infrastructure)
@@ -92,7 +92,7 @@ func TestDryRunNeedsNoConfirmation(t *testing.T) {
 	scene := aNotingGitlab(t)
 
 	code, _, stderr := runNeedsWorkCommand(t, scene, cli.NoBrowser{},
-		"needs-work", "pathauto", "12", "--dry-run", "--cockpit="+root)
+		"mr:needs-work", "pathauto", "12", "--dry-run", "--cockpit="+root)
 
 	if strings.Contains(stderr, "--yes") {
 		t.Errorf("a dry run was gated: %q", stderr)
@@ -110,7 +110,7 @@ func TestDryRunNeedsNoConfirmation(t *testing.T) {
 // the policy depends on.
 func TestMergeHasNoWayPastItsOwnRefusal(t *testing.T) {
 	for _, cmd := range documentedCommands(t) {
-		if cmd.Name() != "merge" {
+		if cmd.Name() != "mr:merge" {
 			continue
 		}
 		if cmd.Flags().Lookup("yes") != nil {
@@ -120,7 +120,7 @@ func TestMergeHasNoWayPastItsOwnRefusal(t *testing.T) {
 		return
 	}
 
-	t.Fatal("merge is not in the command tree")
+	t.Fatal("mr:merge is not in the command tree")
 }
 
 // Only the outward-facing commands are gated.
@@ -129,7 +129,7 @@ func TestMergeHasNoWayPastItsOwnRefusal(t *testing.T) {
 // restriction for the sake of symmetry, and would make an agent's safe work
 // needlessly awkward.
 func TestOnlyOutwardCommandsAreGated(t *testing.T) {
-	expected := map[string]bool{"publish": true, "needs-work": true, "release": true, "issue:create": true}
+	expected := map[string]bool{"issue:publish": true, "mr:needs-work": true, "release": true, "issue:create": true}
 	// The drupalorg-cli actions that post on an issue under your name.
 	for _, action := range drupalorgActions {
 		expected[action.name] = action.posts
@@ -159,7 +159,7 @@ func TestTheGateIsAskedBeforeTheCredential(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 		noClients{}, cli.NoBrowser{},
-		"publish", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d", code)

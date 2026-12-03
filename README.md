@@ -65,7 +65,7 @@ CLI for these and keeps its own clients for everything it reads.
 | | |
 | --- | --- |
 | [The dashboard](docs/guide/dashboard.md) | Everything open, and what a row represents |
-| [Work on an issue](docs/guide/issue-loop.md) | `issues` → `start` → `publish`; forks, access, assignees and labels |
+| [Work on an issue](docs/guide/issue-loop.md) | `issues` → `issue:start` → `issue:publish`; forks, access, assignees and labels |
 | [Patch contributions](docs/guide/patches.md) | The work a merge-request view cannot see |
 | [Running checks](docs/guide/checks.md) | The isolated flow, and how it matches drupal.org CI |
 | [Review, merge and release](docs/guide/review-and-merge.md) | Looking at it, merging it, writing it up, releasing it |
@@ -84,7 +84,7 @@ CLI for these and keeps its own clients for everything it reads.
 ## Policy stance
 
 Merges are one human approval per merge request, by Drupal Association policy.
-There is deliberately no batch mode and no unattended merge path: `merge`
+There is deliberately no batch mode and no unattended merge path: `mr:merge`
 prompts per merge request and takes an answer, and nothing else in the tool
 merges at all. A browser UI existed briefly and was removed, and the one action
 worth a button was the one it deliberately never had — a button that POSTs an

@@ -43,7 +43,7 @@ contribution.
 
 The merge-request column is filled from the dashboard cache, so run
 upkeep dashboard --refresh=<module> if it is empty.
-To begin work on one: upkeep start <module> <issue>.`,
+To begin work on one: upkeep issue:start <module> <issue>.`,
 		Args: cobra.ExactArgs(1),
 	}
 	cli.Describe(cmd, cli.Traits{
@@ -100,7 +100,7 @@ func runIssues(
 	// credential error. Anonymous reads removed that constraint, and the
 	// watchlist split made the gap harmful: an unwatched module has no
 	// snapshot and cannot be given one — `dashboard --refresh` surveys the
-	// watchlist — so every issue looked unclaimed and NEXT said `upkeep start`
+	// watchlist — so every issue looked unclaimed and NEXT said `upkeep issue:start`
 	// on work somebody had already done.
 	snapshot, cached := dashboard.NewCache(where.DashboardCachePath()).Load(module.Name)
 	mergeRequests, forkNids := snapshot.MergeRequests(), snapshot.ForkNids
@@ -276,13 +276,13 @@ func contributionCell(contribution patches.Contribution) string {
 // things about the same issue.
 func nextIssueCommand(contribution patches.Contribution) string {
 	if substantive := contribution.SubstantiveMergeRequests(); len(substantive) > 0 {
-		return fmt.Sprintf("upkeep check %s %d", contribution.Module, substantive[0].IID)
+		return fmt.Sprintf("upkeep mr:check %s %d", contribution.Module, substantive[0].IID)
 	}
 	if contribution.Issue.PatchCount() > 0 {
 		return fmt.Sprintf("upkeep patch:check %s %d", contribution.Module, contribution.Issue.Nid)
 	}
 
-	return fmt.Sprintf("upkeep start %s %d", contribution.Module, contribution.Issue.Nid)
+	return fmt.Sprintf("upkeep issue:start %s %d", contribution.Module, contribution.Issue.Nid)
 }
 
 // colourIssueRow decorates a row without changing any cell's visible length.

@@ -16,47 +16,47 @@ Conventions worth knowing before the list:
 
 | Command | What it does |
 | --- | --- |
-| [`api:probe`](#upkeep-apiprobe) | Probe the git.drupalcode.org API for a module: open MRs and head pipeline status |
 | [`base-artifacts:build`](#upkeep-base-artifactsbuild) | Build the canonical per-core base artifacts: resolved base tree and clean-install DB dump |
 | [`base-artifacts:status`](#upkeep-base-artifactsstatus) | List which core versions have base artifacts, with build dates and sizes |
-| [`check`](#upkeep-check) | Run one merge request through the full isolated check flow |
-| [`checkout`](#upkeep-checkout) | Check out a merge request's own branch to work on it, with the remote to push back |
+| [`check`](#upkeep-check) | Check the module working copy as it stands, through the full isolated check flow |
 | [`dashboard`](#upkeep-dashboard) | Per-module overview of everything open; name a module for its rows |
-| [`dev`](#upkeep-dev) | Prepare an environment for active development |
+| [`env:dev`](#upkeep-envdev) | Prepare an environment for active development |
+| [`env:exec`](#upkeep-envexec) | Run a command in a module's environment directory |
 | [`env:path`](#upkeep-envpath) | Print the absolute path of a module's environment directory |
-| [`exec`](#upkeep-exec) | Run a command in a module's environment directory |
 | [`explain`](#upkeep-explain) | Explain a term from upkeep's output |
 | [`init`](#upkeep-init) | Scaffold a new cockpit |
-| [`issue`](#upkeep-issue) | Show an issue — its description and comments — by merge request or by number |
+| [`issue`](#upkeep-issue) | Show an issue — its description and comments — by number or by merge request |
 | [`issue:assign`](#upkeep-issueassign) | Assign users to an issue (default: you) |
 | [`issue:create`](#upkeep-issuecreate) | Open an issue: created on GitLab, or a ready-to-paste link for drupal.org |
 | [`issue:fork`](#upkeep-issuefork) | Create the issue fork for an issue (posts /do:fork) |
 | [`issue:fork-checkout`](#upkeep-issuefork-checkout) | Check out an issue fork's branch in the module working copy |
 | [`issue:get-access`](#upkeep-issueget-access) | Request push access to an issue fork (posts /do:get-access) |
 | [`issue:label`](#upkeep-issuelabel) | Add labels to an issue |
+| [`issue:publish`](#upkeep-issuepublish) | Push an issue's work branch and open a merge request for it |
 | [`issue:reassign`](#upkeep-issuereassign) | Replace an issue's assignees |
 | [`issue:relabel`](#upkeep-issuerelabel) | Replace an issue's labels |
 | [`issue:setup-remote`](#upkeep-issuesetup-remote) | Add an issue fork's git remote to the module working copy |
+| [`issue:start`](#upkeep-issuestart) | Start (or resume) work on a drupal.org issue |
 | [`issue:unassign`](#upkeep-issueunassign) | Unassign users from an issue (default: you) |
 | [`issue:unlabel`](#upkeep-issueunlabel) | Remove labels from an issue |
 | [`issues`](#upkeep-issues) | List a module's open drupal.org issues and what has been contributed to each |
-| [`merge`](#upkeep-merge) | Fast-lane merge: prompt per READY-AUTO merge request |
 | [`modules`](#upkeep-modules) | List the modules registered in the cockpit module registry |
 | [`modules:add`](#upkeep-modulesadd) | Register maintained modules from your git.drupalcode.org project memberships |
 | [`modules:track`](#upkeep-modulestrack) | Change which Drupal core majors a registered module is tracked for |
 | [`modules:untrack`](#upkeep-modulesuntrack) | Stop watching a module: remove its entry from the cockpit module registry |
+| [`mr:check`](#upkeep-mrcheck) | Run one merge request through the full isolated check flow |
+| [`mr:checkout`](#upkeep-mrcheckout) | Check out a merge request's own branch to work on it, with the remote to push back |
 | [`mr:logs`](#upkeep-mrlogs) | Print the logs of a merge request's failed CI jobs |
-| [`needs-work`](#upkeep-needs-work) | Post local check results as a comment on the merge request |
-| [`notes`](#upkeep-notes) | Draft paste-ready release notes: merged MRs since the branch's last tag |
+| [`mr:merge`](#upkeep-mrmerge) | Fast-lane merge: prompt per READY-AUTO merge request |
+| [`mr:needs-work`](#upkeep-mrneeds-work) | Post local check results as a comment on the merge request |
+| [`mr:review`](#upkeep-mrreview) | Apply a merge request to a running site and print its browsable URL |
 | [`patch:apply`](#upkeep-patchapply) | Download a patch from a drupal.org issue and apply it in the module environment |
 | [`patch:check`](#upkeep-patchcheck) | Run one drupal.org patch through the full isolated check flow |
 | [`patch:promote`](#upkeep-patchpromote) | Apply a drupal.org patch onto an issue work branch, credited to its author |
 | [`patches`](#upkeep-patches) | Show drupal.org issues carrying patch files, and how they relate to merge requests |
 | [`prune`](#upkeep-prune) | Reclaim disposable state; dry-run unless --yes |
-| [`publish`](#upkeep-publish) | Push an issue's work branch and open a merge request for it |
 | [`release`](#upkeep-release) | Tag a release on drupal.org: check the version, push the tag, print the notes |
-| [`review`](#upkeep-review) | Apply a merge request to a running site and print its browsable URL |
-| [`start`](#upkeep-start) | Start (or resume) work on a drupal.org issue |
+| [`release:notes`](#upkeep-releasenotes) | Draft paste-ready release notes: merged MRs since the branch's last tag |
 | [`status`](#upkeep-status) | Report cockpit state; --disk itemizes real measured disk usage |
 | [`version`](#upkeep-version) | Print the upkeep version |
 
@@ -74,15 +74,13 @@ program reads.
 
 | Command | Changes | Needs a token | `--json` | `--fixture` | Can lose |
 | --- | --- | --- | --- | --- | --- |
-| [`api:probe`](#upkeep-apiprobe) | nothing | – | – | – | – |
 | [`base-artifacts:build`](#upkeep-base-artifactsbuild) | the cockpit | – | – | – | replaces that core's existing artifact set, with --force |
 | [`base-artifacts:status`](#upkeep-base-artifactsstatus) | nothing | – | – | – | – |
-| [`check`](#upkeep-check) | an environment | – | yes | yes | force-updates the managed mr-<iid> branch, and overwrites the database with --fixture |
-| [`checkout`](#upkeep-checkout) | your working copy | – | – | – | – |
+| [`check`](#upkeep-check) | an environment | – | yes | yes | overwrites the database with --fixture |
 | [`dashboard`](#upkeep-dashboard) | the cockpit | – | yes | – | – |
-| [`dev`](#upkeep-dev) | an environment | – | – | – | – |
+| [`env:dev`](#upkeep-envdev) | an environment | – | – | – | – |
+| [`env:exec`](#upkeep-envexec) | an environment | – | – | – | can do anything the command you hand it does |
 | [`env:path`](#upkeep-envpath) | nothing | – | – | – | – |
-| [`exec`](#upkeep-exec) | an environment | – | – | – | can do anything the command you hand it does |
 | [`explain`](#upkeep-explain) | nothing | – | – | – | – |
 | [`init`](#upkeep-init) | the cockpit | – | – | – | – |
 | [`issue`](#upkeep-issue) | nothing | – | yes | – | – |
@@ -92,49 +90,34 @@ program reads.
 | [`issue:fork-checkout`](#upkeep-issuefork-checkout) | your working copy | – | – | – | – |
 | [`issue:get-access`](#upkeep-issueget-access) | drupal.org | **yes** | – | – | – |
 | [`issue:label`](#upkeep-issuelabel) | drupal.org | **yes** | – | – | – |
+| [`issue:publish`](#upkeep-issuepublish) | drupal.org | **yes** | yes | – | – |
 | [`issue:reassign`](#upkeep-issuereassign) | drupal.org | **yes** | – | – | replaces the issue's current assignees |
 | [`issue:relabel`](#upkeep-issuerelabel) | drupal.org | **yes** | – | – | replaces the issue's current labels |
 | [`issue:setup-remote`](#upkeep-issuesetup-remote) | your working copy | – | – | – | – |
+| [`issue:start`](#upkeep-issuestart) | your working copy | – | – | – | – |
 | [`issue:unassign`](#upkeep-issueunassign) | drupal.org | **yes** | – | – | – |
 | [`issue:unlabel`](#upkeep-issueunlabel) | drupal.org | **yes** | – | – | – |
 | [`issues`](#upkeep-issues) | nothing | – | yes | – | – |
-| [`merge`](#upkeep-merge) | drupal.org | **yes** | – | – | merges the merge request, which nothing here can undo |
 | [`modules`](#upkeep-modules) | nothing | – | – | – | – |
 | [`modules:add`](#upkeep-modulesadd) | the cockpit | **yes** | – | – | – |
 | [`modules:track`](#upkeep-modulestrack) | the cockpit | – | – | – | – |
 | [`modules:untrack`](#upkeep-modulesuntrack) | the cockpit | – | – | – | removes the module's entry, and its core list is recorded nowhere else |
+| [`mr:check`](#upkeep-mrcheck) | an environment | – | yes | yes | force-updates the managed mr-<iid> branch, and overwrites the database with --fixture |
+| [`mr:checkout`](#upkeep-mrcheckout) | your working copy | – | – | – | – |
 | [`mr:logs`](#upkeep-mrlogs) | nothing | – | – | – | – |
-| [`needs-work`](#upkeep-needs-work) | drupal.org | **yes** | – | – | – |
-| [`notes`](#upkeep-notes) | nothing | – | – | – | – |
+| [`mr:merge`](#upkeep-mrmerge) | drupal.org | **yes** | – | – | merges the merge request, which nothing here can undo |
+| [`mr:needs-work`](#upkeep-mrneeds-work) | drupal.org | **yes** | – | – | – |
+| [`mr:review`](#upkeep-mrreview) | an environment | – | yes | yes | force-updates the managed mr-<iid> branch, and overwrites the database with --fixture |
 | [`patch:apply`](#upkeep-patchapply) | an environment | – | – | – | force-updates the managed patch-<nid> branch |
 | [`patch:check`](#upkeep-patchcheck) | an environment | – | yes | yes | force-updates the managed patch-<nid> branch, and overwrites the database with --fixture |
 | [`patch:promote`](#upkeep-patchpromote) | your working copy | – | yes | – | – |
 | [`patches`](#upkeep-patches) | nothing | – | yes | – | – |
 | [`prune`](#upkeep-prune) | the cockpit | – | – | – | deletes environments, cached results and fixture snapshots, with --yes |
-| [`publish`](#upkeep-publish) | drupal.org | **yes** | yes | – | – |
 | [`release`](#upkeep-release) | drupal.org | – | – | – | – |
-| [`review`](#upkeep-review) | an environment | – | yes | yes | force-updates the managed mr-<iid> branch, and overwrites the database with --fixture |
-| [`start`](#upkeep-start) | your working copy | – | – | – | – |
+| [`release:notes`](#upkeep-releasenotes) | nothing | – | – | – | – |
 | [`status`](#upkeep-status) | nothing | – | yes | – | – |
 | [`version`](#upkeep-version) | nothing | – | – | – | – |
 
-
-## `upkeep api:probe`
-
-What GitLab actually says about a module — for when a row looks wrong and
-the question is whether upkeep misread the API or the API said something
-surprising.
-
-  upkeep api:probe pathauto
-  upkeep api:probe project/conditions_helper
-
-Takes the name or the full path, consults no registry, and only ever reads.
-
-```
-upkeep api:probe <module>
-```
-
-Changes **nothing**.
 
 ## `upkeep base-artifacts:build`
 
@@ -183,30 +166,24 @@ Changes **nothing**.
 
 ## `upkeep check`
 
-Runs one merge request through the full isolated flow: provision the
-(module x core) environment, apply the MR, run every check, and cache the
-result where the dashboard and the fast-lane gate read it.
+Runs the full isolated check flow against whatever the module working copy is
+on: after upkeep issue:start, or upkeep patch:promote, or your own edits.
 
-  upkeep check pathauto 12
-  upkeep check pathauto 12 --version=11
-  upkeep check pathauto 12 --fixture=sample-content
+  upkeep check pathauto
+  upkeep check pathauto --version=11 --json
 
-Or check what you are working on right now, whatever branch that is — after
-upkeep start, or upkeep patch:promote, or your own edits:
-
-  upkeep check pathauto --working-copy
-
-That mode needs no merge request and no GitLab token, and caches nothing: a
-working copy has no revision the dashboard could match a verdict against.
+Needs no merge request and no GitLab token, and caches nothing: a working copy
+has no revision the dashboard could match a verdict against. To check somebody's
+merge request, use upkeep mr:check; a patch, upkeep patch:check.
 
 Exits 0 all green, 1 a check failed, 2 it could not run at all. Needs base
 artifacts for that core: upkeep base-artifacts:build --version=11.
 
 ```
-upkeep check <module> [mr] [flags]
+upkeep check <module> [flags]
 ```
 
-Changes **an environment**; `--json` for one JSON document on stdout. Careful: it force-updates the managed mr-<iid> branch, and overwrites the database with --fixture.
+Changes **an environment**; `--json` for one JSON document on stdout. Careful: it overwrites the database with --fixture.
 
 **Options**
 
@@ -215,39 +192,6 @@ Changes **an environment**; `--json` for one JSON document on stdout. Careful: i
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
 | `--fixture=FIXTURE` | Load this named fixture into the database before running checks |
 | `--json` | Emit the result as a single JSON document on stdout instead of a table |
-| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
-| `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
-| `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
-| `--working-copy` | Check the module working copy as it stands instead of a merge request (caches nothing) |
-
-## `upkeep checkout`
-
-Puts the module working copy on a merge request's source branch — the branch a
-push can go back to — and adds the remote it came from.
-
-  upkeep checkout jumplinks 1
-  upkeep checkout jumplinks 1 --version=12
-
-Unlike `check` and `review`, which fetch the merge ref onto a disposable
-branch to produce a verdict, this is for changing the contribution: commit here
-and `upkeep publish` updates the merge request that is already open on it.
-
-It does not require the code to declare the target core. Taking over a merge
-request to *add* that support is the usual reason to run this.
-
-Nothing is reset: an existing local branch is resumed exactly as it stands.
-
-```
-upkeep checkout <module> <iid> [flags]
-```
-
-Changes **your working copy**.
-
-**Options**
-
-| Option | What it does |
-| --- | --- |
-| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
 | `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
 | `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
 | `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
@@ -288,12 +232,12 @@ Changes **the cockpit**; `--json` for one JSON document on stdout.
 | `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
 | `--version=VERSION` | Only show rows targeting this core major version (e.g. 11) |
 
-## `upkeep dev`
+## `upkeep env:dev`
 
 Prepare an environment for active development: provision it if needed, optionally check out a branch, and print where it is.
 
 ```
-upkeep dev <module> [flags]
+upkeep env:dev <module> [flags]
 ```
 
 Changes **an environment**.
@@ -308,6 +252,28 @@ Changes **an environment**.
 | `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
 | `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
 
+## `upkeep env:exec`
+
+Run a command in a module's environment directory.
+
+Exit codes follow the CLI-wide contract rather than the child's raw code: 0 the command succeeded, 1 it exited non-zero, 2 upkeep could not run it — an unresolvable module, an untracked core, no provisioned environment, or a child that never started.
+
+stdout belongs to the wrapped command; upkeep's own words go to stderr.
+
+```
+upkeep env:exec <module> -- <command>... [flags]
+```
+
+Changes **an environment**. Careful: it can do anything the command you hand it does.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
+| `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
+
 ## `upkeep env:path`
 
 Print the absolute path of a module's environment directory.
@@ -319,28 +285,6 @@ upkeep env:path <module> [flags]
 ```
 
 Changes **nothing**.
-
-**Options**
-
-| Option | What it does |
-| --- | --- |
-| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
-| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
-| `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
-
-## `upkeep exec`
-
-Run a command in a module's environment directory.
-
-Exit codes follow the CLI-wide contract rather than the child's raw code: 0 the command succeeded, 1 it exited non-zero, 2 upkeep could not run it — an unresolvable module, an untracked core, no provisioned environment, or a child that never started.
-
-stdout belongs to the wrapped command; upkeep's own words go to stderr.
-
-```
-upkeep exec <module> -- <command>... [flags]
-```
-
-Changes **an environment**. Careful: it can do anything the command you hand it does.
 
 **Options**
 
@@ -377,16 +321,16 @@ Changes **the cockpit**.
 Shows an issue's details, its description and its comments, from whichever
 queue the project uses (drupal.org, or GitLab for a project that has moved).
 
-  upkeep issue pathauto 9                  the issue merge request !9 names; opens it
-  upkeep issue pathauto --issue 3223746    an issue by its number; opens nothing
-  upkeep issue pathauto --issue 3223746 --json
+  upkeep issue pathauto 3223746            an issue by its number; opens nothing
+  upkeep issue pathauto 3223746 --json
+  upkeep issue pathauto --mr 9             the issue merge request !9 names; opens it
 
 Reached from a merge request it also opens the issue page in your browser,
 which is where a status is changed (--no-open to skip that). By number it
 only reads, so it works before anyone has opened a merge request.
 
 ```
-upkeep issue <module> [<mr>] [flags]
+upkeep issue <module> [<issue>] [flags]
 ```
 
 Changes **nothing**; `--json` for one JSON document on stdout.
@@ -396,8 +340,8 @@ Changes **nothing**; `--json` for one JSON document on stdout.
 | Option | What it does |
 | --- | --- |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
-| `--issue=ISSUE` | Show this issue by its number, instead of the one a merge request names |
 | `--json` | Emit the result as a single JSON document on stdout instead of a table |
+| `--mr=MR` | Show the issue this merge request names, instead of one by its number |
 | `--no-open` | Do not open the drupal.org issue in the browser |
 
 ## `upkeep issue:assign`
@@ -530,6 +474,44 @@ Changes **drupal.org**; needs a GitLab token.
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
 | `--yes` / `-y` | Go ahead without a terminal to confirm at — posting this under your name is deliberate |
 
+## `upkeep issue:publish`
+
+Pushes the work branch for an issue and opens its merge request — after which
+it is an ordinary MR that dashboard, check and merge already handle.
+
+  upkeep issue:publish pathauto 3223746
+  upkeep issue:publish pathauto 3223746 --draft
+
+Opens merge requests; never merges one. Re-running after more commits updates
+the existing MR rather than opening a second.
+
+This writes to drupal.org under your name, so with no terminal to confirm at it
+refuses unless --yes is passed.
+
+```
+upkeep issue:publish <module> <issue> [flags]
+```
+
+Changes **drupal.org**; needs a GitLab token; `--json` for one JSON document on stdout.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--branch=BRANCH` | Publish this branch instead of deriving it |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--description=DESCRIPTION` | Merge request body, after the issue reference (default: a one-line note) |
+| `--description-file=DESCRIPTION-FILE` | Read the merge request body from this file instead |
+| `--draft` | Open it as a draft |
+| `--json` | Emit the result as a single JSON document on stdout instead of a table |
+| `--no-footer` | Leave the body empty rather than adding upkeep's own note |
+| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
+| `--target=TARGET` | Branch to merge into (default: the base the work branch was started from) |
+| `--title=TITLE` | Merge request title (default: from the issue) |
+| `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
+| `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
+| `--yes` / `-y` | Go ahead without a terminal to confirm at — opening a merge request is deliberate |
+
 ## `upkeep issue:reassign`
 
 Replace an issue's assignees, through drupalorg-cli.
@@ -588,6 +570,37 @@ Changes **your working copy**.
 | `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
 | `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
 
+## `upkeep issue:start`
+
+Begins work on an issue nobody has contributed to yet: provisions the
+environment and opens a branch named to drupal.org's issue-fork convention, so
+the merge request that follows is linked to the issue.
+
+  cd $(upkeep issue:start pathauto 3223746)
+  upkeep issue:start pathauto 3223746 --version=11
+
+Resumes rather than restarts: an existing branch is checked out as it stands,
+and nothing here ever resets or discards.
+When the work is ready: upkeep issue:publish <module> <issue>.
+
+```
+upkeep issue:start <module> <issue> [flags]
+```
+
+Changes **your working copy**.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--base=BASE` | Branch to start from (default: whatever the module working copy is currently on) |
+| `--branch=BRANCH` | Name the branch yourself instead of deriving it from the issue title |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--no-update` | Do not fetch the base branch first; check against the working copy's base as it stands |
+| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
+| `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
+| `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
+
 ## `upkeep issue:unassign`
 
 Unassign users from an issue (default: you), through drupalorg-cli.
@@ -638,7 +651,7 @@ contribution.
 
 The merge-request column is filled from the dashboard cache, so run
 upkeep dashboard --refresh=<module> if it is empty.
-To begin work on one: upkeep start <module> <issue>.
+To begin work on one: upkeep issue:start <module> <issue>.
 
 ```
 upkeep issues <module> [flags]
@@ -654,30 +667,6 @@ Changes **nothing**; `--json` for one JSON document on stdout.
 | `--json` | Emit the result as a single JSON document on stdout instead of a table |
 | `--status=STATUS` | Only this status: active, review, needs-work, rtbc, postponed (default: every open status) |
 | `--unclaimed` | Only issues nobody has contributed to yet — the work that has not started |
-
-## `upkeep merge`
-
-Walks the current READY-AUTO rows one at a time, asking for an explicit
-approval per merge request.
-
-  upkeep merge --fast-lane
-
-Only bot compatibility MRs with green CI and green local checks are ever
-offered. There is no batch mode and no unattended flag, by Drupal Association
-policy — see the README's policy stance.
-
-```
-upkeep merge --fast-lane [flags]
-```
-
-Changes **drupal.org**; needs a GitLab token. Careful: it merges the merge request, which nothing here can undo.
-
-**Options**
-
-| Option | What it does |
-| --- | --- |
-| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
-| `--fast-lane` | Required: run the fast-lane loop (the only mode; named explicitly because it performs merges) |
 
 ## `upkeep modules`
 
@@ -777,6 +766,70 @@ Changes **the cockpit**. Careful: it removes the module's entry, and its core li
 | --- | --- |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
 
+## `upkeep mr:check`
+
+Runs one merge request through the full isolated flow: provision the
+(module x core) environment, apply the MR, run every check, and cache the
+result where the dashboard and the fast-lane gate read it.
+
+  upkeep mr:check pathauto 12
+  upkeep mr:check pathauto 12 --version=11
+  upkeep mr:check pathauto 12 --fixture=sample-content
+
+To check what you are working on yourself, use upkeep check <module>.
+
+Exits 0 all green, 1 a check failed, 2 it could not run at all. Needs base
+artifacts for that core: upkeep base-artifacts:build --version=11.
+
+```
+upkeep mr:check <module> <mr> [flags]
+```
+
+Changes **an environment**; `--json` for one JSON document on stdout. Careful: it force-updates the managed mr-<iid> branch, and overwrites the database with --fixture.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--fixture=FIXTURE` | Load this named fixture into the database before running checks |
+| `--json` | Emit the result as a single JSON document on stdout instead of a table |
+| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
+| `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
+| `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
+
+## `upkeep mr:checkout`
+
+Puts the module working copy on a merge request's source branch — the branch a
+push can go back to — and adds the remote it came from.
+
+  upkeep mr:checkout jumplinks 1
+  upkeep mr:checkout jumplinks 1 --version=12
+
+Unlike `mr:check` and `mr:review`, which fetch the merge ref onto a disposable
+branch to produce a verdict, this is for changing the contribution: commit here
+and `upkeep issue:publish` updates the merge request that is already open on it.
+
+It does not require the code to declare the target core. Taking over a merge
+request to *add* that support is the usual reason to run this.
+
+Nothing is reset: an existing local branch is resumed exactly as it stands.
+
+```
+upkeep mr:checkout <module> <iid> [flags]
+```
+
+Changes **your working copy**.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
+| `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
+| `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
+
 ## `upkeep mr:logs`
 
 Prints the end of each failed job's log from a merge request's latest pipeline,
@@ -799,19 +852,43 @@ Changes **nothing**.
 | --- | --- |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
 
-## `upkeep needs-work`
+## `upkeep mr:merge`
+
+Walks the current READY-AUTO rows one at a time, asking for an explicit
+approval per merge request.
+
+  upkeep mr:merge --fast-lane
+
+Only bot compatibility MRs with green CI and green local checks are ever
+offered. There is no batch mode and no unattended flag, by Drupal Association
+policy — see the README's policy stance.
+
+```
+upkeep mr:merge --fast-lane [flags]
+```
+
+Changes **drupal.org**; needs a GitLab token. Careful: it merges the merge request, which nothing here can undo.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--fast-lane` | Required: run the fast-lane loop (the only mode; named explicitly because it performs merges) |
+
+## `upkeep mr:needs-work`
 
 Posts the cached check results for a merge request as a comment, then opens
 its drupal.org issue so the status can be set to Needs work.
 
-  upkeep check pathauto 42        record the results
-  upkeep needs-work pathauto 42   publish them
+  upkeep mr:check pathauto 42        record the results
+  upkeep mr:needs-work pathauto 42   publish them
 
 Posts what was recorded; it never runs the checks itself. --dry-run prints
 the comment without posting it.
 
 ```
-upkeep needs-work <module> <mr> [flags]
+upkeep mr:needs-work <module> <mr> [flags]
 ```
 
 Changes **drupal.org**; needs a GitLab token.
@@ -828,44 +905,28 @@ Changes **drupal.org**; needs a GitLab token.
 | `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
 | `--yes` / `-y` | Go ahead without a terminal to confirm at — posting the comment is deliberate |
 
-## `upkeep notes`
+## `upkeep mr:review`
 
-Drafts release notes for a module — every merge request merged into a
-release branch since the last tag on that branch, on stdout ready to paste into
-a release.
+Apply a merge request to a running site and print its browsable URL.
 
-  upkeep notes pathauto
-  upkeep notes liquid_voting --branch=2.0.x
-  upkeep notes liquid_voting --format=html
-  upkeep notes project/conditions_helper > notes.md
-
---format=html is the body of a drupal.org release node: h3, ul, li and a only,
-the tags drupal.org's release text format keeps, with titles and names escaped.
-It leaves out the heading — drupal.org shows the project, version and date —
-and says the range it covers on stderr instead.
-
-What is new is decided by git history: a merge request is listed when the
-commit it landed as is in <last tag>..<branch>. Without --branch the newest
-release branch (2.1.x over 2.0.x, 2.x over 8.x-1.x) is used, falling back to
-the project's default branch; the heading names the branch either way.
-
-Drafts; it never tags (upkeep release does that). The module is resolved
-through the cockpit registry when there is one, and taken as a project path
-when there is not.
+Runs no checks — this is for looking at the change in a browser. Use `upkeep check` for a verdict.
 
 ```
-upkeep notes <module> [flags]
+upkeep mr:review <module> <mr> [flags]
 ```
 
-Changes **nothing**.
+Changes **an environment**; `--json` for one JSON document on stdout. Careful: it force-updates the managed mr-<iid> branch, and overwrites the database with --fixture.
 
 **Options**
 
 | Option | What it does |
 | --- | --- |
-| `--branch=BRANCH` | Release branch to draft for (default: the newest release branch, else the default branch) |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
-| `--format=FORMAT` | Output format: markdown or html (drupal.org's release node) Default: `markdown`. |
+| `--fixture=FIXTURE` | Load this named fixture into the database before serving the site |
+| `--json` | Emit the result as a single JSON document on stdout instead of a table |
+| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
+| `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
+| `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
 
 ## `upkeep patch:apply`
 
@@ -943,11 +1004,11 @@ Converts a patch contribution into a branch you can open a merge request from.
 
 The commit credits whoever posted the patch, by name, in the message —
 promoting moves somebody else's work into history, and the commit is the
-durable record of whose it is. Nothing is pushed: run upkeep publish
+durable record of whose it is. Nothing is pushed: run upkeep issue:publish
 afterwards, which is the step that puts it on drupal.org.
 
-Afterwards, upkeep check <module> --working-copy runs the suite against the
-branch it made, and upkeep dev <module> prints the site URL. A patch that only
+Afterwards, upkeep check <module> runs the suite against the
+branch it made, and upkeep env:dev <module> prints the site URL. A patch that only
 applied with reduced context is a weaker guarantee than a merge request
 implies, so checking before you publish is worth the minutes.
 
@@ -1045,44 +1106,6 @@ Changes **the cockpit**. Careful: it deletes environments, cached results and fi
 | `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
 | `--yes` / `-y` | Actually delete. Without this flag the command is a dry run and deletes NOTHING |
 
-## `upkeep publish`
-
-Pushes the work branch for an issue and opens its merge request — after which
-it is an ordinary MR that dashboard, check and merge already handle.
-
-  upkeep publish pathauto 3223746
-  upkeep publish pathauto 3223746 --draft
-
-Opens merge requests; never merges one. Re-running after more commits updates
-the existing MR rather than opening a second.
-
-This writes to drupal.org under your name, so with no terminal to confirm at it
-refuses unless --yes is passed.
-
-```
-upkeep publish <module> <issue> [flags]
-```
-
-Changes **drupal.org**; needs a GitLab token; `--json` for one JSON document on stdout.
-
-**Options**
-
-| Option | What it does |
-| --- | --- |
-| `--branch=BRANCH` | Publish this branch instead of deriving it |
-| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
-| `--description=DESCRIPTION` | Merge request body, after the issue reference (default: a one-line note) |
-| `--description-file=DESCRIPTION-FILE` | Read the merge request body from this file instead |
-| `--draft` | Open it as a draft |
-| `--json` | Emit the result as a single JSON document on stdout instead of a table |
-| `--no-footer` | Leave the body empty rather than adding upkeep's own note |
-| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
-| `--target=TARGET` | Branch to merge into (default: the base the work branch was started from) |
-| `--title=TITLE` | Merge request title (default: from the issue) |
-| `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
-| `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
-| `--yes` / `-y` | Go ahead without a terminal to confirm at — opening a merge request is deliberate |
-
 ## `upkeep release`
 
 Tags a release of a module on git.drupalcode.org, after checking it against
@@ -1122,59 +1145,44 @@ Changes **drupal.org**.
 | `--ref=REF` | Commit, tag or branch to create the release branch from, when it does not exist yet |
 | `--yes` / `-y` | Go ahead without a terminal to confirm at — pushing a release tag is deliberate |
 
-## `upkeep review`
+## `upkeep release:notes`
 
-Apply a merge request to a running site and print its browsable URL.
+Drafts release notes for a module — every merge request merged into a
+release branch since the last tag on that branch, on stdout ready to paste into
+a release.
 
-Runs no checks — this is for looking at the change in a browser. Use `upkeep check` for a verdict.
+  upkeep release:notes pathauto
+  upkeep release:notes liquid_voting --branch=2.0.x
+  upkeep release:notes liquid_voting --format=html
+  upkeep release:notes project/conditions_helper > notes.md
+
+--format=html is the body of a drupal.org release node: h3, ul, li and a only,
+the tags drupal.org's release text format keeps, with titles and names escaped.
+It leaves out the heading — drupal.org shows the project, version and date —
+and says the range it covers on stderr instead.
+
+What is new is decided by git history: a merge request is listed when the
+commit it landed as is in <last tag>..<branch>. Without --branch the newest
+release branch (2.1.x over 2.0.x, 2.x over 8.x-1.x) is used, falling back to
+the project's default branch; the heading names the branch either way.
+
+Drafts; it never tags (upkeep release does that). The module is resolved
+through the cockpit registry when there is one, and taken as a project path
+when there is not.
 
 ```
-upkeep review <module> <mr> [flags]
+upkeep release:notes <module> [flags]
 ```
 
-Changes **an environment**; `--json` for one JSON document on stdout. Careful: it force-updates the managed mr-<iid> branch, and overwrites the database with --fixture.
+Changes **nothing**.
 
 **Options**
 
 | Option | What it does |
 | --- | --- |
+| `--branch=BRANCH` | Release branch to draft for (default: the newest release branch, else the default branch) |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
-| `--fixture=FIXTURE` | Load this named fixture into the database before serving the site |
-| `--json` | Emit the result as a single JSON document on stdout instead of a table |
-| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
-| `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
-| `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
-
-## `upkeep start`
-
-Begins work on an issue nobody has contributed to yet: provisions the
-environment and opens a branch named to drupal.org's issue-fork convention, so
-the merge request that follows is linked to the issue.
-
-  cd $(upkeep start pathauto 3223746)
-  upkeep start pathauto 3223746 --version=11
-
-Resumes rather than restarts: an existing branch is checked out as it stands,
-and nothing here ever resets or discards.
-When the work is ready: upkeep publish <module> <issue>.
-
-```
-upkeep start <module> <issue> [flags]
-```
-
-Changes **your working copy**.
-
-**Options**
-
-| Option | What it does |
-| --- | --- |
-| `--base=BASE` | Branch to start from (default: whatever the module working copy is currently on) |
-| `--branch=BRANCH` | Name the branch yourself instead of deriving it from the issue title |
-| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
-| `--no-update` | Do not fetch the base branch first; check against the working copy's base as it stands |
-| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
-| `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
-| `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
+| `--format=FORMAT` | Output format: markdown or html (drupal.org's release node) Default: `markdown`. |
 
 ## `upkeep status`
 

@@ -87,7 +87,7 @@ var Glossary = []Definition{
 		Term: "promote",
 		Meaning: "Turning a patch into a merge request: `upkeep patch:promote` applies the patch " +
 			"onto the issue's work branch and commits it, crediting whoever posted it by " +
-			"name, and `upkeep publish` opens the MR. Nothing is pushed by the first step — " +
+			"name, and `upkeep issue:publish` opens the MR. Nothing is pushed by the first step — " +
 			"putting somebody else's work on drupal.org under your account is a step a " +
 			"human types.",
 		Where: "patch:promote",

@@ -78,7 +78,7 @@ Target: Drupal core 11, module widget
  read-only, so the status change is a browser action.
 ```
 
-Same exit-code contract as `check`: **0** all green, **1** a check failed,
+Same exit-code contract as `mr:check`: **0** all green, **1** a check failed,
 **2** upkeep could not produce a verdict — which includes a patch that no
 longer applies.
 
@@ -152,7 +152,7 @@ different one. Non-interactively (a pipe, cron, `--no-interaction`) the newest
 is taken and *said*, so a scripted run never reports a verdict on a patch
 nobody named.
 
-`--fixture=NAME` works exactly as it does on `check`.
+`--fixture=NAME` works exactly as it does on `mr:check`.
 
 ## Apply a patch without checking it
 
@@ -165,7 +165,7 @@ through the site or run something the suite does not cover. It takes the same
 selection options, prints the environment path on stdout and nothing else, and
 leaves the working copy on `patch-<nid>`.
 
-**Where the verdict goes.** Results are cached exactly as `check`'s are, and
+**Where the verdict goes.** Results are cached exactly as `mr:check`'s are, and
 show up in the LOCAL column of that issue's dashboard row. They are keyed by
 the patch's source URL, so a verdict about a patch that has since been
 re-rolled reads as `stale` rather than as a current pass.
@@ -282,8 +282,8 @@ is left as `<file>.rej` beside the file it could not change. You resolve those,
 delete the `.rej` files, and carry on:
 
 ```bash
-upkeep check pathauto --working-copy
-upkeep publish pathauto 3603341
+upkeep check pathauto
+upkeep issue:publish pathauto 3603341
 ```
 
 **Nothing is committed.** A promoted patch's commit carries the patch author's
@@ -305,7 +305,7 @@ Resolving rejects is work, and it has to go somewhere that survives.
 | --- | --- | --- |
 | `patch:check` | `patch-<nid>` | No — reset from the base every time |
 | `patch:apply` | `patch-<nid>` | No — reset from the base every time |
-| `patch:promote` | the issue work branch | Yes — `start` never resets one |
+| `patch:promote` | the issue work branch | Yes — `issue:start` never resets one |
 
 That reset is deliberate where it is: it makes a re-roll get tested on its own
 rather than stacked on whatever was applied last. But it means rejects resolved
@@ -325,13 +325,13 @@ review threads, or a fast lane. `patch:promote` closes that gap:
 
 ```bash
 upkeep patch:promote widget 3597808 --version=11
-upkeep publish widget 3597808
+upkeep issue:publish widget 3597808
 ```
 
 The first command applies the patch onto the issue's work branch
 (`<nid>-<slug>`, drupal.org's own convention) and commits it. The second pushes
-and opens the MR — the same `publish` the issue loop uses, so the result is an
-ordinary merge request that `dashboard`, `check` and `merge` already handle.
+and opens the MR — the same `issue:publish` the issue loop uses, so the result is an
+ordinary merge request that `dashboard`, `mr:check` and `mr:merge` already handle.
 
 It takes the same selection options as `patch:check` (`--file`, `--url`,
 `--latest`), plus `--branch` to override the branch name.

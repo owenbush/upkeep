@@ -295,13 +295,13 @@ func someIssues() scriptedIssues {
 }
 
 // start prints the project path on stdout and nothing else, so
-// `cd $(upkeep start …)` works.
+// `cd $(upkeep issue:start …)` works.
 func TestStartPrintsThePathAlone(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 	engine := aWorkingEngine()
 
 	code, stdout, stderr := runIssueLoop(t, engine, someIssues(), noClients{}, cli.NoBrowser{},
-		"start", "pathauto", "3223746", "--cockpit="+root)
+		"issue:start", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -318,7 +318,7 @@ func TestStartPrintsThePathAlone(t *testing.T) {
 		t.Errorf("branch %q", engine.started[0].Name)
 	}
 	// The diagnostics are still said, on the other stream.
-	for _, expected := range []string{"3223746", "Fix the alias cache", "upkeep publish"} {
+	for _, expected := range []string{"3223746", "Fix the alias cache", "upkeep issue:publish"} {
 		if !strings.Contains(stderr, expected) {
 			t.Errorf("stderr is missing %q:\n%s", expected, stderr)
 		}
@@ -332,7 +332,7 @@ func TestStartSaysWhetherItResumed(t *testing.T) {
 
 	fresh := aWorkingEngine()
 	_, _, stderr := runIssueLoop(t, fresh, someIssues(), noClients{}, cli.NoBrowser{},
-		"start", "pathauto", "3223746", "--cockpit="+root)
+		"issue:start", "pathauto", "3223746", "--cockpit="+root)
 	if !strings.Contains(stderr, "Started") || strings.Contains(stderr, "Resumed") {
 		t.Errorf("a fresh branch: %q", stderr)
 	}
@@ -340,7 +340,7 @@ func TestStartSaysWhetherItResumed(t *testing.T) {
 	existing := aWorkingEngine()
 	existing.resumed = true
 	_, _, stderr = runIssueLoop(t, existing, someIssues(), noClients{}, cli.NoBrowser{},
-		"start", "pathauto", "3223746", "--cockpit="+root)
+		"issue:start", "pathauto", "3223746", "--cockpit="+root)
 	if !strings.Contains(stderr, "Resumed") {
 		t.Errorf("an existing branch: %q", stderr)
 	}
@@ -354,7 +354,7 @@ func TestStartCarriesItsFlagsToTheEngine(t *testing.T) {
 	engine := aWorkingEngine()
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(), noClients{}, cli.NoBrowser{},
-		"start", "pathauto", "3223746", "--cockpit="+root,
+		"issue:start", "pathauto", "3223746", "--cockpit="+root,
 		"--branch=rework-the-cache", "--base=2.0.x", "--no-update")
 
 	if code != workflow.OK {
@@ -384,7 +384,7 @@ func TestStartLeavesTheBaseToTheAdapterByDefault(t *testing.T) {
 	engine := aWorkingEngine()
 
 	runIssueLoop(t, engine, someIssues(), noClients{}, cli.NoBrowser{},
-		"start", "pathauto", "3223746", "--cockpit="+root)
+		"issue:start", "pathauto", "3223746", "--cockpit="+root)
 
 	if engine.bases[0] != "" {
 		t.Errorf("upkeep chose a base of its own: %q", engine.bases[0])
@@ -402,7 +402,7 @@ func TestStartRefusesAnUnreadableIssueBeforeProvisioning(t *testing.T) {
 	engine := aWorkingEngine()
 
 	code, _, stderr := runIssueLoop(t, engine, noIssues{}, noClients{}, cli.NoBrowser{},
-		"start", "pathauto", "3223746", "--cockpit="+root)
+		"issue:start", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -419,7 +419,7 @@ func TestStartRefusesAnUnreadableIssueBeforeProvisioning(t *testing.T) {
 func TestTheIssueLoopRefusesANonNodeId(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 
-	for _, command := range []string{"start", "publish"} {
+	for _, command := range []string{"issue:start", "issue:publish"} {
 		for _, raw := range []string{"0", "abc", "32.7"} {
 			code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 				noClients{}, cli.NoBrowser{}, command, "pathauto", raw, "--cockpit="+root)
@@ -443,7 +443,7 @@ func TestPublishPushesToTheForkAndOpensAcrossProjects(t *testing.T) {
 
 	code, stdout, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -491,7 +491,7 @@ func TestPublishRefusesBeforeProvisioningWhenThereIsNoFork(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -505,7 +505,7 @@ func TestPublishRefusesBeforeProvisioningWhenThereIsNoFork(t *testing.T) {
 	if len(engine.ensured) != 0 {
 		t.Errorf("it provisioned %v before checking there was anywhere to push", engine.ensured)
 	}
-	for _, expected := range []string{"Create issue fork", "drupal.org/node/3223746", "upkeep publish"} {
+	for _, expected := range []string{"Create issue fork", "drupal.org/node/3223746", "upkeep issue:publish"} {
 		if !strings.Contains(stderr, expected) {
 			t.Errorf("the refusal is missing %q:\n%s", expected, stderr)
 		}
@@ -522,7 +522,7 @@ func TestPublishRefusesBeforeProvisioningWithoutPushAccess(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -548,7 +548,7 @@ func TestPublishProceedsWhenPushAccessIsUnknown(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -569,7 +569,7 @@ func TestPublishReportsTheOpenMergeRequestRatherThanDuplicatingIt(t *testing.T) 
 
 	code, stdout, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -612,7 +612,7 @@ func TestPublishReportsThePushedCommitAsTheMergeRequestHead(t *testing.T) {
 
 			code, stdout, stderr := runIssueLoop(t, engine, someIssues(),
 				scriptedClients{client: scene.client()}, cli.NoBrowser{},
-				"publish", "--yes", "--json", "pathauto", "3223746", "--cockpit="+root)
+				"issue:publish", "--yes", "--json", "pathauto", "3223746", "--cockpit="+root)
 			if code != workflow.OK {
 				t.Fatalf("exit %d (%s)", code, stderr)
 			}
@@ -649,7 +649,7 @@ func TestPublishTargetsTheRecordedBaseThenTheProjectDefault(t *testing.T) {
 	recorded.recorded = "3.0.x"
 	scene := aForkScene(t)
 	runIssueLoop(t, recorded, someIssues(), scriptedClients{client: scene.client()},
-		cli.NoBrowser{}, "publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		cli.NoBrowser{}, "issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 	if got := scene.createdSeen["target_branch"]; got != "3.0.x" {
 		t.Errorf("the recorded base did not win: %v", got)
 	}
@@ -657,7 +657,7 @@ func TestPublishTargetsTheRecordedBaseThenTheProjectDefault(t *testing.T) {
 	// And --target outranks both.
 	named := aForkScene(t)
 	runIssueLoop(t, recorded, someIssues(), scriptedClients{client: named.client()},
-		cli.NoBrowser{}, "publish", "--yes", "pathauto", "3223746", "--cockpit="+root, "--target=1.0.x")
+		cli.NoBrowser{}, "issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root, "--target=1.0.x")
 	if got := named.createdSeen["target_branch"]; got != "1.0.x" {
 		t.Errorf("--target did not win: %v", got)
 	}
@@ -673,7 +673,7 @@ func TestPublishSaysTheBranchWasPushedWhenItCannotTarget(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -699,7 +699,7 @@ func TestPublishOffersTheBrowserWhenTheApiRefusesTheMergeRequest(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -719,14 +719,14 @@ func TestPublishMarksADraftOnce(t *testing.T) {
 
 	scene := aForkScene(t)
 	runIssueLoop(t, aWorkingEngine(), someIssues(), scriptedClients{client: scene.client()},
-		cli.NoBrowser{}, "publish", "--yes", "pathauto", "3223746", "--cockpit="+root, "--draft")
+		cli.NoBrowser{}, "issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root, "--draft")
 	if got, _ := scene.createdSeen["title"].(string); !strings.HasPrefix(got, "Draft: ") {
 		t.Errorf("title %q", got)
 	}
 
 	already := aForkScene(t)
 	runIssueLoop(t, aWorkingEngine(), someIssues(), scriptedClients{client: already.client()},
-		cli.NoBrowser{}, "publish", "--yes", "pathauto", "3223746", "--cockpit="+root,
+		cli.NoBrowser{}, "issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root,
 		"--draft", "--title=Draft: mine")
 	if got := already.createdSeen["title"]; got != "Draft: mine" {
 		t.Errorf("the prefix was doubled: %v", got)
@@ -742,7 +742,7 @@ func TestPublishRefusesWithoutACredentialBeforePushing(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -764,7 +764,7 @@ func TestIssueShowsTheIssueAndOpensIt(t *testing.T) {
 
 	code, stdout, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 		scriptedClients{client: scene.client()}, browser,
-		"issue", "pathauto", "9", "--cockpit="+root)
+		"issue", "pathauto", "--mr", "9", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -789,7 +789,7 @@ func TestIssueOpensNothingWhenToldNotTo(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 		scriptedClients{client: scene.client()}, browser,
-		"issue", "pathauto", "9", "--cockpit="+root, "--no-open")
+		"issue", "pathauto", "--mr", "9", "--cockpit="+root, "--no-open")
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -808,7 +808,7 @@ func TestIssuePrintsTheUrlWhenTheBrowserWillNotOpen(t *testing.T) {
 
 	code, stdout, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 		scriptedClients{client: scene.client()}, browser,
-		"issue", "pathauto", "9", "--cockpit="+root)
+		"issue", "pathauto", "--mr", "9", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -830,7 +830,7 @@ func TestIssueStillOffersTheUrlWhenDrupalOrgCannotBeRead(t *testing.T) {
 
 	code, stdout, stderr := runIssueLoop(t, aWorkingEngine(), noIssues{},
 		scriptedClients{client: scene.client()}, browser,
-		"issue", "pathauto", "9", "--cockpit="+root)
+		"issue", "pathauto", "--mr", "9", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -865,7 +865,7 @@ func TestIssueRefusesAMergeRequestThatNamesNoIssue(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 		scriptedClients{client: scene.client()}, browser,
-		"issue", "pathauto", "9", "--cockpit="+root)
+		"issue", "pathauto", "--mr", "9", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -883,7 +883,7 @@ func TestIssueRefusesANonMergeRequestIid(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 
 	code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
-		noClients{}, cli.NoBrowser{}, "issue", "pathauto", "0", "--cockpit="+root)
+		noClients{}, cli.NoBrowser{}, "issue", "pathauto", "--mr", "0", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -904,7 +904,7 @@ func TestIssueOmitsWhatDrupalOrgDidNotSay(t *testing.T) {
 	_, stdout, _ := runIssueLoop(t, aWorkingEngine(),
 		scriptedIssues{issues: []drupal.Issue{bare}},
 		scriptedClients{client: scene.client()}, &recordingBrowser{},
-		"issue", "pathauto", "9", "--cockpit="+root)
+		"issue", "pathauto", "--mr", "9", "--cockpit="+root)
 
 	for _, absent := range []string{"Category:", "Component:", "Version:"} {
 		if strings.Contains(stdout, absent) {
@@ -923,7 +923,7 @@ func TestIssueOmitsWhatDrupalOrgDidNotSay(t *testing.T) {
 func TestTheIssueLoopCompletesModuleNames(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 
-	for _, name := range []string{"issue", "start", "publish"} {
+	for _, name := range []string{"issue", "issue:start", "issue:publish"} {
 		code, stdout, stderr := invokeWith(t,
 			NewRoot(Surface{
 				Engines: &fakeFactory{engine: &fakeEngine{}}, Clients: noClients{},
@@ -956,32 +956,32 @@ func TestTheIssueLoopNamesTheStepThatFailed(t *testing.T) {
 		expects string
 	}{
 		"issue cannot resolve the project": {
-			args:    []string{"issue", "pathauto", "9"},
+			args:    []string{"issue", "pathauto", "--mr", "9"},
 			breaks:  func(s *forkScene) { s.projectStatus = http.StatusInternalServerError },
 			expects: "could not resolve project",
 		},
 		"issue cannot fetch the merge request": {
-			args:    []string{"issue", "pathauto", "9"},
+			args:    []string{"issue", "pathauto", "--mr", "9"},
 			breaks:  func(s *forkScene) { s.mrStatus = http.StatusInternalServerError },
 			expects: "could not fetch MR !9",
 		},
 		"publish cannot resolve the project": {
-			args:    []string{"publish", "--yes", "pathauto", "3223746"},
+			args:    []string{"issue:publish", "--yes", "pathauto", "3223746"},
 			breaks:  func(s *forkScene) { s.projectStatus = http.StatusInternalServerError },
 			expects: "pathauto",
 		},
 		"publish cannot read the issue fork": {
-			args:    []string{"publish", "--yes", "pathauto", "3223746"},
+			args:    []string{"issue:publish", "--yes", "pathauto", "3223746"},
 			breaks:  func(s *forkScene) { s.forkStatus = http.StatusInternalServerError },
 			expects: "issue fork for #3223746 could not be read",
 		},
 		"publish cannot list the branch's merge requests": {
-			args:    []string{"publish", "--yes", "pathauto", "3223746"},
+			args:    []string{"issue:publish", "--yes", "pathauto", "3223746"},
 			breaks:  func(s *forkScene) { s.openMR = "not json" },
 			expects: "could not be listed",
 		},
 		"the issue fork advertises no SSH URL": {
-			args:    []string{"publish", "--yes", "pathauto", "3223746"},
+			args:    []string{"issue:publish", "--yes", "pathauto", "3223746"},
 			breaks:  func(s *forkScene) { s.forkSSHURL = "" },
 			expects: "no SSH URL",
 		},
@@ -1006,7 +1006,7 @@ func TestTheIssueLoopNamesTheStepThatFailed(t *testing.T) {
 func TestTheIssueLoopRefusesAnImpossibleModuleName(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 
-	for _, command := range []string{"issue", "start", "publish"} {
+	for _, command := range []string{"issue", "issue:start", "issue:publish"} {
 		args := []string{command, "Not A Module", "9", "--cockpit=" + root}
 		code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 			noClients{}, cli.NoBrowser{}, args...)
@@ -1027,7 +1027,7 @@ func TestTheIssueLoopReportsAnUnusableCockpit(t *testing.T) {
 		t.Fatalf("write: %v", err)
 	}
 
-	for _, command := range []string{"issue", "start", "publish"} {
+	for _, command := range []string{"issue", "issue:start", "issue:publish"} {
 		code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 			noClients{}, cli.NoBrowser{},
 			command, "pathauto", "9", "--cockpit="+notADirectory)
@@ -1061,7 +1061,7 @@ func TestPublishPublishesFromTheEnvironmentHoldingTheBranch(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: aForkScene(t).client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -1088,7 +1088,7 @@ func TestPublishRefusesWhenNoEnvironmentIsOnTheBranch(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: aForkScene(t).client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -1118,7 +1118,7 @@ func TestPublishRefusesWhenTwoEnvironmentsHoldTheBranch(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: aForkScene(t).client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -1143,7 +1143,7 @@ func TestAnExplicitCoreWinsOverWhereTheBranchIs(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: aForkScene(t).client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--version=11", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--version=11", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -1187,7 +1187,7 @@ func TestPublishUsesTheCanonicalProjectWhenNoForkCanExist(t *testing.T) {
 
 	code, stdout, stderr := runIssueLoop(t, engine, aMigratedIssueSource(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -1233,7 +1233,7 @@ func TestTheCanonicalPublishDescriptionPairsWithItsIssue(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, aWorkingEngine(), aMigratedIssueSource(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
@@ -1267,7 +1267,7 @@ func TestPublishPrefersTheForkEvenOnAMigratedProject(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, aMigratedIssueSource(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -1293,7 +1293,7 @@ func TestPublishRefusesTheCanonicalProjectWithoutPushAccess(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, engine, aMigratedIssueSource(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -1327,7 +1327,7 @@ func TestAMissingForkStillHandsOffForADrupalOrgProject(t *testing.T) {
 	// moved does.
 	code, _, stderr := runIssueLoop(t, engine, someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d", code)
@@ -1355,7 +1355,7 @@ func TestThePublishedDescriptionAlwaysOpensWithTheReference(t *testing.T) {
 			root := anEnvironmentCockpit(t)
 			scene := aForkScene(t)
 
-			args := append([]string{"publish", "--yes", "pathauto", "3223746", "--cockpit=" + root}, tc.flags...)
+			args := append([]string{"issue:publish", "--yes", "pathauto", "3223746", "--cockpit=" + root}, tc.flags...)
 			if code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 				scriptedClients{client: scene.client()}, cli.NoBrowser{}, args...); code != workflow.OK {
 				t.Fatalf("exit %d (%s)", code, stderr)
@@ -1383,7 +1383,7 @@ func TestAGivenDescriptionReplacesTheFooter(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root,
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root,
 		"--description=## What\n\nThe alias cache was never invalidated.")
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -1393,7 +1393,7 @@ func TestAGivenDescriptionReplacesTheFooter(t *testing.T) {
 	if !strings.Contains(description, "The alias cache was never invalidated.") {
 		t.Errorf("the given description is missing: %q", description)
 	}
-	if strings.Contains(description, "upkeep publish") {
+	if strings.Contains(description, "upkeep issue:publish") {
 		t.Errorf("it kept its own footer under somebody's description: %q", description)
 	}
 }
@@ -1406,13 +1406,13 @@ func TestNoFooterLeavesTheReferenceAlone(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root, "--no-footer")
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root, "--no-footer")
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
 
 	description, _ := scene.createdSeen["description"].(string)
-	if strings.Contains(description, "upkeep publish") {
+	if strings.Contains(description, "upkeep issue:publish") {
 		t.Errorf("the footer survived --no-footer: %q", description)
 	}
 	if strings.Contains(strings.TrimSpace(description), "\n") {
@@ -1428,7 +1428,7 @@ func TestTheDefaultDescriptionStillCarriesTheNote(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root)
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
@@ -1452,7 +1452,7 @@ func TestTheDescriptionCanComeFromAFile(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root, "--description-file="+path)
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root, "--description-file="+path)
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
@@ -1461,7 +1461,7 @@ func TestTheDescriptionCanComeFromAFile(t *testing.T) {
 	if !strings.Contains(description, "Two preg_replace calls work on bytes.") {
 		t.Errorf("the file's body is missing: %q", description)
 	}
-	if strings.Contains(description, "upkeep publish") {
+	if strings.Contains(description, "upkeep issue:publish") {
 		t.Errorf("it appended its footer anyway: %q", description)
 	}
 }
@@ -1474,7 +1474,7 @@ func TestTwoDescriptionSourcesIsARefusal(t *testing.T) {
 
 	code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--cockpit="+root,
+		"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root,
 		"--description=inline", "--description-file=/nonexistent")
 
 	if code != workflow.Infrastructure {
@@ -1508,7 +1508,7 @@ func TestAnUnusableDescriptionFileIsARefusal(t *testing.T) {
 
 			code, _, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 				scriptedClients{client: scene.client()}, cli.NoBrowser{},
-				"publish", "--yes", "pathauto", "3223746", "--cockpit="+root, "--description-file="+tc.path)
+				"issue:publish", "--yes", "pathauto", "3223746", "--cockpit="+root, "--description-file="+tc.path)
 
 			if code != workflow.Infrastructure {
 				t.Errorf("exit %d", code)

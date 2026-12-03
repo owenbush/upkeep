@@ -37,7 +37,7 @@ func TestTheWirePayloadsHoldTheirShape(t *testing.T) {
 	for name, payload := range map[string]any{
 		"dashboard":      Overview(goldenRows(), goldenSnapshots()),
 		"dashboard-rows": Rows(goldenRows()),
-		"issues":         Contributions(goldenContributions(), func(patches.Contribution) string { return "upkeep start pathauto 3597857" }),
+		"issues":         Contributions(goldenContributions(), func(patches.Contribution) string { return "upkeep issue:start pathauto 3597857" }),
 		"check":          CheckRun(goldenRun(), goldenSubject(), "smoke"),
 		"status":         Inventory("/c", "/c/projects", 2, goldenItems(), goldenProtection),
 		"review":         goldenReview(),

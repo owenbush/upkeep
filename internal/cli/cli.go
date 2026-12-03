@@ -384,7 +384,7 @@ func Execute(root *cobra.Command, stderr io.Writer) int {
 func noEnvironment(moduleName, coreMajor string) error {
 	return fmt.Errorf(
 		"no provisioned environment for %s on Drupal %s. "+
-			"Run `upkeep check` or `upkeep review` to create one",
+			"Run `upkeep check` or `upkeep mr:review` to create one",
 		moduleName, coreMajor,
 	)
 }

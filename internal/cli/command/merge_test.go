@@ -274,7 +274,7 @@ func TestAnApprovedMergeIsOnePromptAndOneCall(t *testing.T) {
 	asked := []string{}
 	code, stdout, stderr := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"merge"}, asked: &asked},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -306,7 +306,7 @@ func TestTheDefaultAnswerNeverMerges(t *testing.T) {
 
 		code, stdout, _ := runMergeCommand(t, scene,
 			scriptedPrompt{interactive: true, answers: []string{answer}},
-			"merge", "--fast-lane", "--cockpit="+root)
+			"mr:merge", "--fast-lane", "--cockpit="+root)
 
 		if code != workflow.OK {
 			t.Errorf("%s: exit %d", name, code)
@@ -329,7 +329,7 @@ func TestANonInteractiveRunMergesNothing(t *testing.T) {
 
 	code, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: false, answers: []string{"merge", "merge", "merge"}},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Errorf("exit %d", code)
@@ -350,7 +350,7 @@ func TestQuittingLeavesTheRestUntouched(t *testing.T) {
 
 	code, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"quit"}},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Errorf("exit %d", code)
@@ -414,7 +414,7 @@ func TestAMergeRequestThatMovedIsDemotedRatherThanMerged(t *testing.T) {
 
 		code, stdout, _ := runMergeCommand(t, scene,
 			scriptedPrompt{interactive: true, answers: []string{"merge"}},
-			"merge", "--fast-lane", "--cockpit="+root)
+			"mr:merge", "--fast-lane", "--cockpit="+root)
 
 		if code != workflow.OK {
 			t.Errorf("%s: exit %d", name, code)
@@ -444,7 +444,7 @@ func TestAMovedTargetDemotesEvenThoughTheHeadDidNotMove(t *testing.T) {
 
 	code, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"merge"}},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Errorf("exit %d", code)
@@ -482,7 +482,7 @@ func TestTheMergeCallCarriesTheExpectedHead(t *testing.T) {
 
 	runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"merge"}},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if sent["sha"] != greenHead {
 		t.Errorf("the merge call carried sha=%v, want the expected head", sent["sha"])
@@ -499,7 +499,7 @@ func TestAnInstanceThatRefusesApiMergesHandsOverTheBrowserUrl(t *testing.T) {
 
 	code, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"merge"}},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	// Not a failure: the work can still be done, by hand, and the command said
 	// exactly how.
@@ -527,7 +527,7 @@ func TestARejectedCredentialIsAnInfrastructureFailure(t *testing.T) {
 
 	code, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"merge"}},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -546,7 +546,7 @@ func TestAFailedMergeIsExitOne(t *testing.T) {
 
 	code, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"merge"}},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.Failed {
 		t.Errorf("exit %d", code)
@@ -570,7 +570,7 @@ func TestRowsThatAreNotReadyAreListedButNeverOffered(t *testing.T) {
 	asked := []string{}
 	code, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"merge"}, asked: &asked},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Errorf("exit %d", code)
@@ -598,7 +598,7 @@ func TestAMergeRequestWithNoLocalEvidenceIsNeverOffered(t *testing.T) {
 	asked := []string{}
 	_, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"merge"}, asked: &asked},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if len(asked) != 0 {
 		t.Errorf("an unchecked merge request was offered: %v", asked)
@@ -620,7 +620,7 @@ func TestStaleEvidenceIsNeverOffered(t *testing.T) {
 	asked := []string{}
 	_, _, _ = runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"merge"}, asked: &asked},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if len(asked) != 0 {
 		t.Errorf("a stale row was offered: %v", asked)
@@ -636,7 +636,7 @@ func TestMergeRefusesWithNoCredential(t *testing.T) {
 	root := aMergeableCockpit(t, greenHead)
 
 	code, _, stderr := runCheckCommand(t, aCheckingEngine(), nil,
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -684,7 +684,7 @@ func TestQuittingStopsTheWalkRatherThanSkippingOne(t *testing.T) {
 	asked := []string{}
 	code, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"quit", "merge"}, asked: &asked},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Errorf("exit %d", code)
@@ -710,7 +710,7 @@ func TestEachRowNeedsItsOwnApproval(t *testing.T) {
 	asked := []string{}
 	code, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"merge", "skip"}, asked: &asked},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Errorf("exit %d", code)
@@ -736,7 +736,7 @@ func TestAFreshnessRecheckThatFailsDemotesRatherThanMerging(t *testing.T) {
 
 	code, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"merge"}},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Errorf("exit %d", code)
@@ -778,7 +778,7 @@ func TestEvidenceThatBecomesUnreadableDemotesRatherThanMerging(t *testing.T) {
 			}
 			t.Cleanup(func() { _ = os.Chmod(entry, 0o755) })
 		},
-	}, "merge", "--fast-lane", "--cockpit="+root)
+	}, "mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Errorf("exit %d", code)
@@ -814,7 +814,7 @@ func TestAModuleThatCouldNotBeReadIsListedNotOffered(t *testing.T) {
 	asked := []string{}
 	code, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"merge"}, asked: &asked},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Errorf("exit %d", code)
@@ -841,7 +841,7 @@ func TestAMergeRequestWithNoHeadShaSaysUnknown(t *testing.T) {
 
 	_, stdout, _ := runMergeCommand(t, scene,
 		scriptedPrompt{interactive: true, answers: []string{"skip"}},
-		"merge", "--fast-lane", "--cockpit="+root)
+		"mr:merge", "--fast-lane", "--cockpit="+root)
 
 	if !strings.Contains(stdout, "Head:   unknown") {
 		t.Errorf("a missing head printed as a blank:\n%s", stdout)

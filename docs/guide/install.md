@@ -213,7 +213,7 @@ module machine names**, and the core versions each module actually tracks:
 ```
 upkeep patch:pro<TAB>              -> upkeep patch:promote
 upkeep patch:promote fi<TAB>       -> upkeep patch:promote field_inheritance
-upkeep check pathauto 12 --version=<TAB>   -> 11
+upkeep mr:check pathauto 12 --version=<TAB>   -> 11
 ```
 
 The module names come from your registry, so they are exactly the modules you

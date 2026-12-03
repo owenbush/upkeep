@@ -408,8 +408,8 @@ func (c *Client) Tags(project Project) ([]Tag, *Failure) {
 
 // CreateMergeRequest opens a merge request from project's branch.
 //
-// The write that closes upkeep's loop: a branch started by `upkeep start` and
-// pushed by `upkeep publish` becomes a merge request, which is what every
+// The write that closes upkeep's loop: a branch started by `upkeep issue:start` and
+// pushed by `upkeep issue:publish` becomes a merge request, which is what every
 // other verb in this tool already knows how to handle. Deliberately *not* a
 // merge, and subject to none of the fast-lane policy: opening a merge request
 // proposes work for review, which is the opposite of the unattended-merge risk

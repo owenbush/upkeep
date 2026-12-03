@@ -35,7 +35,7 @@ func jsonCases() map[string]jsonCase {
 		"issue": {want: "issue", run: func(t *testing.T) (int, string) {
 			root := anEnvironmentCockpit(t)
 			code, stdout, _ := runIssueLoop(t, aWorkingEngine(), aDescribedIssue(), noClients{},
-				cli.NoBrowser{}, "issue", "pathauto", "--issue", "3223746", "--json", "--cockpit="+root)
+				cli.NoBrowser{}, "issue", "pathauto", "3223746", "--json", "--cockpit="+root)
 
 			return code, stdout
 		}},
@@ -82,19 +82,31 @@ func jsonCases() map[string]jsonCase {
 			engine := aCheckingEngine()
 			engine.statusOK = true
 			code, stdout, _ := runCheckCommand(t, engine, nil,
-				"check", "pathauto", "--working-copy", "--json", "--cockpit="+root)
+				"check", "pathauto", "--json", "--cockpit="+root)
 
 			return code, stdout
 		}},
 
-		"review": {want: "review", run: func(t *testing.T) (int, string) {
+		"mr:check": {want: "check", run: func(t *testing.T) (int, string) {
 			root := anEnvironmentCockpit(t)
 			engine := aCheckingEngine()
 			engine.statusOK = true
 			server, client := aReviewableGitlab(t)
 			defer server.Close()
 			code, stdout, _ := runCheckCommand(t, engine, client,
-				"review", "pathauto", "12", "--json", "--cockpit="+root)
+				"mr:check", "pathauto", "12", "--json", "--cockpit="+root)
+
+			return code, stdout
+		}},
+
+		"mr:review": {want: "review", run: func(t *testing.T) (int, string) {
+			root := anEnvironmentCockpit(t)
+			engine := aCheckingEngine()
+			engine.statusOK = true
+			server, client := aReviewableGitlab(t)
+			defer server.Close()
+			code, stdout, _ := runCheckCommand(t, engine, client,
+				"mr:review", "pathauto", "12", "--json", "--cockpit="+root)
 
 			return code, stdout
 		}},
@@ -123,12 +135,12 @@ func jsonCases() map[string]jsonCase {
 			return code, stdout
 		}},
 
-		"publish": {want: "publish", run: func(t *testing.T) (int, string) {
+		"issue:publish": {want: "publish", run: func(t *testing.T) (int, string) {
 			root := anEnvironmentCockpit(t)
 			scene := aForkScene(t)
 			code, stdout, _ := runIssueLoop(t, aWorkingEngine(), someIssues(),
 				scriptedClients{client: scene.client()}, cli.NoBrowser{},
-				"publish", "--yes", "pathauto", "3223746", "--json", "--cockpit="+root)
+				"issue:publish", "--yes", "pathauto", "3223746", "--json", "--cockpit="+root)
 
 			return code, stdout
 		}},
@@ -230,7 +242,7 @@ func TestJSONModeKeepsTheExitCode(t *testing.T) {
 	}}
 
 	code, stdout, _ := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--json", "--cockpit="+root)
+		"check", "pathauto", "--json", "--cockpit="+root)
 
 	if code != workflow.Failed {
 		t.Errorf("exit %d, want %d", code, workflow.Failed)
@@ -336,7 +348,7 @@ func TestCheckingAMergeRequestNamesItAsTheSubject(t *testing.T) {
 	defer server.Close()
 
 	_, stdout, stderr := runCheckCommand(t, engine, client,
-		"check", "pathauto", "12", "--json", "--cockpit="+root)
+		"mr:check", "pathauto", "12", "--json", "--cockpit="+root)
 
 	var envelope struct {
 		Data report.CheckPayload `json:"data"`
@@ -366,7 +378,7 @@ func TestPublishingAnExistingMergeRequestSaysItWasNotCreated(t *testing.T) {
 
 	_, stdout, stderr := runIssueLoop(t, aWorkingEngine(), someIssues(),
 		scriptedClients{client: scene.client()}, cli.NoBrowser{},
-		"publish", "--yes", "pathauto", "3223746", "--json", "--cockpit="+root)
+		"issue:publish", "--yes", "pathauto", "3223746", "--json", "--cockpit="+root)
 
 	var envelope struct {
 		Data report.PublishPayload `json:"data"`

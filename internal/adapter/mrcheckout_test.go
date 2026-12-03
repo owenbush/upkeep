@@ -165,7 +165,7 @@ func TestAMergeRequestMayOnlyBeAppliedAgainstItsOwnTarget(t *testing.T) {
 	}
 	// Named, not described: every other refusal here ends in something you can
 	// paste.
-	if !strings.Contains(err.Error(), "upkeep dev pathauto --branch=2.0.x") {
+	if !strings.Contains(err.Error(), "upkeep env:dev pathauto --branch=2.0.x") {
 		t.Errorf("the refusal does not name the command that fixes it:\n%v", err)
 	}
 	for _, want := range []string{"!12", "\"2.0.x\"", "\"1.0.x\"", "Backport testing is out of scope"} {

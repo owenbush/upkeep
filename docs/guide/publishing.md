@@ -12,7 +12,7 @@ upkeep's choice.
 project: drupal.org mints a fork at `issue/<module>-<nid>`, the branch is pushed
 there, and the merge request is opened *across* projects into the canonical
 repository. (Measured on pathauto: 100 of 100 open merge requests come from a
-fork, none from the project.) So `upkeep publish` resolves the fork, pushes to
+fork, none from the project.) So `upkeep issue:publish` resolves the fork, pushes to
 it as a remote named `issue-<nid>`, and opens the merge request with
 `target_project_id` naming the canonical project.
 
@@ -23,7 +23,7 @@ tells you to make one:
 Issue #3597857 has no issue fork yet, and that is where the branch has to go.
   1. Open https://www.drupal.org/node/3597857
   2. Click "Create issue fork" (under the issue summary)
-  3. Re-run: upkeep publish entity_type_access_conditions 3597857
+  3. Re-run: upkeep issue:publish entity_type_access_conditions 3597857
 ```
 
 upkeep does not create it. drupal.org mints the fork *and* links it to the
@@ -74,7 +74,7 @@ The description is the issue reference, then a body:
 ```
 Closes #3223746
 
-Opened with `upkeep publish`.
+Opened with `upkeep issue:publish`.
 ```
 
 The reference is upkeep's and is always the first line — it is what GitLab
@@ -86,18 +86,18 @@ and nothing else.
 The body is yours:
 
 ```bash
-upkeep publish pathauto 3223746 --description="## What
+upkeep issue:publish pathauto 3223746 --description="## What
 
 Two preg_replace() calls work on bytes while the string is UTF-8."
 
-upkeep publish pathauto 3223746 --description-file=notes.md
+upkeep issue:publish pathauto 3223746 --description-file=notes.md
 
-upkeep publish pathauto 3223746 --no-footer
+upkeep issue:publish pathauto 3223746 --no-footer
 ```
 
 | Flag | What you get after the reference |
 | --- | --- |
-| nothing | `Opened with upkeep publish.` |
+| nothing | `Opened with upkeep issue:publish.` |
 | `--description=<text>` | your text |
 | `--description-file=<path>` | the file's contents |
 | `--no-footer` | nothing — the reference alone |
@@ -117,16 +117,16 @@ convention so the merge request pairs with its issue by the ordinary rule.
 
 ## Publishing from a script
 
-`publish` writes to drupal.org under your name, so it refuses when there is no
+`issue:publish` writes to drupal.org under your name, so it refuses when there is no
 terminal to confirm at:
 
 ```bash
-upkeep publish pathauto 3223746 --yes
+upkeep issue:publish pathauto 3223746 --yes
 ```
 
 `--yes` is the same word `prune` uses for "I meant this". It is a flag rather
 than a hard refusal because deliberate scripted publishing is a reasonable
-thing to want — unlike `merge`, which refuses outright whatever you pass,
+thing to want — unlike `mr:merge`, which refuses outright whatever you pass,
 because the approval it consumes is one only a human can give.
 
 What counts as a terminal is a real terminal, not a character device. That

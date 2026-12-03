@@ -42,7 +42,7 @@ func NewEnvPath(engines adapter.Factory) *cobra.Command {
 // NewExec builds the exec command.
 func NewExec(engines adapter.Factory) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "exec <module> -- <command>...",
+		Use:   "env:exec <module> -- <command>...",
 		Short: "Run a command in a module's environment directory",
 		Long: "Run a command in a module's environment directory.\n\n" +
 			"Exit codes follow the CLI-wide contract rather than the child's raw code: 0 the command " +
@@ -67,7 +67,7 @@ func NewExec(engines adapter.Factory) *cobra.Command {
 // NewDev builds the dev command.
 func NewDev(engines adapter.Factory) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "dev <module>",
+		Use:   "env:dev <module>",
 		Short: "Prepare an environment for active development",
 		Long: "Prepare an environment for active development: provision it if needed, optionally " +
 			"check out a branch, and print where it is.",
