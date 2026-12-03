@@ -391,7 +391,7 @@ func (c *Client) MembershipProjects() ([]Project, *Failure) {
 
 // Tags is the repository's tags, newest first (GitLab's default ordering).
 func (c *Client) Tags(project Project) ([]Tag, *Failure) {
-	requestURL := fmt.Sprintf("%s/projects/%d/repository/tags", c.apiBase, project.ID)
+	requestURL := fmt.Sprintf("%s/projects/%d/repository/tags?per_page=100", c.apiBase, project.ID)
 
 	rows, failure := c.rows(requestURL, project.WebURL+"/-/tags", "tags")
 	if failure != nil {
@@ -404,62 +404,6 @@ func (c *Client) Tags(project Project) ([]Tag, *Failure) {
 	}
 
 	return tags, nil
-}
-
-// MergedSince is merge requests merged (well: in merged state, updated) since
-// a moment — the release-notes source.
-//
-// Known limitation: GitLab's list API cannot filter on merge date, so this
-// filters state=merged by updated_after. Every merge request merged after
-// since is included (merging bumps updated_at), but one merged BEFORE since
-// and touched afterwards — a comment, a relabel — appears too. The result is a
-// superset keyed on update time, not merge time. Acceptable because the output
-// is a release-notes DRAFT that a human reviews before publishing.
-func (c *Client) MergedSince(project Project, since time.Time) ([]MergeRequest, *Failure) {
-	query := url.Values{}
-	query.Set("state", "merged")
-	query.Set("scope", "all")
-	query.Set("per_page", "100")
-	query.Set("updated_after", since.Format(time.RFC3339))
-
-	requestURL := fmt.Sprintf("%s/projects/%d/merge_requests?%s", c.apiBase, project.ID, query.Encode())
-
-	return c.mergeRequests(requestURL, project.WebURL+"/-/merge_requests?state=merged", "merge requests")
-}
-
-// MergedSinceTag is merge requests merged since the given tag was created. It
-// resolves the tag's commit date via Tags, then delegates to MergedSince.
-//
-// An unknown tag is a domain-level miss, not an HTTP one: the tag list came
-// back fine, it just does not contain that tag. It is therefore a
-// resource-missing failure with no status, and never a 404, so no message ever
-// claims an HTTP status that did not happen.
-func (c *Client) MergedSinceTag(project Project, tagName string) ([]MergeRequest, *Failure) {
-	tags, failure := c.Tags(project)
-	if failure != nil {
-		return nil, failure
-	}
-
-	browserURL := project.WebURL + "/-/tags"
-	for _, tag := range tags {
-		if tag.Name != tagName {
-			continue
-		}
-		if tag.CreatedAt.IsZero() {
-			return nil, malformedResponse(
-				fmt.Sprintf(
-					"Tag %q in %s carries no commit date, so \"merged since that tag\" cannot be resolved.",
-					tagName, project.PathWithNamespace,
-				),
-				0,
-				browserURL,
-			)
-		}
-
-		return c.MergedSince(project, tag.CreatedAt)
-	}
-
-	return nil, resourceMissing(fmt.Sprintf("tag %q", tagName), project.PathWithNamespace, browserURL)
 }
 
 // CreateMergeRequest opens a merge request from project's branch.

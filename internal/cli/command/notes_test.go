@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -15,18 +16,28 @@ import (
 	"github.com/owenbush/upkeep/internal/workflow"
 )
 
-// releasingGitlab serves a project, its tags and what merged since.
+// releasingGitlab serves a project, its branches and tags, the history
+// between them, and what merged.
+//
+// A commit read is either a reachability question (<branch>..<tag>), answered
+// empty unless the tag is in unreachable, or a range (<tag>..<branch>),
+// answered with commits.
 type releasingGitlab struct {
 	server *httptest.Server
 
 	mu       sync.Mutex
 	requests []string
 
-	project     string
-	tags        string
-	merged      string
-	tagStatus   int
-	mergeStatus int
+	project      string
+	branches     []string
+	tags         string
+	unreachable  map[string]bool
+	commits      string
+	merged       string
+	tagStatus    int
+	mergeStatus  int
+	branchStatus int
+	commitStatus int
 }
 
 func aReleasingGitlab(t *testing.T) *releasingGitlab {
@@ -35,10 +46,23 @@ func aReleasingGitlab(t *testing.T) *releasingGitlab {
 	scene := &releasingGitlab{
 		project: `{"id":1,"path":"pathauto","path_with_namespace":"project/pathauto",` +
 			`"web_url":"https://git.drupalcode.org/project/pathauto"}`,
+		branches: []string{"8.x-1.x", "2.0.x", "3184-a-fix"},
 		tags: `[{"name":"2.0.1","commit":{"created_at":"2026-05-01T10:00:00Z"}},
 		        {"name":"2.0.0","commit":{"created_at":"2026-01-01T10:00:00Z"}}]`,
-		merged:    `[]`,
-		tagStatus: http.StatusOK, mergeStatus: http.StatusOK,
+		unreachable: map[string]bool{},
+		commits:     `[{"id":"sha41"},{"id":"sha42"},{"id":"sha43"}]`,
+		merged:      `[]`,
+		tagStatus:   http.StatusOK, mergeStatus: http.StatusOK,
+		branchStatus: http.StatusOK, commitStatus: http.StatusOK,
+	}
+	fail := func(w http.ResponseWriter, status int) bool {
+		if status == http.StatusOK {
+			return false
+		}
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(`{"message":"500"}`))
+
+		return true
 	}
 
 	scene.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -50,6 +74,32 @@ func aReleasingGitlab(t *testing.T) *releasingGitlab {
 		path := r.URL.EscapedPath()
 
 		switch {
+		case strings.HasSuffix(path, "/repository/branches"):
+			if fail(w, scene.branchStatus) {
+				return
+			}
+			rows := []string{}
+			for _, name := range scene.branches {
+				rows = append(rows, `{"name":"`+name+`"}`)
+			}
+			_, _ = w.Write([]byte("[" + strings.Join(rows, ",") + "]"))
+
+		case strings.HasSuffix(path, "/repository/commits"):
+			if fail(w, scene.commitStatus) {
+				return
+			}
+			from, to, _ := strings.Cut(r.URL.Query().Get("ref_name"), "..")
+			if slices.Contains(scene.branches, from) {
+				if scene.unreachable[to] {
+					_, _ = w.Write([]byte(`[{"id":"elsewhere"}]`))
+				} else {
+					_, _ = w.Write([]byte(`[]`))
+				}
+
+				return
+			}
+			_, _ = w.Write([]byte(scene.commits))
+
 		case strings.HasSuffix(path, "/repository/tags"):
 			if scene.tagStatus != http.StatusOK {
 				w.WriteHeader(scene.tagStatus)
@@ -108,15 +158,15 @@ func (s *releasingGitlab) asked(fragment string) bool {
 // someMergedWork is a release's worth of merge requests: one from the update
 // bot, two from people.
 const someMergedWork = `[
-	{"iid":41,"title":"Automated Project Update Bot fixes","state":"merged",
+	{"iid":41,"squash_commit_sha":"sha41","title":"Automated Project Update Bot fixes","state":"merged",
 	 "source_branch":"project-update-bot-only","merged_at":"2026-05-10T10:00:00Z",
 	 "author":{"username":"Project-Update-Bot","id":66574},
 	 "web_url":"https://git.drupalcode.org/project/pathauto/-/merge_requests/41"},
-	{"iid":42,"title":"Issue #3400001: Fix the alias cache","state":"merged",
+	{"iid":42,"squash_commit_sha":"sha42","title":"Issue #3400001: Fix the alias cache","state":"merged",
 	 "source_branch":"3400001-fix","merged_at":"2026-05-11T10:00:00Z",
 	 "author":{"username":"amaintainer","id":11},
 	 "web_url":"https://git.drupalcode.org/project/pathauto/-/merge_requests/42"},
-	{"iid":43,"title":"Issue #3400002: Add a settings form","state":"merged",
+	{"iid":43,"squash_commit_sha":"sha43","title":"Issue #3400002: Add a settings form","state":"merged",
 	 "source_branch":"3400002-form","merged_at":"2026-05-12T10:00:00Z",
 	 "author":{"username":"acontributor","id":12},
 	 "web_url":"https://git.drupalcode.org/project/pathauto/-/merge_requests/43"}
@@ -144,15 +194,18 @@ func TestNotesDraftsWhatMergedSinceTheLastTag(t *testing.T) {
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
-	for _, expected := range []string{"pathauto", "2.0.1", "!42", "!43", "Fix the alias cache"} {
+	for _, expected := range []string{"pathauto", "2.0.x since 2.0.1", "!42", "!43", "Fix the alias cache"} {
 		if !strings.Contains(stdout, expected) {
 			t.Errorf("the draft is missing %q:\n%s", expected, stdout)
 		}
 	}
-	// The newest tag is the boundary, so the older one is not what it asks
-	// about.
-	if !scene.asked("updated_after=2026-05-01") {
-		t.Errorf("it did not ask from the newest tag: %v", scene.requests)
+	// History decides: the commits from the newest tag to the newest release
+	// branch, and the merge requests merged into that branch, bounded a day
+	// before the tag's commit.
+	for _, fragment := range []string{"ref_name=2.0.1..2.0.x", "target_branch=2.0.x", "updated_after=2026-04-30T10"} {
+		if !scene.asked(fragment) {
+			t.Errorf("it did not ask %q: %v", fragment, scene.requests)
+		}
 	}
 	// Nothing but the Markdown on stdout: this is piped into a file.
 	if strings.Contains(stdout, "Resolving") || strings.Contains(stdout, "Error") {
@@ -181,9 +234,12 @@ func TestNotesDraftsTheWholeHistoryForAnUntaggedModule(t *testing.T) {
 	if !strings.Contains(stdout, "no previous tag") {
 		t.Errorf("the draft does not say there is no tag:\n%s", stdout)
 	}
-	// From the epoch: everything ever merged.
-	if !scene.asked("updated_after=1970-01-01") {
-		t.Errorf("it did not ask from the beginning: %v", scene.requests)
+	// Everything ever merged into the branch: no bound, and no range.
+	if !scene.asked("target_branch=2.0.x") || scene.asked("updated_after") {
+		t.Errorf("it did not ask for the whole branch: %v", scene.requests)
+	}
+	if scene.asked("ref_name=") {
+		t.Errorf("it read history with no tag to read it from: %v", scene.requests)
 	}
 }
 
@@ -201,7 +257,7 @@ func TestNotesSkipsAnUndatedTag(t *testing.T) {
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
-	if !scene.asked("updated_after=2026-05-01") {
+	if !scene.asked("ref_name=2.0.1..2.0.x") {
 		t.Errorf("an undated tag was used as the boundary: %v", scene.requests)
 	}
 	if strings.Contains(stdout, "2.1.0") {
@@ -286,7 +342,7 @@ func TestNotesHeadsTheDraftWithTheModuleAsAsked(t *testing.T) {
 	}
 }
 
-// Each of the three reads says what it was doing when it failed.
+// Each read says what it was doing when it failed.
 func TestNotesNamesTheStepThatFailed(t *testing.T) {
 	root := aDashboardCockpit(t)
 
@@ -305,6 +361,21 @@ func TestNotesNamesTheStepThatFailed(t *testing.T) {
 		"the merged merge requests do not list": {
 			breaks:  func(s *releasingGitlab) { s.mergeStatus = http.StatusInternalServerError },
 			expects: "merged-MR list failed",
+		},
+		"the merged merge requests do not list for an untagged branch": {
+			breaks: func(s *releasingGitlab) {
+				s.tags = `[]`
+				s.mergeStatus = http.StatusInternalServerError
+			},
+			expects: "merged-MR list failed",
+		},
+		"the branches do not list": {
+			breaks:  func(s *releasingGitlab) { s.branchStatus = http.StatusInternalServerError },
+			expects: "branch list failed",
+		},
+		"the history does not read": {
+			breaks:  func(s *releasingGitlab) { s.commitStatus = http.StatusInternalServerError },
+			expects: "tag history check failed",
 		},
 	} {
 		scene := aReleasingGitlab(t)
@@ -383,5 +454,118 @@ func TestNotesTakesAProjectPathWithAnUnresolvableCockpit(t *testing.T) {
 	}
 	if !scene.asked("project%2Fconditions_helper") {
 		t.Errorf("it did not take the argument as a path: %v", scene.requests)
+	}
+}
+
+// The reported case (#86): the merge request that made the tagged commit is in
+// the tag, and is not new however recently it merged.
+func TestNotesLeavesOutWhatTheTagAlreadyHas(t *testing.T) {
+	root := aDashboardCockpit(t)
+	scene := aReleasingGitlab(t)
+	scene.merged = someMergedWork
+	// !41 landed before the tag; only !42 and !43 come after it.
+	scene.commits = `[{"id":"sha43"},{"id":"sha42"}]`
+
+	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+
+	if code != workflow.OK {
+		t.Fatalf("exit %d (%s)", code, stderr)
+	}
+	if strings.Contains(stdout, "!41") {
+		t.Errorf("the tag's own merge request was listed as new:\n%s", stdout)
+	}
+	if !strings.Contains(stdout, "!42") || !strings.Contains(stdout, "!43") {
+		t.Errorf("what came after the tag is missing:\n%s", stdout)
+	}
+}
+
+// Nothing since the tag says so, and does not list merged work to filter.
+func TestNotesWithNothingSinceTheTagAsksNoMore(t *testing.T) {
+	root := aDashboardCockpit(t)
+	scene := aReleasingGitlab(t)
+	scene.merged = someMergedWork
+	scene.commits = `[]`
+
+	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+
+	if code != workflow.OK {
+		t.Fatalf("exit %d (%s)", code, stderr)
+	}
+	if !strings.Contains(stdout, "No merge requests have been merged into 2.0.x since tag 2.0.1.") {
+		t.Errorf("got:\n%s", stdout)
+	}
+	if scene.asked("/merge_requests") {
+		t.Errorf("it listed merged work for an empty range: %v", scene.requests)
+	}
+}
+
+// A newer tag cut on another release line is not this branch's boundary.
+func TestNotesSkipsATagFromAnotherReleaseLine(t *testing.T) {
+	root := aDashboardCockpit(t)
+	scene := aReleasingGitlab(t)
+	scene.tags = `[{"name":"8.x-1.9","commit":{"created_at":"2026-06-01T10:00:00Z"}},
+	               {"name":"2.0.1","commit":{"created_at":"2026-05-01T10:00:00Z"}}]`
+	scene.unreachable["8.x-1.9"] = true
+
+	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+
+	if code != workflow.OK {
+		t.Fatalf("exit %d (%s)", code, stderr)
+	}
+	if !strings.Contains(stdout, "2.0.x since 2.0.1") {
+		t.Errorf("the other line's tag was the boundary:\n%s", stdout)
+	}
+}
+
+// A branch with no tag in its history is drafted whole, as an untagged
+// project is.
+func TestNotesDraftsABranchWithNoTagInItsHistoryWhole(t *testing.T) {
+	root := aDashboardCockpit(t)
+	scene := aReleasingGitlab(t)
+	scene.merged = someMergedWork
+	scene.unreachable["2.0.1"] = true
+	scene.unreachable["2.0.0"] = true
+
+	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+
+	if code != workflow.OK {
+		t.Fatalf("exit %d (%s)", code, stderr)
+	}
+	if !strings.Contains(stdout, "2.0.x, full merged history") || !strings.Contains(stdout, "!41") {
+		t.Errorf("got:\n%s", stdout)
+	}
+}
+
+// --branch picks the line, and a branch that does not exist is a refusal
+// rather than a draft about nothing.
+func TestNotesDraftsTheBranchItIsGiven(t *testing.T) {
+	root := aDashboardCockpit(t)
+	scene := aReleasingGitlab(t)
+
+	code, stdout, stderr := runNotesCommand(t, scene,
+		"notes", "pathauto", "--branch=8.x-1.x", "--cockpit="+root)
+	if code != workflow.OK {
+		t.Fatalf("exit %d (%s)", code, stderr)
+	}
+	if !strings.Contains(stdout, "8.x-1.x since") || !scene.asked("ref_name=2.0.1..8.x-1.x") {
+		t.Errorf("the named branch was not drafted:\n%s\n%v", stdout, scene.requests)
+	}
+
+	code, stdout, stderr = runNotesCommand(t, scene,
+		"notes", "pathauto", "--branch=9.x", "--cockpit="+root)
+	if code != workflow.Infrastructure || !strings.Contains(stderr, `no branch "9.x"`) || stdout != "" {
+		t.Errorf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
+// A commit range that does not read is said, after the boundary was found.
+func TestNotesNamesAFailedRangeRead(t *testing.T) {
+	root := aDashboardCockpit(t)
+	scene := aReleasingGitlab(t)
+	scene.commits = `{"not":"a list"}`
+
+	code, _, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+	if code != workflow.Infrastructure || !strings.Contains(stderr, "commit list failed") {
+		t.Errorf("exit %d, stderr %q", code, stderr)
 	}
 }

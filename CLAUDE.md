@@ -1265,6 +1265,19 @@ and was learned the hard way.
   output before it is logged, rendered, or cached) and `ScrubbedEnvironment`
   (removes `UPKEEP_GITLAB_TOKEN` from every child process environment).
 - `internal/notes/`, `internal/config/` — release-notes drafting; config resolution.
+- **Release notes are decided by history, not dates** (#86). `notes` listed
+  merged merge requests updated after the last tag's commit date, and the
+  merge request that *made* the tagged commit is always updated at or after
+  that date — so every draft listed the release's own last change as new.
+  Now the boundary is the newest tag **in the release branch's history**
+  (`TagReachable`: `<branch>..<tag>` is empty), the range is
+  `CommitsBetween(<tag>, <branch>)`, and a merge request counts when its
+  merge, squash or head commit is in it (`notes.InHistory`). The date only
+  bounds the listing, a day early for committer clock skew. The branch is
+  `--branch` or the newest release line (`notes.ReleaseBranch`), **not** the
+  default branch — liquid_voting's is `main`, still at 1.0.0 — and the
+  heading names it, because 2.0.x and 2.1.x give different answers. All
+  anonymous: the commits endpoint takes a revision range in `ref_name`.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the
   cockpit as a local web page: a second renderer over the same core, actions
   shelling out to `cmd/upkeep` so exit codes and redaction were inherited

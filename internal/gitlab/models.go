@@ -278,6 +278,12 @@ type MergeRequest struct {
 	// that an open issue's work has already landed, which a Project Update Bot
 	// compatibility issue, kept open by convention, cannot tell you itself.
 	MergedAt string
+	// MergeCommitSHA and SquashCommitSHA are the commits merging it made on
+	// the target branch, either empty when it made none (a fast-forward, whose
+	// head commit is what lands). How release notes tell whether a merge
+	// request is in a range of history.
+	MergeCommitSHA  string
+	SquashCommitSHA string
 }
 
 // IsDraft reports whether GitLab considers this a draft. Signalled two ways,
@@ -353,6 +359,8 @@ func mergeRequestFrom(p payload) MergeRequest {
 		UpdatedAt:           p.str("updated_at", ""),
 		SourceProjectID:     p.intOr("source_project_id", 0),
 		MergedAt:            p.str("merged_at", ""),
+		MergeCommitSHA:      p.str("merge_commit_sha", ""),
+		SquashCommitSHA:     p.str("squash_commit_sha", ""),
 	}
 
 	if author, ok := p.child("author"); ok {
@@ -403,6 +411,8 @@ func (m MergeRequest) ToAPIMap() map[string]any {
 		"source_project_id":     m.SourceProjectID,
 		"merged_at":             m.MergedAt,
 		"diff_refs":             diffRefs,
+		"merge_commit_sha":      m.MergeCommitSHA,
+		"squash_commit_sha":     m.SquashCommitSHA,
 	}
 }
 
