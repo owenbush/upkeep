@@ -130,6 +130,24 @@ and was learned the hard way.
   What was *checked and ruled out*: `--standard=<file>` versus CI's
   working-directory discovery makes no difference, tested with real phpcs on a
   ruleset carrying `<arg name="extensions">` — identical findings either way.
+- **module_install checks the default config against its schema** (#88),
+  `internal/adapter/configschema.go`. Only a Functional test runs core's
+  config schema checker, so a module without one has wrong types and
+  schemaless keys nobody — CI included — reports; liquid_voting had two. After
+  a passing install a PHP script (written to the project root, never the
+  module, and removed) runs every `config/install` and `config/optional` file
+  of the module **and its submodules** through `SchemaCheckTrait` via
+  `drush php:script`. Submodules because liquid_voting's demo field lives in
+  `liquid_voting_demo`, which the install never enables, and its schema comes
+  from the parent. Skipped and said: a file whose module or theme
+  dependencies are not installed, and an uninstalled submodule shipping its
+  own schema (loaded only once installed) — both would be problems the site
+  can never have. **A warning, never a failure**, so a module passing today
+  does not fail tomorrow over what CI does not check either; the findings go
+  to the console and into the result's output. The script prints a final
+  marker, and a report without it is "did not finish", never "clean".
+  Verified on a real Drupal 11 site: both of liquid_voting's problems found,
+  and votingapi, node, views and views_data_export report nothing.
 - **CI's front-end jobs run too, against a scratch copy** (#74).
   `internal/adapter/frontend.go`. eslint, stylelint and cspell failed CI on
   liquid_voting while upkeep ran none of them (eslint and stylelint existed as
