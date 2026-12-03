@@ -149,7 +149,7 @@ Check what you have written without any merge request or token:
 upkeep check <module> --working-copy --json
 ```
 
-## Two things you will otherwise report wrongly
+## Things you will otherwise report wrongly
 
 **A green drupal.org pipeline does not mean CI found nothing.** The
 gitlab_templates CI marks the phpcs and phpstan jobs `allow_failure: true` by
@@ -161,6 +161,14 @@ contributor's branch merged into the *current* tip of the target. Measured on
 pathauto, 23 of 25 open merge requests have a merge tree that differs from
 their own branch. So "the branch passes" is not "CI will pass", and upkeep
 deliberately checks the merge ref for that reason.
+
+**A passed install check can still carry config schema warnings.** After
+`module_install` passes, upkeep checks the module's default configuration
+(submodules included) against its schema. Problems are warnings: the status
+stays `passed`, and they come at the end of that check's `output` as
+`Warning: config schema: …`, one line per problem. Read the output, not just the
+status, and report them as warnings, not failures. `Config schema: not checked:`
+lines name what was skipped and why.
 
 If `upkeep check` and the project's own pipeline disagree, read
 `upkeep check`'s standards note before concluding either is wrong: the coder

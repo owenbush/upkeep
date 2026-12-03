@@ -149,9 +149,15 @@ func (d *DdevContrib) runCheck(environment Environment, one check.Type, nodeFail
 		})
 
 	case check.ModuleInstall:
-		return d.runCommandCheck(environment, one, []string{
+		installed := d.runCommandCheck(environment, one, []string{
 			"ddev", "drush", "pm:install", environment.ModuleName, "-y",
 		})
+		if installed.Status != check.Passed {
+			return installed
+		}
+
+		// What the install wrote, checked against its schema (#88).
+		return d.checkConfigSchema(environment, installed)
 
 	default:
 		// Recorded explicitly rather than omitted. A check type this engine

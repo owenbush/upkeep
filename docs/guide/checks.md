@@ -122,6 +122,30 @@ upgrade_status reads your code; it does not run it. An API that is removed
 only at runtime, which PHPUnit reports as a deprecation, will not show up
 here, so look at the PHPUnit output too.
 
+## The install check also checks your config schema
+
+`module_install` installs the module, and when that passes it runs every file
+in `config/install` and `config/optional` — the module's and each submodule's —
+through core's config schema checker, the one Functional tests use. Each
+problem is reported by file, key and kind:
+
+```text
+Warning: config schema: 2 problem(s) in the module's default configuration (a warning for now, not a failure):
+  config/install/views.view.user_delegations.yml display.default.display_options.fields.scope_identifier.settings.link_to_entity: wrong type: variable type is boolean but applied schema class is Drupal\Core\TypedData\Plugin\DataType\StringData
+  modules/liquid_voting_demo/config/install/field.field.node.decision.field_liquid_vote.yml default_value.0.enabled: no schema
+```
+
+This matters most for a module with no Functional tests, because then
+drupal.org CI never runs the schema checker either and problems sit there
+until somebody adds a test. For now it is a **warning**: the install check
+still passes, so a module with existing problems does not suddenly fail.
+
+Two kinds of file are skipped and listed as "not checked", because checking
+them would report problems the site will never have: a file whose module or
+theme dependencies are not installed (Drupal would not install it either), and
+an uninstalled submodule that ships its own schema (Drupal loads that schema
+only once the submodule is installed).
+
 ## When a check disagrees with CI
 
 Two differences from CI are closed for you rather than reported. **The
