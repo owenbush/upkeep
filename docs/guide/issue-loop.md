@@ -74,6 +74,26 @@ merging stays behind `merge --fast-lane`'s per-MR prompt.
 read-only (a POST answers 403), so that will always be a browser action —
 `upkeep issue` gets you there in one step.
 
+## Opening a new issue
+
+```bash
+upkeep issue:create helper --title "Add a date-only widget" --body-file issue.md
+upkeep issue:create pathauto --title "Alias cache is not cleared" --body "Steps: ..."
+```
+
+Where the project keeps its issues decides what happens:
+
+- **On GitLab**, the issue is created through the API under your name, after
+  upkeep shows the title and body and asks. With no terminal it refuses unless
+  you pass `--yes`; `--dry-run` shows it and creates nothing. It needs a
+  GitLab token, and prints the new issue's URL.
+- **On drupal.org**, nothing can be created: drupal.org's API is read-only. It
+  prints the create-issue link on stdout and the title and body to paste,
+  needs no token, and exits 0.
+
+Labels, components and categories are not set: choose them on the issue
+itself.
+
 ## Forks, access, assignees and labels
 
 The issue-side chores drupal.org does through `/do:` slash commands are

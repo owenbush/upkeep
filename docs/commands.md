@@ -29,6 +29,7 @@ Conventions worth knowing before the list:
 | [`init`](#upkeep-init) | Scaffold a new cockpit |
 | [`issue`](#upkeep-issue) | Show an issue — its description and comments — by merge request or by number |
 | [`issue:assign`](#upkeep-issueassign) | Assign users to an issue (default: you) |
+| [`issue:create`](#upkeep-issuecreate) | Open an issue: created on GitLab, or a ready-to-paste link for drupal.org |
 | [`issue:fork`](#upkeep-issuefork) | Create the issue fork for an issue (posts /do:fork) |
 | [`issue:fork-checkout`](#upkeep-issuefork-checkout) | Check out an issue fork's branch in the module working copy |
 | [`issue:get-access`](#upkeep-issueget-access) | Request push access to an issue fork (posts /do:get-access) |
@@ -86,6 +87,7 @@ program reads.
 | [`init`](#upkeep-init) | the cockpit | – | – | – | – |
 | [`issue`](#upkeep-issue) | nothing | – | yes | – | – |
 | [`issue:assign`](#upkeep-issueassign) | drupal.org | **yes** | – | – | – |
+| [`issue:create`](#upkeep-issuecreate) | drupal.org | **yes** | – | – | – |
 | [`issue:fork`](#upkeep-issuefork) | drupal.org | **yes** | – | – | – |
 | [`issue:fork-checkout`](#upkeep-issuefork-checkout) | your working copy | – | – | – | – |
 | [`issue:get-access`](#upkeep-issueget-access) | drupal.org | **yes** | – | – | – |
@@ -416,6 +418,40 @@ Changes **drupal.org**; needs a GitLab token.
 | --- | --- |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
 | `--yes` / `-y` | Go ahead without a terminal to confirm at — posting this under your name is deliberate |
+
+## `upkeep issue:create`
+
+Opens an issue for a module, wherever the project keeps its issues.
+
+  upkeep issue:create helper --title "Add a date-only widget" --body-file issue.md
+  upkeep issue:create pathauto --title "Alias cache is not cleared" --body "Steps: ..."
+
+For a project whose issues are on GitLab the issue is created, after showing
+what will be created and asking; with no terminal to ask at it refuses unless
+--yes is passed. --dry-run shows it and creates nothing. Needs a GitLab token.
+
+For a project still on drupal.org's issue queue nothing can be created —
+drupal.org's API is read-only — so it prints the create-issue link on stdout
+and the title and body to paste, and needs no token.
+
+stdout is the issue's URL, or the link to create it.
+
+```
+upkeep issue:create <module> [flags]
+```
+
+Changes **drupal.org**; needs a GitLab token.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--body=BODY` | The issue's description |
+| `--body-file=BODY-FILE` | Read the issue's description from this file instead |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--dry-run` | Show what would be created, and create nothing |
+| `--title=TITLE` | The issue's title (required) |
+| `--yes` / `-y` | Go ahead without a terminal to confirm at — creating an issue is deliberate |
 
 ## `upkeep issue:fork`
 

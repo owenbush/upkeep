@@ -2,6 +2,7 @@ package gitlab
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/owenbush/upkeep/internal/drupal"
@@ -288,3 +289,33 @@ func labelsIn(row map[string]any) []string {
 // unbounded loop against a paginating API is how a bug becomes a denial of
 // service against somebody else's server.
 const maxIssuePages = 20
+
+// CreateIssue opens an issue on a project whose issues are on GitLab.
+//
+// Title and description only. Labels are the project's own vocabulary, read
+// off it rather than assumed (see issueFromRow), so choosing them is left to
+// the maintainer on the issue itself.
+func (c *Client) CreateIssue(project Project, title, description string) (*drupal.Issue, *Failure) {
+	browserURL := project.WebURL + "/-/issues"
+	if c.IsAnonymous() {
+		return nil, unauthorized(browserURL)
+	}
+
+	data, failure := c.request(
+		http.MethodPost,
+		fmt.Sprintf("%s/projects/%d/issues", c.apiBase, project.ID),
+		map[string]any{"title": title, "description": description},
+		browserURL+"/new",
+	)
+	if failure != nil {
+		return nil, failure
+	}
+	fields, failure := object(data, "issue", browserURL)
+	if failure != nil {
+		return nil, failure
+	}
+
+	issue := issueFromRow(fields.data, project)
+
+	return &issue, nil
+}

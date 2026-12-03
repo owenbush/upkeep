@@ -140,7 +140,7 @@ func TestTheSkillStillListsWhatNotToRun(t *testing.T) {
 		section = section[:next]
 	}
 
-	for _, name := range []string{"publish", "needs-work", "merge", "release"} {
+	for _, name := range []string{"publish", "needs-work", "merge", "release", "issue:create"} {
 		if !strings.Contains(section, "\n- `"+name+"` — ") {
 			t.Errorf("the stop section no longer lists %q as one not to run", name)
 		}
