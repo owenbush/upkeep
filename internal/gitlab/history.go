@@ -59,8 +59,8 @@ func (c *Client) TagReachable(project Project, tag, branch string) (bool, *Failu
 	return len(rows) == 0, nil
 }
 
-// MergedInto is the merge requests merged into branch, updated after since
-// (the zero time for all of them), oldest first.
+// MergedInto is the merge requests merged into branch ("" for any branch),
+// updated after since (the zero time for all of them), oldest first.
 //
 // GitLab cannot filter on merge date, so updated_after is only a way of
 // keeping the list short: it is a superset of what merged after since, and
@@ -69,7 +69,9 @@ func (c *Client) MergedInto(project Project, branch string, since time.Time) ([]
 	query := url.Values{}
 	query.Set("state", "merged")
 	query.Set("scope", "all")
-	query.Set("target_branch", branch)
+	if branch != "" {
+		query.Set("target_branch", branch)
+	}
 	query.Set("order_by", "created_at")
 	query.Set("sort", "asc")
 	if !since.IsZero() {

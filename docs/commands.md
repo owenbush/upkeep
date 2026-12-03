@@ -53,6 +53,7 @@ Conventions worth knowing before the list:
 | [`patches`](#upkeep-patches) | Show drupal.org issues carrying patch files, and how they relate to merge requests |
 | [`prune`](#upkeep-prune) | Reclaim disposable state; dry-run unless --yes |
 | [`publish`](#upkeep-publish) | Push an issue's work branch and open a merge request for it |
+| [`release`](#upkeep-release) | Tag a release on drupal.org: check the version, push the tag, print the notes |
 | [`review`](#upkeep-review) | Apply a merge request to a running site and print its browsable URL |
 | [`start`](#upkeep-start) | Start (or resume) work on a drupal.org issue |
 | [`status`](#upkeep-status) | Report cockpit state; --disk itemizes real measured disk usage |
@@ -109,6 +110,7 @@ program reads.
 | [`patches`](#upkeep-patches) | nothing | – | yes | – | – |
 | [`prune`](#upkeep-prune) | the cockpit | – | – | – | deletes environments, cached results and fixture snapshots, with --yes |
 | [`publish`](#upkeep-publish) | drupal.org | **yes** | yes | – | – |
+| [`release`](#upkeep-release) | drupal.org | – | – | – | – |
 | [`review`](#upkeep-review) | an environment | – | yes | yes | force-updates the managed mr-<iid> branch, and overwrites the database with --fixture |
 | [`start`](#upkeep-start) | your working copy | – | – | – | – |
 | [`status`](#upkeep-status) | nothing | – | yes | – | – |
@@ -805,7 +807,7 @@ commit it landed as is in <last tag>..<branch>. Without --branch the newest
 release branch (2.1.x over 2.0.x, 2.x over 8.x-1.x) is used, falling back to
 the project's default branch; the heading names the branch either way.
 
-Drafts; it never tags and never cuts a release. The module is resolved
+Drafts; it never tags (upkeep release does that). The module is resolved
 through the cockpit registry when there is one, and taken as a project path
 when there is not.
 
@@ -1037,6 +1039,44 @@ Changes **drupal.org**; needs a GitLab token; `--json` for one JSON document on 
 | `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
 | `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
 | `--yes` / `-y` | Go ahead without a terminal to confirm at — opening a merge request is deliberate |
+
+## `upkeep release`
+
+Tags a release of a module on git.drupalcode.org, after checking it against
+drupal.org's rules, and prints the link for creating the release node with the
+release notes ready to paste.
+
+  upkeep release liquid_voting 2.1.3
+  upkeep release liquid_voting 2.2.0 --ref=2.1.x
+  upkeep release liquid_voting 2.1.3 --dry-run
+
+The version must be newer than the latest release on its line, and is tagged
+on that line's branch — X.Y.Z on X.Y.x (or X.x), 8.x-1.5 on 8.x-1.x — at the
+branch's tip. When the branch does not exist yet, --ref names the commit to
+create it from, and the branch and tag are pushed together.
+
+Shows the tag, commit, branch and draft notes first. The notes go to stdout;
+everything else goes to stderr. Pushes over SSH, as publish does, and needs no
+token and no environment.
+
+This writes to drupal.org under your name, so it asks before pushing, and with
+no terminal to ask at it refuses unless --yes is passed. --dry-run checks and
+shows everything and pushes nothing.
+
+```
+upkeep release <module> <version> [flags]
+```
+
+Changes **drupal.org**.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--dry-run` | Check and show everything, and push nothing |
+| `--ref=REF` | Commit, tag or branch to create the release branch from, when it does not exist yet |
+| `--yes` / `-y` | Go ahead without a terminal to confirm at — pushing a release tag is deliberate |
 
 ## `upkeep review`
 

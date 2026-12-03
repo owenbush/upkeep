@@ -55,6 +55,12 @@ type IssueSource interface {
 	// User is the account that posted a file, which is what a promotion
 	// credits the work to.
 	User(uid int) (drupal.User, bool)
+
+	// ProjectNid is the drupal.org node id of a project, reporting false when
+	// it could not be read: what a release's "add a release" link is built
+	// from. Never routed — the project node is drupal.org's wherever the
+	// issues are.
+	ProjectNid(machineName string) (int, bool)
 }
 
 // NewDashboard builds the dashboard command.

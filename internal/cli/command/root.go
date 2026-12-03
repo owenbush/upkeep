@@ -34,6 +34,9 @@ type Surface struct {
 	// DrupalOrg runs drupalorg-cli. Nil gets a runner with no token of its
 	// own, which then uses the CLI's fallback (glab's).
 	DrupalOrg *drupalorgcli.Runner
+	// Releases pushes release tags. Nil refuses at the push, after every
+	// check has run.
+	Releases ReleasePusher
 }
 
 // NewRoot assembles the command tree.
@@ -95,6 +98,7 @@ func NewRoot(surface Surface) *cobra.Command {
 		NewModulesUntrack(),
 		NewNeedsWork(clients, surface.Browser),
 		NewNotes(clients),
+		NewRelease(clients, issues, surface.Prompts, surface.Releases),
 		NewPatchApply(patchSurface),
 		NewPatchCheck(patchSurface),
 		NewPatchPromote(patchSurface),

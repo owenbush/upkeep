@@ -31,9 +31,18 @@ type scriptedIssues struct {
 	// comments is each issue's thread; an issue absent from it reads as a
 	// thread that could not be read, not as an empty one.
 	comments map[int][]drupal.IssueComment
+	// projectNids is each project's drupal.org node id; absent reads as
+	// unreadable.
+	projectNids map[string]int
 }
 
 func (s scriptedIssues) Issues() IssueSource { return s }
+
+func (s scriptedIssues) ProjectNid(machineName string) (int, bool) {
+	nid, known := s.projectNids[machineName]
+
+	return nid, known
+}
 
 func (s scriptedIssues) Warnings() []string { return s.warnings }
 

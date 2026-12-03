@@ -98,3 +98,35 @@ it. Pass `--branch` to draft another:
 ```bash
 upkeep notes liquid_voting --branch=2.0.x
 ```
+
+## Cutting a release
+
+```bash
+upkeep release liquid_voting 2.1.3 --dry-run
+upkeep release liquid_voting 2.1.3
+upkeep release liquid_voting 2.2.0 --ref=2.1.x
+```
+
+tags a release on git.drupalcode.org after checking it against drupal.org's
+rules:
+
+- the version is `X.Y.Z` (with an optional `-alphaN`, `-betaN` or `-rcN`), or
+  `8.x-1.5` on a legacy branch;
+- it does not exist yet and is newer than the latest release on its own line
+  (a backport to 2.0.x after 2.1.2 is fine);
+- it is tagged on its line's branch — `X.Y.x`, or `X.x` when that is the one
+  the project has — at that branch's **tip**.
+
+When the branch does not exist yet, which is every new minor, pass `--ref`
+with the commit to cut it from; the branch and the tag are then pushed
+together, atomically. A `--ref` that is not the tip of an existing branch is
+refused, because the release would leave out commits the branch already has.
+
+Before pushing it shows the tag, commit, branch and draft notes, warns if
+CI on that commit has failed jobs (counting the ones allowed to fail, like
+phpcs and phpstan), and asks. With no terminal it refuses unless `--yes`;
+`--dry-run` shows everything and pushes nothing. It pushes over SSH and needs
+no token and no environment.
+
+Afterwards it prints the drupal.org link for creating the release node. The
+API is read-only, so that step is yours: choose the tag, paste the notes.

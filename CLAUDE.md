@@ -1278,6 +1278,22 @@ and was learned the hard way.
   default branch — liquid_voting's is `main`, still at 1.0.0 — and the
   heading names it, because 2.0.x and 2.1.x give different answers. All
   anonymous: the commits endpoint takes a revision range in `ref_name`.
+- **`release` pushes refs, not a working copy** (#87). The commit is already
+  on drupal.org, so `adapter.ReleasePusher` fetches exactly that one commit
+  (`--depth=1 --filter=tree:0`, by full SHA, which GitLab serves anonymously)
+  into a scratch bare repository and pushes `<sha>:refs/tags/<v>` — plus
+  `<sha>:refs/heads/<X.Y.x>` for a new line — with `--atomic`, over SSH,
+  because upkeep never hands git a credential. No environment, no token, and
+  the SHA confirmed at the prompt is the SHA pushed however the branch moves
+  meanwhile. drupal.org's rules are `internal/release`, pure functions of
+  names: a version is checked against its **own line** only (a backport is
+  not "older"), a tag sits on `X.Y.x` or `X.x`, and an existing branch is
+  released at its tip, never behind it. CI failures warn and never refuse —
+  including allowed-to-fail jobs, since a green pipeline is not a clean one.
+  The release node is drupal.org's and the API is read-only, so it ends at a
+  link (`node/add/project-release/<project nid>`, `IssueSource.ProjectNid`,
+  never routed). Gated like `publish`, but asked of the `Prompt` as `merge`
+  is, so the confirmation itself is testable.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the
   cockpit as a local web page: a second renderer over the same core, actions
   shelling out to `cmd/upkeep` so exit codes and redaction were inherited

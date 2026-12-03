@@ -72,6 +72,7 @@ These commands act in public under the maintainer's name:
 - `publish` — pushes a branch and opens a merge request
 - `needs-work` — posts a comment a contributor will read and act on
 - `merge` — merges a merge request
+- `release` — pushes a release tag (and a new release branch) to the project
 - `issue:fork` — creates the issue fork (posts `/do:fork`)
 - `issue:get-access` — requests push access to the issue fork
 - `issue:assign` — assigns people to an issue
@@ -84,13 +85,15 @@ These commands act in public under the maintainer's name:
 **Do not run these unless the person asked for that specific action in this
 session.** Prepare the work, then report the exact command for them to run.
 
-`publish`, `needs-work` and the `issue:` commands above refuse without a
-terminal unless `--yes` is passed, and `merge` refuses outright. Treat those refusals as correct rather than as
+`publish`, `needs-work`, `release` and the `issue:` commands above refuse
+without a terminal unless `--yes` is passed, and `merge` refuses outright. Treat those refusals as correct rather than as
 something to work around: passing `--yes` to get past one is the agent
 equivalent of forging a signature.
 
-`needs-work --dry-run` prints the comment and posts nothing. That is the right
-way to prepare one for review.
+`needs-work --dry-run` prints the comment and posts nothing, and
+`release --dry-run` checks the version and shows the tag, commit, branch and
+notes and pushes nothing. Those are the right way to prepare either for
+review.
 
 ## Which branches survive
 

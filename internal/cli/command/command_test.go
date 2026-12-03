@@ -74,6 +74,8 @@ func (noIssues) Issue(string, int) (drupal.Issue, bool) { return drupal.Issue{},
 
 func (noIssues) User(int) (drupal.User, bool) { return drupal.User{}, false }
 
+func (noIssues) ProjectNid(string) (int, bool) { return 0, false }
+
 func (noIssues) IssueComments(string, int) ([]drupal.IssueComment, bool) { return nil, false }
 
 // noPrompts stands in where a command under test never reaches a prompt. It

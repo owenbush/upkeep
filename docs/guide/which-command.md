@@ -111,12 +111,13 @@ answer is this:
 `api:probe`, `modules`, `issue`, `version`, `base-artifacts:status` — is safe to
 run at any time, in any state.
 
-**Eleven commands write to drupal.org**, and only those:
+**Twelve commands write to drupal.org**, and only those:
 
 | Command | What it does out there |
 | --- | --- |
 | `publish` | pushes your branch and opens a merge request |
 | `merge` | merges one, after asking you about it |
+| `release` | pushes a release tag, and the release branch when it is new |
 | `needs-work` | posts a comment |
 | `issue:fork`, `issue:get-access` | posts `/do:fork` or `/do:get-access` on the issue |
 | `issue:assign`, `issue:unassign`, `issue:reassign` | changes who the issue is assigned to |
@@ -124,12 +125,13 @@ run at any time, in any state.
 | `modules:add` | nothing — but it reads *your* memberships, so it needs a token |
 
 (`modules:add` is in the table for its token, not because it writes.) Those
-are the only commands that need a **GitLab token**. Everything else reads
+are the only commands that need a **GitLab token** — except `release`, which
+pushes over SSH as `git push` would and needs no token at all. Everything else reads
 anonymously, because git.drupalcode.org serves a public project's merge
 requests, refs, forks and raw files without one.
 
-**They also need somebody present.** `publish`, `needs-work` and the eight
-`issue:` commands above refuse when there is no terminal to confirm at, unless
+**They also need somebody present.** `publish`, `needs-work`, `release` and
+the eight `issue:` commands above refuse when there is no terminal to confirm at, unless
 you pass `--yes`; `merge` refuses
 outright, because an approval it consumes is one only a human can give. So a
 script, a pipe or an agent cannot open a merge request or comment on somebody's

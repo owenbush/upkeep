@@ -58,5 +58,8 @@ func main() {
 		Browser:    cli.SystemBrowser{},
 		// drupalorg-cli is handed upkeep's own token, resolved the same way.
 		DrupalOrg: drupalorgcli.New(gitlab.NewTokenResolver("", "", warn), 0),
+		// git's own output is not relayed: the push's outcome is reported by
+		// the command, and a refusal carries git's words in its message.
+		Releases: adapter.NewReleasePusher(quiet),
 	}), os.Stderr))
 }

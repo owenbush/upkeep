@@ -129,7 +129,7 @@ func TestMergeHasNoWayPastItsOwnRefusal(t *testing.T) {
 // restriction for the sake of symmetry, and would make an agent's safe work
 // needlessly awkward.
 func TestOnlyOutwardCommandsAreGated(t *testing.T) {
-	expected := map[string]bool{"publish": true, "needs-work": true}
+	expected := map[string]bool{"publish": true, "needs-work": true, "release": true}
 	// The drupalorg-cli actions that post on an issue under your name.
 	for _, action := range drupalorgActions {
 		expected[action.name] = action.posts
