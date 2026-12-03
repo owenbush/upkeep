@@ -49,6 +49,7 @@ type drupalQueue interface {
 	Issue(nid int) (drupal.Issue, bool)
 	IssueComments(nid int) ([]drupal.IssueComment, bool)
 	User(uid int) (drupal.User, bool)
+	ProjectNid(machineName string) (int, bool)
 	// UsesDrupalIssueQueue is drupal.org's own statement about where the
 	// project keeps its issues.
 	UsesDrupalIssueQueue(machineName string) (uses, known bool)
@@ -226,6 +227,12 @@ func (q *IssueQueues) IssueComments(machineName string, nid int) ([]drupal.Issue
 // a drupal.org question.
 func (q *IssueQueues) User(uid int) (drupal.User, bool) {
 	return q.drupalClient.User(uid)
+}
+
+// ProjectNid is the project's drupal.org node id. Not routed: a project that
+// moved its issues to GitLab still has its project node, and its releases.
+func (q *IssueQueues) ProjectNid(machineName string) (int, bool) {
+	return q.drupalClient.ProjectNid(machineName)
 }
 
 // readsGitLab asks drupal.org where this project keeps its issues.

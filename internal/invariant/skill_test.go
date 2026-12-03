@@ -118,8 +118,8 @@ func TestTheSkillNamesNoParticularAgent(t *testing.T) {
 	}
 }
 
-// The section telling an agent where to stop still lists the three original
-// outward commands (the gated issue: commands are checked against their own
+// The section telling an agent where to stop still lists the outward
+// commands (the gated issue: commands are checked against their own
 // table in internal/cli/command).
 //
 // A file that lost this list would still install, still read well, and no
@@ -140,7 +140,7 @@ func TestTheSkillStillListsWhatNotToRun(t *testing.T) {
 		section = section[:next]
 	}
 
-	for _, name := range []string{"publish", "needs-work", "merge"} {
+	for _, name := range []string{"publish", "needs-work", "merge", "release"} {
 		if !strings.Contains(section, "\n- `"+name+"` — ") {
 			t.Errorf("the stop section no longer lists %q as one not to run", name)
 		}

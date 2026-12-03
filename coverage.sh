@@ -34,12 +34,13 @@ internal/drupal               81.6
 internal/drupalorgcli        100.0
 internal/filesystem           87.2
 internal/gate                 97.3
-internal/gitlab               91.8
+internal/gitlab               92.1
 internal/maintenance         100.0
 internal/naming              100.0
 internal/notes               100.0
 internal/patches              96.0
 internal/proc                 94.0
+internal/release             100.0
 internal/report               97.1
 internal/results              96.0
 internal/security             93.9

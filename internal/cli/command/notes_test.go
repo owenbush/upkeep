@@ -3,6 +3,7 @@ package command
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -19,9 +20,9 @@ import (
 // releasingGitlab serves a project, its branches and tags, the history
 // between them, and what merged.
 //
-// A commit read is either a reachability question (<branch>..<tag>), answered
-// empty unless the tag is in unreachable, or a range (<tag>..<branch>),
-// answered with commits.
+// A commit read is either a reachability question (<head>..<tag>), answered
+// empty unless the tag is in unreachable, or a range (<tag>..<head>, where the
+// head is a branch or a commit), answered with commits.
 type releasingGitlab struct {
 	server *httptest.Server
 
@@ -38,6 +39,16 @@ type releasingGitlab struct {
 	mergeStatus  int
 	branchStatus int
 	commitStatus int
+
+	// refs resolves a ref to a commit, for /repository/commits/<ref>; absent
+	// is a 404.
+	refs map[string]string
+	// pipelines answers /pipelines, and jobs a pipeline's jobs.
+	pipelines  string
+	jobs       string
+	jobsStatus int
+	refStatus  int
+	pipeStatus int
 }
 
 func aReleasingGitlab(t *testing.T) *releasingGitlab {
@@ -45,7 +56,11 @@ func aReleasingGitlab(t *testing.T) *releasingGitlab {
 
 	scene := &releasingGitlab{
 		project: `{"id":1,"path":"pathauto","path_with_namespace":"project/pathauto",` +
-			`"web_url":"https://git.drupalcode.org/project/pathauto"}`,
+			`"web_url":"https://git.drupalcode.org/project/pathauto",` +
+			`"ssh_url_to_repo":"git@git.drupal.org:project/pathauto.git"}`,
+		refs:      map[string]string{},
+		pipelines: `[]`, jobs: `[]`,
+		jobsStatus: http.StatusOK, refStatus: http.StatusOK, pipeStatus: http.StatusOK,
 		branches: []string{"8.x-1.x", "2.0.x", "3184-a-fix"},
 		tags: `[{"name":"2.0.1","commit":{"created_at":"2026-05-01T10:00:00Z"}},
 		        {"name":"2.0.0","commit":{"created_at":"2026-01-01T10:00:00Z"}}]`,
@@ -74,6 +89,32 @@ func aReleasingGitlab(t *testing.T) *releasingGitlab {
 		path := r.URL.EscapedPath()
 
 		switch {
+		case strings.Contains(path, "/repository/commits/"):
+			if fail(w, scene.refStatus) {
+				return
+			}
+			ref, _ := url.PathUnescape(path[strings.Index(path, "/repository/commits/")+len("/repository/commits/"):])
+			sha, known := scene.refs[ref]
+			if !known {
+				w.WriteHeader(http.StatusNotFound)
+				_, _ = w.Write([]byte(`{"message":"404 Commit Not Found"}`))
+
+				return
+			}
+			_, _ = w.Write([]byte(`{"id":"` + sha + `"}`))
+
+		case strings.HasSuffix(path, "/jobs"):
+			if fail(w, scene.jobsStatus) {
+				return
+			}
+			_, _ = w.Write([]byte(scene.jobs))
+
+		case strings.HasSuffix(path, "/pipelines"):
+			if fail(w, scene.pipeStatus) {
+				return
+			}
+			_, _ = w.Write([]byte(scene.pipelines))
+
 		case strings.HasSuffix(path, "/repository/branches"):
 			if fail(w, scene.branchStatus) {
 				return
@@ -88,8 +129,14 @@ func aReleasingGitlab(t *testing.T) *releasingGitlab {
 			if fail(w, scene.commitStatus) {
 				return
 			}
-			from, to, _ := strings.Cut(r.URL.Query().Get("ref_name"), "..")
-			if slices.Contains(scene.branches, from) {
+			_, to, _ := strings.Cut(r.URL.Query().Get("ref_name"), "..")
+			// A range ends at a branch or a commit; a reachability question
+			// ends at a tag.
+			isHead := slices.Contains(scene.branches, to)
+			for _, sha := range scene.refs {
+				isHead = isHead || sha == to
+			}
+			if !isHead {
 				if scene.unreachable[to] {
 					_, _ = w.Write([]byte(`[{"id":"elsewhere"}]`))
 				} else {
@@ -418,7 +465,7 @@ func TestNotesNeedsNoCredential(t *testing.T) {
 	}
 }
 
-// It drafts and never publishes: tagging and cutting a release stay manual,
+// It drafts and never publishes: tagging is release's job, not this one's,
 // so every request it makes is a read.
 func TestNotesOnlyEverReads(t *testing.T) {
 	root := aDashboardCockpit(t)

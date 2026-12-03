@@ -24,7 +24,10 @@ type fakeDrupalQueue struct {
 
 	comments     []drupal.IssueComment
 	commentReads int
+	projectNid   int
 }
+
+func (f *fakeDrupalQueue) ProjectNid(string) (int, bool) { return f.projectNid, f.projectNid != 0 }
 
 func (f *fakeDrupalQueue) ProjectIssues(machineName string, _ []drupal.IssueStatus) []drupal.Issue {
 	f.scanned = append(f.scanned, machineName)
@@ -360,6 +363,17 @@ func TestTheAttributionAccountIsNeverRouted(t *testing.T) {
 
 	if !found || user.Name != "somebody" {
 		t.Errorf("got %+v, found %t", user, found)
+	}
+}
+
+// A project's node is drupal.org's whichever queue its issues are in, so its
+// node id is never routed either.
+func TestTheProjectNodeIsNeverRouted(t *testing.T) {
+	drupalSide := &fakeDrupalQueue{movedQueue: map[string]bool{"helper": true}, projectNid: 3412345}
+	queues := queuesFor(drupalSide, &fakeGitlabQueue{})
+
+	if nid, found := queues.ProjectNid("helper"); !found || nid != 3412345 {
+		t.Errorf("got %d, found %t", nid, found)
 	}
 }
 

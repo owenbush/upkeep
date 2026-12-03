@@ -18,9 +18,9 @@ import (
 // Drafts release notes for a module: what merged since its last tag, as
 // paste-ready Markdown on stdout.
 //
-// Strictly read-only, and deliberately so: tagging and cutting a release stay
-// manual. There are no tag or release flags here and there will not be — this
-// drafts the text a human reads, edits and publishes.
+// Strictly read-only, and deliberately so: tagging is `release`'s job, which
+// drafts its notes through the same draftNotes. There are no tag or release
+// flags here — this drafts the text a human reads, edits and publishes.
 func NewNotes(clients cli.GitlabClients) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "notes <module>",
@@ -38,7 +38,7 @@ commit it landed as is in <last tag>..<branch>. Without --branch the newest
 release branch (2.1.x over 2.0.x, 2.x over 8.x-1.x) is used, falling back to
 the project's default branch; the heading names the branch either way.
 
-Drafts; it never tags and never cuts a release. The module is resolved
+Drafts; it never tags (upkeep release does that). The module is resolved
 through the cockpit registry when there is one, and taken as a project path
 when there is not.`,
 		Args: cobra.ExactArgs(1),
@@ -76,21 +76,47 @@ func runNotes(cmd *cobra.Command, clients cli.GitlabClients, moduleName string) 
 		return 0, err
 	}
 
-	tags, failure := client.Tags(*project)
-	if failure != nil {
-		return 0, fmt.Errorf("tag list failed [%s]: %s", failure.ShortCode(), failure.Message)
+	// The module as it was asked for, not the project path: the heading names
+	// the thing being released, and "project/pathauto" is where it lives.
+	draft, err := draftNotes(client, *project, moduleName, noteRange{branch: branch, head: branch, target: branch})
+	if err != nil {
+		return 0, err
 	}
 
-	// The boundary is the newest tag in this branch's history, not the newest
-	// tag: a module with two release lines tags both, and 2.0.x's last tag
-	// says nothing about what is new on 2.1.x. Undated tags cannot be ordered
-	// and are left out.
+	cli.Println(cmd, draft)
+
+	return workflow.OK, nil
+}
+
+// noteRange is what a draft covers: the history up to head, headed as branch,
+// counting merge requests that targeted target ("" for any).
+//
+// notes drafts a branch as it stands, so all three are the branch. A release
+// cutting a new branch from a commit drafts up to that commit, under the
+// branch it is creating, from merge requests that targeted wherever the
+// commit came from — which is why the three are separate.
+type noteRange struct {
+	branch, head, target string
+}
+
+// draftNotes renders the release notes for a range.
+//
+// The boundary is the newest tag in head's history, not the newest tag: a
+// module with two release lines tags both, and 2.0.x's last tag says nothing
+// about what is new on 2.1.x. Undated tags cannot be ordered and are left
+// out.
+func draftNotes(client *gitlab.Client, project gitlab.Project, module string, span noteRange) (string, error) {
+	tags, failure := client.Tags(project)
+	if failure != nil {
+		return "", fmt.Errorf("tag list failed [%s]: %s", failure.ShortCode(), failure.Message)
+	}
+
 	var latest gitlab.Tag
 	tagged := false
 	for _, tag := range notes.TagsNewestFirst(tags) {
-		reachable, failure := client.TagReachable(*project, tag.Name, branch)
+		reachable, failure := client.TagReachable(project, tag.Name, span.head)
 		if failure != nil {
-			return 0, fmt.Errorf("tag history check failed [%s]: %s", failure.ShortCode(), failure.Message)
+			return "", fmt.Errorf("tag history check failed [%s]: %s", failure.ShortCode(), failure.Message)
 		}
 		if reachable {
 			latest, tagged = tag, true
@@ -99,19 +125,13 @@ func runNotes(cmd *cobra.Command, clients cli.GitlabClients, moduleName string) 
 		}
 	}
 
-	merged, err := mergedSinceTag(client, *project, branch, latest, tagged)
+	merged, err := mergedSinceTag(client, project, span, latest, tagged)
 	if err != nil {
-		return 0, err
+		return "", err
 	}
 
-	// The module as it was asked for, not the project path: the heading names
-	// the thing being released, and "project/pathauto" is where it lives.
-	draft := notes.NewGenerator(config.BotPatternForCore("")).
-		Generate(moduleName, branch, latest, tagged, merged)
-
-	cli.Println(cmd, draft)
-
-	return workflow.OK, nil
+	return notes.NewGenerator(config.BotPatternForCore("")).
+		Generate(module, span.branch, latest, tagged, merged), nil
 }
 
 // mergedSinceTag is what merged into branch after tag: the merge requests
@@ -123,10 +143,10 @@ func runNotes(cmd *cobra.Command, clients cli.GitlabClients, moduleName string) 
 // a day before the tag's commit, because a commit's date is the committer's
 // clock — and the history filter does the deciding.
 func mergedSinceTag(
-	client *gitlab.Client, project gitlab.Project, branch string, tag gitlab.Tag, tagged bool,
+	client *gitlab.Client, project gitlab.Project, span noteRange, tag gitlab.Tag, tagged bool,
 ) ([]gitlab.MergeRequest, error) {
 	if !tagged {
-		merged, failure := client.MergedInto(project, branch, time.Time{})
+		merged, failure := client.MergedInto(project, span.target, time.Time{})
 		if failure != nil {
 			return nil, fmt.Errorf("merged-MR list failed [%s]: %s", failure.ShortCode(), failure.Message)
 		}
@@ -134,7 +154,7 @@ func mergedSinceTag(
 		return merged, nil
 	}
 
-	shas, failure := client.CommitsBetween(project, tag.Name, branch)
+	shas, failure := client.CommitsBetween(project, tag.Name, span.head)
 	if failure != nil {
 		return nil, fmt.Errorf("commit list failed [%s]: %s", failure.ShortCode(), failure.Message)
 	}
@@ -142,7 +162,7 @@ func mergedSinceTag(
 		return nil, nil
 	}
 
-	merged, failure := client.MergedInto(project, branch, tag.CreatedAt.Add(-commitClockSkew))
+	merged, failure := client.MergedInto(project, span.target, tag.CreatedAt.Add(-commitClockSkew))
 	if failure != nil {
 		return nil, fmt.Errorf("merged-MR list failed [%s]: %s", failure.ShortCode(), failure.Message)
 	}
