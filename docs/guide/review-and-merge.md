@@ -1,6 +1,6 @@
-# Review, merge and release notes
+# Review, merge and release
 
-Looking at the thing in a browser, the one-approval-per-merge fast lane, and drafting notes afterwards.
+Looking at the thing in a browser, the one-approval-per-merge fast lane, drafting release notes, and cutting the release.
 
 ## Review an MR in the browser
 

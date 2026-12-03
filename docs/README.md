@@ -27,7 +27,7 @@ module — registered or not.
 - [Work on somebody else's MR](guide/taking-over-an-mr.md) — `checkout` → `check --working-copy` → `publish`
 - [Patch contributions](guide/patches.md) — the work a merge-request view cannot see
 - [Running checks](guide/checks.md) — the isolated flow, and how it matches drupal.org CI
-- [Review, merge and release notes](guide/review-and-merge.md)
+- [Review, merge and release](guide/review-and-merge.md)
 - [Working in an environment](guide/environments.md) — a shell, a path, a running site
 - [Fixtures](guide/fixtures.md) — check against real database state
 - [Agents](guide/agents.md) — letting an AI agent drive upkeep, and where it stops
