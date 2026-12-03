@@ -36,8 +36,9 @@ Name a module for its rows: `upkeep dashboard pathauto --json`.
 
 ## Use --json, not the tables
 
-Ten commands take `--json`: `dashboard`, `issues`, `issue`, `patches`,
-`check`, `patch:check`, `status`, `review`, `publish`, `patch:promote`.
+Eleven commands take `--json`: `dashboard`, `issues`, `issue`, `patches`,
+`check`, `mr:check`, `patch:check`, `status`, `mr:review`, `issue:publish`,
+`patch:promote`.
 
 Do not parse the tables. They truncate titles to fit a column, print `–` for an
 empty cell, and set column widths from the widest row. The JSON carries the
@@ -62,16 +63,16 @@ stdout, and nothing else is ever on stdout in that mode.
 missing environment or a missing credential — running it again produces the
 same refusal. Read the message: refusals in this tool name the command to run.
 
-A failed `check` is exit **1** and still emits its payload. You do not need to
+A failed `check` or `mr:check` is exit **1** and still emits its payload. You do not need to
 parse anything to know it failed.
 
 ## Stop before anything that writes to drupal.org
 
 These commands act in public under the maintainer's name:
 
-- `publish` — pushes a branch and opens a merge request
-- `needs-work` — posts a comment a contributor will read and act on
-- `merge` — merges a merge request
+- `issue:publish` — pushes a branch and opens a merge request
+- `mr:needs-work` — posts a comment a contributor will read and act on
+- `mr:merge` — merges a merge request
 - `release` — pushes a release tag (and a new release branch) to the project
 - `issue:create` — opens an issue (on a project whose issues are on GitLab)
 - `issue:fork` — creates the issue fork (posts `/do:fork`)
@@ -86,12 +87,12 @@ These commands act in public under the maintainer's name:
 **Do not run these unless the person asked for that specific action in this
 session.** Prepare the work, then report the exact command for them to run.
 
-`publish`, `needs-work`, `release` and the `issue:` commands above refuse
-without a terminal unless `--yes` is passed, and `merge` refuses outright. Treat those refusals as correct rather than as
+`issue:publish`, `mr:needs-work`, `release` and the other `issue:` commands above
+refuse without a terminal unless `--yes` is passed, and `mr:merge` refuses outright. Treat those refusals as correct rather than as
 something to work around: passing `--yes` to get past one is the agent
 equivalent of forging a signature.
 
-`needs-work --dry-run` prints the comment and posts nothing, and
+`mr:needs-work --dry-run` prints the comment and posts nothing, and
 `release --dry-run` checks the version and shows the tag, commit, branch and
 notes and pushes nothing, and `issue:create --dry-run` shows the issue and
 creates nothing. Those are the right way to prepare any of them for review.
@@ -101,7 +102,7 @@ all — it prints the link and the text for the person to paste.
 ## Release notes are a read, the release is not
 
 ```bash
-upkeep notes <module> --format=html
+upkeep release:notes <module> --format=html
 ```
 
 Drafts what merged into the newest release branch since its last tag (or
@@ -120,15 +121,15 @@ the same HTML notes.
 
 ## Which branches survive
 
-`check`, `review`, `patch:apply` and `patch:check` **force-update the
+`mr:check`, `mr:review`, `patch:apply` and `patch:check` **force-update the
 disposable branch they own** — `mr-<iid>` or `patch-<nid>` — on every run. A
 commit you make there is a commit waiting to be destroyed.
 
 Branches upkeep never resets, and so the only ones to commit on:
 
 ```bash
-upkeep start <module> <nid>       # a new work branch for an issue
-upkeep checkout <module> <iid>    # somebody's merge request, to take it further
+upkeep issue:start <module> <nid>    # a new work branch for an issue
+upkeep mr:checkout <module> <iid>    # somebody's merge request, to take it further
 upkeep patch:promote <module> <nid>  # somebody's patch, onto a work branch
 ```
 
@@ -137,16 +138,15 @@ git checkout is at `<that path>/module`, and that is where a commit goes.
 
 ## Checks cost minutes, not seconds
 
-`check` provisions an environment if there is not one, applies the subject, and
-runs PHPUnit, PHPStan, PHPCS, ESLint, Stylelint, CSpell, an install check and a
-smoke test. Do not put it
-in a loop and do not re-run it to see the same answer twice — read the JSON you
-already have.
+`check`, `mr:check` and `patch:check` provision an environment if there is not
+one, apply the subject, and run PHPUnit, PHPStan, PHPCS, ESLint, Stylelint,
+CSpell, an install check and a smoke test. Do not put them in a loop, and do not
+re-run one to see the same answer twice — read the JSON you already have.
 
 Check what you have written without any merge request or token:
 
 ```bash
-upkeep check <module> --working-copy --json
+upkeep check <module> --json
 ```
 
 ## Things you will otherwise report wrongly
@@ -177,7 +177,7 @@ opposite things.
 
 ## Reading needs no credential
 
-`dashboard`, `issues`, `patches`, `check` and `review` work with no GitLab
+`dashboard`, `issues`, `patches`, `check`, `mr:check` and `mr:review` work with no GitLab
 token at all, because git.drupalcode.org serves a public project's merge
 requests, refs, forks and raw files anonymously. A token is for writing. If a
 read fails for lack of one, something else is wrong.
@@ -185,23 +185,23 @@ read fails for lack of one, something else is wrong.
 ## Fixtures
 
 Some modules cannot be exercised on an empty site. `--fixture=<name>` loads a
-committed database fixture before the work, on `check`, `patch:check` and
-`review`.
+committed database fixture before the work, on `check`, `mr:check`,
+`patch:check` and `mr:review`.
 
-**It overwrites the environment's database.** On `check` and `patch:check` that
-is the point. On `review` be aware somebody may have been using that site.
+**It overwrites the environment's database.** On the checks that is the point.
+On `mr:review` be aware somebody may have been using that site.
 
 Nothing loads a fixture unless asked: there is no default and no inference.
 
 ## Read the issue before you work it
 
 ```bash
-upkeep issue <module> --issue <nid> --json
+upkeep issue <module> <nid> --json
 ```
 
 The description and every comment, from whichever queue the project uses
 (drupal.org, or GitLab for a project that has moved), with no merge request
-needed and no browser opened. Read it before writing a fix. `upkeep start`
+needed and no browser opened. Read it before writing a fix. `upkeep issue:start`
 prints the description too, but not the comments, and the comments are often
 where the agreed approach is.
 

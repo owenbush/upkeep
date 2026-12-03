@@ -8,7 +8,7 @@ package report
 // a SHA to build on. Printing those as prose and asking a program to find them
 // again is the parsing problem this package exists to remove.
 
-// ReviewPayload is `review`.
+// ReviewPayload is `mr:review`.
 type ReviewPayload struct {
 	Module string `json:"module"`
 	Core   string `json:"core"`
@@ -21,7 +21,7 @@ type ReviewPayload struct {
 	Fixture  string `json:"fixture,omitempty"`
 }
 
-// PublishPayload is `publish`.
+// PublishPayload is `issue:publish`.
 type PublishPayload struct {
 	Module string `json:"module"`
 	Issue  int    `json:"issue"`

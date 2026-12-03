@@ -27,7 +27,7 @@ remember that the dashboard tells you what to type.
 | One module's rows in detail | `upkeep dashboard <module>` |
 | Every open issue, including ones nobody has touched | `upkeep issues <module>` |
 | Only issues nobody has contributed to | `upkeep issues <module> --unclaimed` |
-| What one issue asks for, and every comment on it | `upkeep issue <module> --issue <nid>` |
+| What one issue asks for, and every comment on it | `upkeep issue <module> <nid>` |
 | Issues carrying patch files rather than merge requests | `upkeep patches [<module>]` |
 | What a word in the output means | `upkeep explain <term>` |
 
@@ -38,15 +38,15 @@ remember that the dashboard tells you what to type.
 
 | You want | Run |
 | --- | --- |
-| A verdict on a merge request | `upkeep check <module> <iid>` |
+| A verdict on a merge request | `upkeep mr:check <module> <iid>` |
 | The logs of its failed CI jobs | `upkeep mr:logs <module> <iid>` |
-| A verdict on a specific core version | `upkeep check <module> <iid> --version=12` |
-| To look at it in a browser, with a login | `upkeep review <module> <iid>` |
+| A verdict on a specific core version | `upkeep mr:check <module> <iid> --version=12` |
+| To look at it in a browser, with a login | `upkeep mr:review <module> <iid>` |
 | A verdict on a patch posted to an issue | `upkeep patch:check <module> <nid>` |
-| To merge the ones that cleared every gate | `upkeep merge --fast-lane` |
-| To tell a contributor it needs work | `upkeep needs-work <module> <iid>` |
+| To merge the ones that cleared every gate | `upkeep mr:merge --fast-lane` |
+| To tell a contributor it needs work | `upkeep mr:needs-work <module> <iid>` |
 
-`check` runs the suite; `review` runs nothing and hands you a URL. Green checks
+`mr:check` runs the suite; `mr:review` runs nothing and hands you a URL. Green checks
 and looking at the thing are different acts, and you usually want both.
 
 [Running checks →](./checks.md) · [Review and merge →](./review-and-merge.md)
@@ -55,12 +55,12 @@ and looking at the thing are different acts, and you usually want both.
 
 | You want | Run |
 | --- | --- |
-| To start a fix for an issue | `upkeep start <module> <nid>` |
-| To check what you have written, on any branch | `upkeep check <module> --working-copy` |
-| To push it and open a merge request | `upkeep publish <module> <nid>` |
-| To take over somebody's merge request | `upkeep checkout <module> <iid>` |
+| To start a fix for an issue | `upkeep issue:start <module> <nid>` |
+| To check what you have written, on any branch | `upkeep check <module>` |
+| To push it and open a merge request | `upkeep issue:publish <module> <nid>` |
+| To take over somebody's merge request | `upkeep mr:checkout <module> <iid>` |
 | To build on somebody's patch | `upkeep patch:promote <module> <nid>` |
-| A shell, a path, or a running site to poke at | `upkeep dev <module>` |
+| A shell, a path, or a running site to poke at | `upkeep env:dev <module>` |
 
 [Work on an issue →](./issue-loop.md) ·
 [Take over an MR →](./taking-over-an-mr.md) ·
@@ -89,9 +89,9 @@ drupalorg-cli 0.10.3+.
 | --- | --- |
 | A cockpit, first time | `upkeep init <path>` |
 | The per-core building blocks every environment copies | `upkeep base-artifacts:build --version=11` |
-| To watch a module | `upkeep modules:add <module>` |
-| To test a module against another core version | `upkeep modules:track <module> <core>` |
-| To stop watching one | `upkeep modules:untrack <module>` |
+| To watch a module | `upkeep module:add <module>` |
+| To test a module against another core version | `upkeep module:cores <module> <core>` |
+| To stop watching one | `upkeep module:remove <module>` |
 | To see where the disk went | `upkeep status` |
 | To get the disk back | `upkeep prune` |
 
@@ -107,39 +107,39 @@ are generated per command in the
 answer is this:
 
 **Most of the surface changes nothing.** Every command that only reads —
-`dashboard`, `issues`, `patches`, `status`, `explain`, `notes`, `env:path`,
-`api:probe`, `modules`, `issue`, `version`, `base-artifacts:status` — is safe to
+`dashboard`, `issues`, `patches`, `status`, `explain`, `release:notes`, `env:path`,
+`modules`, `issue`, `version`, `base-artifacts:status` — is safe to
 run at any time, in any state.
 
 **Thirteen commands write to drupal.org**, and only those:
 
 | Command | What it does out there |
 | --- | --- |
-| `publish` | pushes your branch and opens a merge request |
-| `merge` | merges one, after asking you about it |
+| `issue:publish` | pushes your branch and opens a merge request |
+| `mr:merge` | merges one, after asking you about it |
 | `release` | pushes a release tag, and the release branch when it is new |
-| `needs-work` | posts a comment |
+| `mr:needs-work` | posts a comment |
 | `issue:create` | opens an issue, where the issues are on GitLab (on drupal.org it prints the link instead) |
 | `issue:fork`, `issue:get-access` | posts `/do:fork` or `/do:get-access` on the issue |
 | `issue:assign`, `issue:unassign`, `issue:reassign` | changes who the issue is assigned to |
 | `issue:label`, `issue:unlabel`, `issue:relabel` | changes the issue's labels |
-| `modules:add` | nothing — but it reads *your* memberships, so it needs a token |
+| `module:add` | nothing — but it reads *your* memberships, so it needs a token |
 
-(`modules:add` is in the table for its token, not because it writes.) Those
+(`module:add` is in the table for its token, not because it writes.) Those
 are the only commands that need a **GitLab token** — except `release`, which
 pushes over SSH as `git push` would and needs no token at all. Everything else reads
 anonymously, because git.drupalcode.org serves a public project's merge
 requests, refs, forks and raw files without one.
 
-**They also need somebody present.** `publish`, `needs-work`, `release`,
+**They also need somebody present.** `issue:publish`, `mr:needs-work`, `release`,
 `issue:create` and the eight other `issue:` commands above refuse when there is no terminal to confirm at, unless
-you pass `--yes`; `merge` refuses
+you pass `--yes`; `mr:merge` refuses
 outright, because an approval it consumes is one only a human can give. So a
 script, a pipe or an agent cannot open a merge request or comment on somebody's
 issue by accident:
 
 ```bash
-echo | upkeep publish pathauto 3223746
+echo | upkeep issue:publish pathauto 3223746
 # Error: publishing pushes your branch and opens a merge request on
 # drupal.org under your name, and there is no terminal here to confirm
 # at. Re-run with --yes if that is what you meant
@@ -152,7 +152,7 @@ echo | upkeep issue:label pathauto 3223746 "Needs tests"
 # you meant
 ```
 
-`needs-work --dry-run` is exempt, since it prints the comment and posts
+`mr:needs-work --dry-run` is exempt, since it prints the comment and posts
 nothing.
 
 **Seven can lose something.** Nothing else can:
@@ -160,16 +160,16 @@ nothing.
 | Command | What it can lose |
 | --- | --- |
 | `prune` | environments, cached results and snapshots — **only with `--yes`**, and it lists candidates first |
-| `merge` | nothing local, but the merge itself is not undoable from here |
-| `modules:untrack` | the module's core list, which is recorded nowhere else |
+| `mr:merge` | nothing local, but the merge itself is not undoable from here |
+| `module:remove` | the module's core list, which is recorded nowhere else |
 | `base-artifacts:build --force` | that core's existing artifact set |
 | `issue:reassign`, `issue:relabel` | the issue's current assignees or labels, which they replace |
-| `exec` | anything the command you hand it does |
+| `env:exec` | anything the command you hand it does |
 
-Plus one category rather than a command: `check`, `review`, `patch:apply` and
+Plus one category rather than a command: `mr:check`, `mr:review`, `patch:apply` and
 `patch:check` **force-update the disposable branch they own** — `mr-<iid>` or
 `patch-<nid>` — on every run. A commit you make on one of those is a commit
-waiting to be destroyed. That is what `upkeep checkout` and `upkeep start`
+waiting to be destroyed. That is what `upkeep mr:checkout` and `upkeep issue:start`
 exist for: they put you on a branch upkeep never resets.
 
 ## Fixtures
@@ -178,9 +178,9 @@ exist for: they put you on a branch upkeep never resets.
 work. It is offered by three commands:
 
 ```bash
-upkeep check <module> <iid> --fixture=smoke
+upkeep mr:check <module> <iid> --fixture=smoke
 upkeep patch:check <module> <nid> --fixture=smoke
-upkeep review <module> <iid> --fixture=smoke
+upkeep mr:review <module> <iid> --fixture=smoke
 ```
 
 **Nothing loads a fixture unless you ask.** There is no default and no
@@ -189,8 +189,8 @@ name one, which is what keeps a verdict reproducible. An unknown name aborts
 before any check runs rather than quietly testing the wrong state.
 
 Loading one **overwrites the environment's database**. That is the whole point
-on `check` and `patch:check`, whose environments are about to be used and
-discarded. On `review` it is worth a thought: you may have been poking at that
+on `check`, `mr:check` and `patch:check`, whose environments are about to be used and
+discarded. On `mr:review` it is worth a thought: you may have been poking at that
 site.
 
 [Fixtures →](./fixtures.md)

@@ -61,7 +61,7 @@ func hasBuilt(t *testing.T, root, core string) {
 func TestModulesTrackAddsACoreWithoutMovingTheDefault(t *testing.T) {
 	root := aTrackingCockpit(t)
 
-	code, stdout, stderr := invoke(t, "modules:track", "jumplinks", "12", "--cockpit="+root)
+	code, stdout, stderr := invoke(t, "module:cores", "jumplinks", "12", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -88,7 +88,7 @@ func TestModulesTrackIsIdempotent(t *testing.T) {
 	where, _ := cockpit.New(root)
 
 	if code, _, stderr := invoke(t,
-		"modules:track", "jumplinks", "12", "--cockpit="+root); code != workflow.OK {
+		"module:cores", "jumplinks", "12", "--cockpit="+root); code != workflow.OK {
 		t.Fatalf("first: exit %d (%s)", code, stderr)
 	}
 	before, err := os.ReadFile(where.RegistryPath())
@@ -96,7 +96,7 @@ func TestModulesTrackIsIdempotent(t *testing.T) {
 		t.Fatalf("read: %v", err)
 	}
 
-	code, _, stderr := invoke(t, "modules:track", "jumplinks", "12", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:cores", "jumplinks", "12", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -117,7 +117,7 @@ func TestModulesTrackIsIdempotent(t *testing.T) {
 func TestModulesTrackWithNoCoresOnlyReports(t *testing.T) {
 	root := aTrackingCockpit(t)
 
-	code, _, stderr := invoke(t, "modules:track", "pathauto", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:cores", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -134,7 +134,7 @@ func TestModulesTrackWithNoCoresOnlyReports(t *testing.T) {
 func TestModulesTrackRemovesACore(t *testing.T) {
 	root := aTrackingCockpit(t)
 
-	code, _, stderr := invoke(t, "modules:track", "pathauto", "--remove=10", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:cores", "pathauto", "--remove=10", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -149,7 +149,7 @@ func TestModulesTrackRemovesACore(t *testing.T) {
 func TestModulesTrackRemovingAnUntrackedCoreChangesNothing(t *testing.T) {
 	root := aTrackingCockpit(t)
 
-	code, _, stderr := invoke(t, "modules:track", "jumplinks", "--remove=10", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:cores", "jumplinks", "--remove=10", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -163,7 +163,7 @@ func TestModulesTrackRemovingAnUntrackedCoreChangesNothing(t *testing.T) {
 func TestModulesTrackSetReplacesTheListInOrder(t *testing.T) {
 	root := aTrackingCockpit(t)
 
-	code, _, stderr := invoke(t, "modules:track", "pathauto", "--set=12,11", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:cores", "pathauto", "--set=12,11", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -180,7 +180,7 @@ func TestModulesTrackSetReplacesTheListInOrder(t *testing.T) {
 func TestModulesTrackSetKeepsEachCoreOnce(t *testing.T) {
 	root := aTrackingCockpit(t)
 
-	code, _, stderr := invoke(t, "modules:track", "pathauto", "--set=12,11,12", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:cores", "pathauto", "--set=12,11,12", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -195,8 +195,8 @@ func TestModulesTrackSetKeepsEachCoreOnce(t *testing.T) {
 // right. The registry is untouched.
 func TestModulesTrackRefusesSetCombinedWithAnythingElse(t *testing.T) {
 	for _, args := range [][]string{
-		{"modules:track", "pathauto", "12", "--set=11"},
-		{"modules:track", "pathauto", "--remove=10", "--set=11"},
+		{"module:cores", "pathauto", "12", "--set=11"},
+		{"module:cores", "pathauto", "--remove=10", "--set=11"},
 	} {
 		root := aTrackingCockpit(t)
 		code, _, stderr := invoke(t, append(args, "--cockpit="+root)...)
@@ -217,10 +217,10 @@ func TestModulesTrackRefusesSetCombinedWithAnythingElse(t *testing.T) {
 // rather than letting the registry loader report the file.
 func TestModulesTrackRefusesSomethingThatIsNotACoreMajor(t *testing.T) {
 	for _, args := range [][]string{
-		{"modules:track", "jumplinks", "twelve"},
-		{"modules:track", "jumplinks", "11.2"},
-		{"modules:track", "jumplinks", "--remove=../11"},
-		{"modules:track", "jumplinks", "--set=^12"},
+		{"module:cores", "jumplinks", "twelve"},
+		{"module:cores", "jumplinks", "11.2"},
+		{"module:cores", "jumplinks", "--remove=../11"},
+		{"module:cores", "jumplinks", "--set=^12"},
 	} {
 		root := aTrackingCockpit(t)
 		code, _, stderr := invoke(t, append(args, "--cockpit="+root)...)
@@ -244,7 +244,7 @@ func TestModulesTrackRefusesToLeaveAModuleTrackingNothing(t *testing.T) {
 	root := aTrackingCockpit(t)
 
 	code, _, stderr := invoke(t,
-		"modules:track", "pathauto", "--remove=10,11", "--cockpit="+root)
+		"module:cores", "pathauto", "--remove=10,11", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -266,7 +266,7 @@ func TestModulesTrackRefusesAModuleWithNoEntry(t *testing.T) {
 	root := aTrackingCockpit(t)
 	hasBuilt(t, root, "11")
 
-	code, _, stderr := invoke(t, "modules:track", "token", "12", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:cores", "token", "12", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -285,7 +285,7 @@ func TestModulesTrackLeavesEveryOtherEntryWhereItWas(t *testing.T) {
 	where, _ := cockpit.New(root)
 
 	if code, _, stderr := invoke(t,
-		"modules:track", "jumplinks", "12", "--cockpit="+root); code != workflow.OK {
+		"module:cores", "jumplinks", "12", "--cockpit="+root); code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
 
@@ -313,7 +313,7 @@ func TestModulesTrackWarnsAboutACoreWithNoBaseArtifacts(t *testing.T) {
 	root := aTrackingCockpit(t)
 	hasBuilt(t, root, "11")
 
-	code, _, stderr := invoke(t, "modules:track", "jumplinks", "12", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:cores", "jumplinks", "12", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -336,7 +336,7 @@ func TestModulesTrackIsQuietWhenTheCoreIsBuilt(t *testing.T) {
 	hasBuilt(t, root, "11")
 	hasBuilt(t, root, "12")
 
-	code, _, stderr := invoke(t, "modules:track", "jumplinks", "12", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:cores", "jumplinks", "12", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -353,7 +353,7 @@ func TestModulesTrackIsQuietWhenTheCoreIsBuilt(t *testing.T) {
 func TestModulesTrackSaysNothingAboutArtifactsWhenNoneAreBuilt(t *testing.T) {
 	root := aTrackingCockpit(t)
 
-	code, _, stderr := invoke(t, "modules:track", "jumplinks", "12", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:cores", "jumplinks", "12", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -370,7 +370,7 @@ func TestModulesTrackOnlyWarnsAboutNewlyTrackedCores(t *testing.T) {
 	root := aTrackingCockpit(t)
 	hasBuilt(t, root, "10")
 
-	code, _, stderr := invoke(t, "modules:track", "pathauto", "--set=11,10", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:cores", "pathauto", "--set=11,10", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -399,7 +399,7 @@ func TestModulesTrackReportsARegistryItCannotWrite(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(root, 0o755) })
 
-	code, stdout, stderr := invoke(t, "modules:track", "jumplinks", "12", "--cockpit="+root)
+	code, stdout, stderr := invoke(t, "module:cores", "jumplinks", "12", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)

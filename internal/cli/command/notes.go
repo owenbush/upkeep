@@ -23,16 +23,16 @@ import (
 // flags here — this drafts the text a human reads, edits and publishes.
 func NewNotes(clients cli.GitlabClients) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "notes <module>",
+		Use:   "release:notes <module>",
 		Short: "Draft paste-ready release notes: merged MRs since the branch's last tag",
 		Long: `Drafts release notes for a module — every merge request merged into a
 release branch since the last tag on that branch, on stdout ready to paste into
 a release.
 
-  upkeep notes pathauto
-  upkeep notes liquid_voting --branch=2.0.x
-  upkeep notes liquid_voting --format=html
-  upkeep notes project/conditions_helper > notes.md
+  upkeep release:notes pathauto
+  upkeep release:notes liquid_voting --branch=2.0.x
+  upkeep release:notes liquid_voting --format=html
+  upkeep release:notes project/conditions_helper > notes.md
 
 --format=html is the body of a drupal.org release node: h3, ul, li and a only,
 the tags drupal.org's release text format keeps, with titles and names escaped.
@@ -237,7 +237,7 @@ func notesBranch(cmd *cobra.Command, client *gitlab.Client, project gitlab.Proje
 //
 // The registry's path wins where there is one; otherwise the argument *is* the
 // project path. This is the one place a missing registry is not an error —
-// `upkeep notes project/conditions_helper` is a supported way to run this from
+// `upkeep release:notes project/conditions_helper` is a supported way to run this from
 // anywhere, so a cockpit that cannot be read means the argument stands as
 // given rather than that the command cannot proceed.
 func notesProjectPath(cmd *cobra.Command, moduleName string) string {

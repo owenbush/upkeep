@@ -43,7 +43,7 @@ func runModules(cmd *cobra.Command, _ []string) (int, error) {
 		// is the reason somebody would end up editing the file instead, and a
 		// better thing to be told than a path.
 		cli.Printf(cmd, "No modules registered yet. Register the ones you maintain with: "+
-			"upkeep modules:add\n")
+			"upkeep module:add\n")
 
 		return workflow.OK, nil
 	}

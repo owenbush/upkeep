@@ -16,43 +16,34 @@ import (
 	"github.com/owenbush/upkeep/internal/workflow"
 )
 
-// NewCheck builds the check command.
+// NewCheck builds the check command: the module working copy as it stands.
 //
-// The single-merge-request workhorse: resolve the context, ensure the
-// (module x core) environment, apply the merge request, optionally load a
-// fixture, run the checks, report them, and cache the verdict where the
-// dashboard and the fast-lane gate read it.
+// The same suite mr:check runs, against whatever the working copy is on, and
+// caching **nothing**. That asymmetry is the point rather than an oversight.
+// A cached verdict is keyed by a subject and a revision — a merge request and
+// the SHA of its merge ref, a patch and its source URL — so the dashboard can
+// tell a fresh pass from one about work that has since moved. A working copy
+// has neither: it is mutable local state with no identity the next command
+// could match against, and an entry keyed on a guess would put evidence in
+// front of the fast-lane gate that nothing could ever invalidate.
 //
-// Two modes. Given a merge request IID it does the above and caches. Given
-// --working-copy it runs the same suite against whatever the module working
-// copy is on, and caches **nothing**.
-//
-// That asymmetry is the point rather than an oversight. A cached verdict is
-// keyed by a subject and a revision — a merge request and the SHA of its merge
-// ref, a patch and its source URL — so the dashboard can tell a fresh pass
-// from one about work that has since moved. A working copy has neither: it is
-// mutable local state with no identity the next command could match against,
-// and an entry keyed on a guess would put evidence in front of the fast-lane
-// gate that nothing could ever invalidate.
+// Bare, where mr:check and patch:check are namespaced, because it is the one
+// that checks *your* work rather than somebody's contribution (#97). The
+// release candidates' forms still work until 2.0: `check <module> <mr>` runs
+// mr:check with a warning, and --working-copy is accepted and unneeded.
 func NewCheck(engines adapter.Factory, clients cli.GitlabClients) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "check <module> [mr]",
-		Short: "Run one merge request through the full isolated check flow",
-		Long: `Runs one merge request through the full isolated flow: provision the
-(module x core) environment, apply the MR, run every check, and cache the
-result where the dashboard and the fast-lane gate read it.
+		Use:   "check <module>",
+		Short: "Check the module working copy as it stands, through the full isolated check flow",
+		Long: `Runs the full isolated check flow against whatever the module working copy is
+on: after upkeep issue:start, or upkeep patch:promote, or your own edits.
 
-  upkeep check pathauto 12
-  upkeep check pathauto 12 --version=11
-  upkeep check pathauto 12 --fixture=sample-content
+  upkeep check pathauto
+  upkeep check pathauto --version=11 --json
 
-Or check what you are working on right now, whatever branch that is — after
-upkeep start, or upkeep patch:promote, or your own edits:
-
-  upkeep check pathauto --working-copy
-
-That mode needs no merge request and no GitLab token, and caches nothing: a
-working copy has no revision the dashboard could match a verdict against.
+Needs no merge request and no GitLab token, and caches nothing: a working copy
+has no revision the dashboard could match a verdict against. To check somebody's
+merge request, use upkeep mr:check; a patch, upkeep patch:check.
 
 Exits 0 all green, 1 a check failed, 2 it could not run at all. Needs base
 artifacts for that core: upkeep base-artifacts:build --version=11.`,
@@ -62,57 +53,82 @@ artifacts for that core: upkeep base-artifacts:build --version=11.`,
 		Changes:    cli.ChangesEnvironment,
 		Credential: cli.CredentialNone,
 		JSON:       true,
+		Destroys:   "overwrites the database with --fixture",
+		Fixture:    true,
+	})
+	cmd.Flags().Bool("working-copy", false, "Deprecated: checking the working copy is what check does")
+	_ = cmd.Flags().MarkHidden("working-copy")
+	addCheckFlags(cmd)
+
+	cmd.RunE = cli.Run(func(cmd *cobra.Command, args []string) (int, error) {
+		if len(args) == 1 {
+			return checkWorkingCopy(cmd, engines, args[0])
+		}
+		if cli.Switched(cmd, "working-copy") {
+			return 0, fmt.Errorf(
+				"give a merge request IID or --working-copy, not both: !%s names a specific branch to "+
+					"fetch, while --working-copy means whatever the working copy already holds",
+				args[1],
+			)
+		}
+		cli.Warnf(cmd, "`upkeep check <module> <mr>` is now `upkeep mr:check <module> <mr>`. "+
+			"The old form stops working in 2.0.")
+
+		return checkMergeRequest(cmd, engines, clients, args[0], args[1])
+	})
+
+	return cmd
+}
+
+// NewMrCheck builds mr:check: one merge request through the full isolated
+// flow.
+//
+// The single-merge-request workhorse: resolve the context, ensure the
+// (module x core) environment, apply the merge request, optionally load a
+// fixture, run the checks, report them, and cache the verdict where the
+// dashboard and the fast-lane gate read it.
+func NewMrCheck(engines adapter.Factory, clients cli.GitlabClients) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "mr:check <module> <mr>",
+		Short: "Run one merge request through the full isolated check flow",
+		Long: `Runs one merge request through the full isolated flow: provision the
+(module x core) environment, apply the MR, run every check, and cache the
+result where the dashboard and the fast-lane gate read it.
+
+  upkeep mr:check pathauto 12
+  upkeep mr:check pathauto 12 --version=11
+  upkeep mr:check pathauto 12 --fixture=sample-content
+
+To check what you are working on yourself, use upkeep check <module>.
+
+Exits 0 all green, 1 a check failed, 2 it could not run at all. Needs base
+artifacts for that core: upkeep base-artifacts:build --version=11.`,
+		Args: cobra.ExactArgs(2),
+	}
+	cli.Describe(cmd, cli.Traits{
+		Changes:    cli.ChangesEnvironment,
+		Credential: cli.CredentialNone,
+		JSON:       true,
 		Destroys:   "force-updates the managed mr-<iid> branch, and overwrites the database with --fixture",
 		Fixture:    true,
 	})
-	cmd.Flags().Bool("working-copy", false,
-		"Check the module working copy as it stands instead of a merge request (caches nothing)")
+	addCheckFlags(cmd)
+
+	cmd.RunE = cli.Run(func(cmd *cobra.Command, args []string) (int, error) {
+		return checkMergeRequest(cmd, engines, clients, args[0], args[1])
+	})
+
+	return cmd
+}
+
+// addCheckFlags is the surface check and mr:check share.
+func addCheckFlags(cmd *cobra.Command) {
 	cmd.Flags().String("fixture", "",
 		"Load this named fixture into the database before running checks")
 	addMrSurface(cmd)
 	cli.AddModuleCompletion(cmd)
 	cli.AddJSON(cmd)
 	cli.AddFixtureCompletion(cmd)
-
-	cmd.RunE = cli.Run(func(cmd *cobra.Command, args []string) (int, error) {
-		return runCheck(cmd, engines, clients, args)
-	})
-
-	return cmd
-}
-
-func runCheck(
-	cmd *cobra.Command, engines adapter.Factory, clients cli.GitlabClients, args []string,
-) (int, error) {
-	moduleName := args[0]
-	rawIID := ""
-	if len(args) == 2 {
-		rawIID = args[1]
-	}
-	workingCopy := cli.Switched(cmd, "working-copy")
-
-	// A CLI framework can express "required" and "optional" but not "exactly
-	// one of these two", so both refusals live here — both, because guessing
-	// either way would run a different check than the one that was asked for.
-	if workingCopy && rawIID != "" {
-		return 0, fmt.Errorf(
-			"give a merge request IID or --working-copy, not both: !%s names a specific branch to "+
-				"fetch, while --working-copy means whatever the working copy already holds",
-			rawIID,
-		)
-	}
-	if !workingCopy && rawIID == "" {
-		return 0, fmt.Errorf(
-			"nothing to check. Name a merge request (upkeep check <module> <mr>), or pass " +
-				"--working-copy to check what the module working copy is currently on",
-		)
-	}
-
-	if workingCopy {
-		return checkWorkingCopy(cmd, engines, moduleName)
-	}
-
-	return checkMergeRequest(cmd, engines, clients, moduleName, rawIID)
 }
 
 func checkMergeRequest(
@@ -240,7 +256,7 @@ func describeWorkingCopy(
 	if !found {
 		return "", fmt.Errorf(
 			"the working copy for %s on core %s could not be read, so there is nothing to check. "+
-				"Start something first: upkeep start %s <issue>",
+				"Start something first: upkeep issue:start %s <issue>",
 			module.Name, coreMajor, module.Name,
 		)
 	}

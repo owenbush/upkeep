@@ -503,18 +503,18 @@ func (d *DdevContrib) RecordedBaseBranch(environment Environment) string {
 // CheckoutMergeRequestBranch puts the working copy on a merge request's own
 // source branch, fetched from wherever that branch lives.
 //
-// The branch, not the merge ref. `check` and `review` fetch
+// The branch, not the merge ref. `check` and `mr:review` fetch
 // refs/merge-requests/<iid>/merge into the managed mr-<iid> branch, which is
 // right for reading a verdict and wrong for working: that branch is force-
 // updated on every apply, so a commit on it is a commit waiting to be
-// destroyed, and `publish` refuses it for the same reason. This is the branch
+// destroyed, and `issue:publish` refuses it for the same reason. This is the branch
 // GitLab would accept a push to, so work committed here can go back to the
 // merge request that is already open on it.
 //
 // Two URLs, deliberately. The fetch is the fork's HTTPS URL, used directly
 // rather than through the remote, so taking up somebody's merge request needs
 // no key — the same anonymous read that checking one has always needed. The
-// remote carries the SSH push URL GitLab advertises, under the name `publish`
+// remote carries the SSH push URL GitLab advertises, under the name `issue:publish`
 // already uses, so pushing back is a credential away rather than a
 // re-pointing away.
 //

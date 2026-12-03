@@ -41,7 +41,7 @@ func TestTheTableHasTenColumnsInOrder(t *testing.T) {
 	if cells[colVersion] != "2.0.x" {
 		t.Errorf("version cell %q", cells[colVersion])
 	}
-	if cells[colNext] != "upkeep merge --fast-lane" {
+	if cells[colNext] != "upkeep mr:merge --fast-lane" {
 		t.Errorf("next cell %q", cells[colNext])
 	}
 }

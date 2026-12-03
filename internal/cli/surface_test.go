@@ -399,7 +399,7 @@ func TestRequiringAnEnvironmentRefusesRatherThanBuildingOne(t *testing.T) {
 	if err == nil {
 		t.Fatal("a missing environment resolved")
 	}
-	for _, expected := range []string{"token", "Drupal 11", "upkeep check", "upkeep review"} {
+	for _, expected := range []string{"token", "Drupal 11", "upkeep check", "upkeep mr:review"} {
 		if !strings.Contains(err.Error(), expected) {
 			t.Errorf("the refusal does not mention %q: %v", expected, err)
 		}

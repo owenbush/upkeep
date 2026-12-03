@@ -5,11 +5,11 @@ The isolated check flow: what it runs, how it matches drupal.org CI, and what it
 ## Check what you are working on
 
 ```bash
-upkeep check widget --working-copy --version=11
+upkeep check widget --version=11
 ```
 
 Runs the full suite against whatever the module working copy is currently on —
-after `start`, after `patch:promote`, or after your own edits. It needs no
+after `issue:start`, after `patch:promote`, or after your own edits. It needs no
 merge request and no GitLab token, names the branch it checked, and warns if
 the tree has uncommitted changes (they are included in the run).
 
@@ -20,12 +20,12 @@ working copy has neither, and an entry keyed on a guess would put
 permanently-fresh-looking evidence in front of the fast-lane gate. So this mode
 reports and exits, which is all "did I break it?" needs.
 
-Pair it with `upkeep dev widget` when you want to click through the site.
+Pair it with `upkeep env:dev widget` when you want to click through the site.
 
 ## Check an MR
 
 ```bash
-upkeep check field_visibility_conditions 2 --version=11
+upkeep mr:check field_visibility_conditions 2 --version=11
 ```
 
 runs that MR through the full isolated flow: ensure the (module × core)
@@ -65,7 +65,7 @@ So the working directory stays where `vendor/` actually is.
 The fallback config is kept at the project root rather than written into your
 module: CI drops it beside the code because the container is thrown away, but
 here that directory is your git checkout, and two untracked files in it would
-make the next `patch:apply` or `start` refuse on a dirty working copy.
+make the next `patch:apply` or `issue:start` refuse on a dirty working copy.
 
 Your module's own `require-dev` is installed alongside the check toolchain,
 because a ruleset that references `./vendor/phpcompatibility/…` needs the
@@ -248,7 +248,7 @@ the target, your cached results for that branch go stale and say so.
 ## The base is brought up to date first
 
 Every command that cuts a branch — `patch:apply`, `patch:check`,
-`patch:promote`, `start` — fetches the base from origin first and cuts from
+`patch:promote`, `issue:start` — fetches the base from origin first and cuts from
 what came back. This is not a convenience; it is the difference between a
 verdict that means something and one that does not.
 
@@ -289,7 +289,7 @@ else's work under your account is a step a human types. It is also worth
 running `patch:check` first — a patch that only applies with reduced context is
 a weaker guarantee than a merge request implies.
 
-**It assumes you can push to the project.** `publish` pushes to `origin` and
+**It assumes you can push to the project.** `issue:publish` pushes to `origin` and
 opens the MR on the canonical project, which is the maintainer's flow.
 Contributors without push access need a drupal.org issue fork, which
 drupal.org's own UI creates.

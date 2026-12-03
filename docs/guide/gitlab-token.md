@@ -4,10 +4,10 @@ Reading git.drupalcode.org needs no credential. A token is for writing — mergi
 
 ## GitLab token (PAT)
 
-**A token is for writing, not for looking.** `dashboard`, `check` and `review`
+**A token is for writing, not for looking.** `dashboard`, `mr:check` and `mr:review`
 read git.drupalcode.org anonymously when none is configured — public projects
 serve their merge requests, refs and forks without one — and say so once.
-Merging, commenting (`needs-work`) and `publish` need a real credential and
+Merging, commenting (`mr:needs-work`) and `issue:publish` need a real credential and
 refuse without it. Two things anonymous reading costs: a *private* project
 answers with "not found" rather than "not allowed", because GitLab hides
 existence, so a module you can see while signed in reads as missing; and rate

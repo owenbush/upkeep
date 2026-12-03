@@ -126,7 +126,7 @@ func (e LocalEvidence) AnyUnchecked() bool { return len(e.coresIn(stateUnchecked
 // applicable core is green.
 //
 // The same ranking the cell uses, so "fail 10" and
-// `upkeep check widget 14 --version=10` cannot name different cores. Under the
+// `upkeep mr:check widget 14 --version=10` cannot name different cores. Under the
 // old model the row *was* a core and the suffix was trivial; now the row spans
 // several and the command has to pick the one worth running.
 func (e LocalEvidence) AttentionCore() string {

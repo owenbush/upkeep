@@ -96,7 +96,7 @@ func (s WorkingCopyStatus) IsOnCustomBranch() bool {
 // **A missing upstream does not count on a branch upkeep manages.** It cannot
 // have one: `mr-<iid>` and `patch-<nid>` are cut locally with `checkout -B`
 // and nothing ever pushes them. So the no-upstream signal was true for every
-// working copy that had been through a `check`, `review`, `patch:apply` or
+// working copy that had been through a `check`, `mr:review`, `patch:apply` or
 // `patch:check` — which is every working copy, after the first one — and every
 // guard keyed on this refused from then on. Reported from the wild twice: a
 // stale environment that could not be re-provisioned, which is the recovery

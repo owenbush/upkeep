@@ -10,25 +10,25 @@ import (
 
 // The gate on the commands that act in public under the maintainer's name.
 //
-// `merge` has refused without a terminal since it was written: no terminal
+// `mr:merge` has refused without a terminal since it was written: no terminal
 // means no explicit per-merge-request affirmative is possible, and without one
 // nothing merges. That is what makes the one-approval stance structural rather
 // than a note in a guide.
 //
-// `publish` and `needs-work` had no such property, and they are the other two
+// `issue:publish` and `mr:needs-work` had no such property, and they are the other two
 // commands whose effects land on somebody else's project — a merge request
 // opened under your name, a comment a contributor will read and act on. A
 // script, a pipe or an agent could reach either, and the mistake they make is
 // not a broken build but a wrong thing said to a stranger in public.
 //
-// **So: a terminal, or `--yes`.** Not a hard refusal like `merge`'s, because
+// **So: a terminal, or `--yes`.** Not a hard refusal like `mr:merge`'s, because
 // deliberate scripted publishing is a legitimate thing somebody may want and
 // `--yes` is already this tool's word for "I meant this" (`prune`). The
 // difference between the two is the point: a merge consumes an approval that
 // only a human can give, while a publish is an action a human can authorise in
 // advance.
 //
-// `merge` keeps its own refusal. Giving it a `--yes` would weaken the stance
+// `mr:merge` keeps its own refusal. Giving it a `--yes` would weaken the stance
 // DA policy depends on.
 
 // addWriteConfirmation gives a command the --yes flag the gate below reads.

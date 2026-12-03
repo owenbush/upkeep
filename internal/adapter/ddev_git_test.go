@@ -374,7 +374,7 @@ func TestAMergeRequestTargetingAnotherBranchIsRefusedBeforeAnyFetch(t *testing.T
 	if err == nil {
 		t.Fatal("backport testing was allowed")
 	}
-	if !strings.Contains(err.Error(), "upkeep dev pathauto --branch=2.0.x") {
+	if !strings.Contains(err.Error(), "upkeep env:dev pathauto --branch=2.0.x") {
 		t.Errorf("the refusal names no way forward: %v", err)
 	}
 	if runner.didRun("fetch") {

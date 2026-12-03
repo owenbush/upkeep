@@ -23,7 +23,7 @@ import (
 //
 // A deliberate divergence from the PHP, which sends stage lines to stdout on
 // the commands whose payload is a table. Those lines are progress, not
-// results: `upkeep check pathauto 12 > verdict.txt` should leave the
+// results: `upkeep mr:check pathauto 12 > verdict.txt` should leave the
 // provisioning transcript on the terminal and put the verdict in the file, and
 // on the PHP side it does not. Everything a command *answers* with still goes
 // to stdout.
@@ -47,7 +47,7 @@ func Engine(cmd *cobra.Command, engines adapter.Factory, where *cockpit.Cockpit)
 // QuietEngine is an engine that reports nothing at all.
 //
 // For the two commands whose stdout is somebody else's: `env:path` prints a
-// path meant to be captured with `cd $(upkeep env:path …)`, and `exec` passes
+// path meant to be captured with `cd $(upkeep env:path …)`, and `env:exec` passes
 // through the output of your own command. A status line in either would end up
 // inside the thing you asked for — and these two only ever look a path up,
 // which prints nothing worth watching anyway.

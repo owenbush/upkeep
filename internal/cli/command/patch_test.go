@@ -552,7 +552,7 @@ func TestPromotingCreditsThePatchAuthor(t *testing.T) {
 	if !strings.Contains(stdout, "Nothing has been pushed") {
 		t.Errorf("stdout:\n%s", stdout)
 	}
-	if !strings.Contains(stdout, "upkeep publish pathauto 3597857") {
+	if !strings.Contains(stdout, "upkeep issue:publish pathauto 3597857") {
 		t.Errorf("it did not name the publishing step:\n%s", stdout)
 	}
 }
@@ -767,7 +767,7 @@ func TestAPartialPromotionSaysWhatIsLeftToDo(t *testing.T) {
 	// The next steps, because the rejects are the start of the work rather
 	// than the end of it.
 	for _, expected := range []string{
-		"src/Rejected.php.rej", "Resolve the rejects", "upkeep publish pathauto 3597857",
+		"src/Rejected.php.rej", "Resolve the rejects", "upkeep issue:publish pathauto 3597857",
 	} {
 		if !strings.Contains(stdout, expected) {
 			t.Errorf("the report is missing %q:\n%s", expected, stdout)

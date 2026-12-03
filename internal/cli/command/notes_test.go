@@ -238,7 +238,7 @@ func TestNotesDraftsWhatMergedSinceTheLastTag(t *testing.T) {
 	scene := aReleasingGitlab(t)
 	scene.merged = someMergedWork
 
-	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+	code, stdout, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -270,7 +270,7 @@ func TestNotesDraftsTheWholeHistoryForAnUntaggedModule(t *testing.T) {
 	scene.tags = `[]`
 	scene.merged = someMergedWork
 
-	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+	code, stdout, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -301,7 +301,7 @@ func TestNotesSkipsAnUndatedTag(t *testing.T) {
 	scene.tags = `[{"name":"2.1.0"},{"name":"2.0.1","commit":{"created_at":"2026-05-01T10:00:00Z"}}]`
 	scene.merged = someMergedWork
 
-	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+	code, stdout, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -326,7 +326,7 @@ func TestNotesResolvesTheModuleThroughTheRegistry(t *testing.T) {
 	}
 	scene := aReleasingGitlab(t)
 
-	code, _, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+	code, _, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -363,7 +363,7 @@ func TestNotesTakesAProjectPathWithNoCockpit(t *testing.T) {
 		scene.mu.Unlock()
 
 		code, _, stderr := runNotesCommand(t, scene,
-			"notes", "project/conditions_helper", "--cockpit="+root)
+			"release:notes", "project/conditions_helper", "--cockpit="+root)
 
 		if code != workflow.OK {
 			t.Fatalf("%s: exit %d (%s)", name, code, stderr)
@@ -381,7 +381,7 @@ func TestNotesHeadsTheDraftWithTheModuleAsAsked(t *testing.T) {
 	root := aDashboardCockpit(t)
 	scene := aReleasingGitlab(t)
 
-	_, stdout, _ := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+	_, stdout, _ := runNotesCommand(t, scene, "release:notes", "pathauto", "--cockpit="+root)
 
 	if !strings.Contains(stdout, "pathauto") {
 		t.Errorf("the draft does not name the module:\n%s", stdout)
@@ -430,7 +430,7 @@ func TestNotesNamesTheStepThatFailed(t *testing.T) {
 		scene := aReleasingGitlab(t)
 		run.breaks(scene)
 
-		code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+		code, stdout, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--cockpit="+root)
 
 		if code != workflow.Infrastructure {
 			t.Errorf("%s: exit %d", name, code)
@@ -458,7 +458,7 @@ func TestNotesNeedsNoCredential(t *testing.T) {
 		Issues:  noIssues{}, Prompts: noPrompts, Volumes: noVolumes{}, Sizer: noSizer,
 		Browser: cli.NoBrowser{},
 	})
-	if code, _, stderr := invokeWith(t, tree, "notes", "pathauto", "--cockpit="+root); code != workflow.OK {
+	if code, _, stderr := invokeWith(t, tree, "release:notes", "pathauto", "--cockpit="+root); code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
 
@@ -474,7 +474,7 @@ func TestNotesOnlyEverReads(t *testing.T) {
 	scene := aReleasingGitlab(t)
 	scene.merged = someMergedWork
 
-	runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+	runNotesCommand(t, scene, "release:notes", "pathauto", "--cockpit="+root)
 
 	scene.mu.Lock()
 	defer scene.mu.Unlock()
@@ -490,13 +490,13 @@ func TestNotesOnlyEverReads(t *testing.T) {
 }
 
 // A cockpit that cannot be resolved at all is the same fallback: the argument
-// is the path. Refusing here would make `upkeep notes project/x` depend on
+// is the path. Refusing here would make `upkeep release:notes project/x` depend on
 // where it was run from, which is the opposite of the point.
 func TestNotesTakesAProjectPathWithAnUnresolvableCockpit(t *testing.T) {
 	scene := aReleasingGitlab(t)
 
 	code, _, stderr := runNotesCommand(t, scene,
-		"notes", "project/conditions_helper", "--cockpit=")
+		"release:notes", "project/conditions_helper", "--cockpit=")
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -515,7 +515,7 @@ func TestNotesLeavesOutWhatTheTagAlreadyHas(t *testing.T) {
 	// !41 landed before the tag; only !42 and !43 come after it.
 	scene.commits = `[{"id":"sha43"},{"id":"sha42"}]`
 
-	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+	code, stdout, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -535,7 +535,7 @@ func TestNotesWithNothingSinceTheTagAsksNoMore(t *testing.T) {
 	scene.merged = someMergedWork
 	scene.commits = `[]`
 
-	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+	code, stdout, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -556,7 +556,7 @@ func TestNotesSkipsATagFromAnotherReleaseLine(t *testing.T) {
 	               {"name":"2.0.1","commit":{"created_at":"2026-05-01T10:00:00Z"}}]`
 	scene.unreachable["8.x-1.9"] = true
 
-	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+	code, stdout, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -575,7 +575,7 @@ func TestNotesDraftsABranchWithNoTagInItsHistoryWhole(t *testing.T) {
 	scene.unreachable["2.0.1"] = true
 	scene.unreachable["2.0.0"] = true
 
-	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+	code, stdout, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -592,7 +592,7 @@ func TestNotesDraftsTheBranchItIsGiven(t *testing.T) {
 	scene := aReleasingGitlab(t)
 
 	code, stdout, stderr := runNotesCommand(t, scene,
-		"notes", "pathauto", "--branch=8.x-1.x", "--cockpit="+root)
+		"release:notes", "pathauto", "--branch=8.x-1.x", "--cockpit="+root)
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
@@ -601,7 +601,7 @@ func TestNotesDraftsTheBranchItIsGiven(t *testing.T) {
 	}
 
 	code, stdout, stderr = runNotesCommand(t, scene,
-		"notes", "pathauto", "--branch=9.x", "--cockpit="+root)
+		"release:notes", "pathauto", "--branch=9.x", "--cockpit="+root)
 	if code != workflow.Infrastructure || !strings.Contains(stderr, `no branch "9.x"`) || stdout != "" {
 		t.Errorf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
@@ -613,7 +613,7 @@ func TestNotesNamesAFailedRangeRead(t *testing.T) {
 	scene := aReleasingGitlab(t)
 	scene.commits = `{"not":"a list"}`
 
-	code, _, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--cockpit="+root)
+	code, _, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--cockpit="+root)
 	if code != workflow.Infrastructure || !strings.Contains(stderr, "commit list failed") {
 		t.Errorf("exit %d, stderr %q", code, stderr)
 	}
@@ -626,7 +626,7 @@ func TestNotesWritesHTMLForDrupalOrg(t *testing.T) {
 	scene := aReleasingGitlab(t)
 	scene.merged = someMergedWork
 
-	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--format=html", "--cockpit="+root)
+	code, stdout, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--format=html", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -648,7 +648,7 @@ func TestNotesWritesHTMLForDrupalOrg(t *testing.T) {
 func TestNotesHTMLOfNothingIsAnEmptyStdout(t *testing.T) {
 	scene := aReleasingGitlab(t)
 
-	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--format=html",
+	code, stdout, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--format=html",
 		"--cockpit="+aDashboardCockpit(t))
 
 	if code != workflow.OK || stdout != "" {
@@ -663,7 +663,7 @@ func TestNotesHTMLOfNothingIsAnEmptyStdout(t *testing.T) {
 func TestNotesRefusesAnUnknownFormat(t *testing.T) {
 	scene := aReleasingGitlab(t)
 
-	code, stdout, stderr := runNotesCommand(t, scene, "notes", "pathauto", "--format=rst",
+	code, stdout, stderr := runNotesCommand(t, scene, "release:notes", "pathauto", "--format=rst",
 		"--cockpit="+aDashboardCockpit(t))
 
 	if code != workflow.Infrastructure || stdout != "" || !strings.Contains(stderr, "markdown or html") {

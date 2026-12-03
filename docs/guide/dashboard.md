@@ -57,11 +57,11 @@ Every row carries a **STATUS** saying what it is in plain English and a
 ```
 MODULE    ISSUE            VERSION  TITLE                    MR           PATCH  CI    LOCAL       STATUS             NEXT
 
-pathauto  3262847 review   8.x-1.x  Only update child taxo…  !12          –      –     –           needs a check      upkeep check pathauto 12 --version=10
-pathauto  3608383 RTBC     8.x-1.x  Remove forum integratio  !99          –      pass  pass 10,11  ready to merge     upkeep merge --fast-lane
-pathauto  3311669 review   8.x-1.x  Punctuation processed…   !40 +1       2 ↑    fail  fail 10     CI failed          upkeep check pathauto 40 --version=10
+pathauto  3262847 review   8.x-1.x  Only update child taxo…  !12          –      –     –           needs a check      upkeep mr:check pathauto 12 --version=10
+pathauto  3608383 RTBC     8.x-1.x  Remove forum integratio  !99          –      pass  pass 10,11  ready to merge     upkeep mr:merge --fast-lane
+pathauto  3311669 review   8.x-1.x  Punctuation processed…   !40 +1       2 ↑    fail  fail 10     CI failed          upkeep mr:check pathauto 40 --version=10
 pathauto  3597857 active   8.x-1.x  Config schema for form   –            4      –     stale 11    4 patches          upkeep patch:check pathauto 3597857
-widget    3598272 review   2.0.x    Drupal 12 compatibility  !3 merged 2026-09-03  2   –     –     merged 2026-09-03  upkeep issue widget 3
+widget    3598272 review   2.0.x    Drupal 12 compatibility  !3 merged 2026-09-03  2   –     –     merged 2026-09-03  upkeep issue widget --mr 3
 ```
 
 - **ISSUE** — the nid and the status drupal.org has it in. An en dash is a
@@ -81,7 +81,7 @@ widget    3598272 review   2.0.x    Drupal 12 compatibility  !3 merged 2026-09-0
   `pass 11 · ? 10` is green where checked and honest about the core nobody has
   run. `-v` lists every core separately.
 
-**Every row has a command.** Red CI points at `check`, because a red pipeline
+**Every row has a command.** Red CI points at `mr:check`, because a red pipeline
 is exactly when you want the branch locally to reproduce the failure; a draft
 is checkable too, because unfinished is frequently abandoned and picking that
 up is the job. `draft,` and `CI failed` describe the row without changing what

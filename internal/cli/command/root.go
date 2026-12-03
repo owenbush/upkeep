@@ -2,6 +2,7 @@ package command
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -81,6 +82,7 @@ func NewRoot(surface Surface) *cobra.Command {
 		NewBaseArtifactsBuild(engines),
 		NewBaseArtifactsStatus(),
 		NewCheck(engines, clients),
+		NewMrCheck(engines, clients),
 		NewDashboard(clients, issues),
 		NewDev(engines),
 		NewEnvPath(engines),
@@ -112,7 +114,45 @@ func NewRoot(surface Surface) *cobra.Command {
 		NewVersion(),
 	)
 
+	// The names the v1.0.0 release candidates shipped (#97). Built fresh from
+	// the same constructors, so an alias cannot drift from what it stands for.
+	root.AddCommand(
+		renamed("start", NewStart(engines, issues)),
+		renamed("publish", NewPublish(engines, clients, issues)),
+		renamed("notes", NewNotes(clients)),
+		renamed("review", NewReview(engines, clients)),
+		renamed("checkout", NewCheckout(surface.Engines, clients)),
+		renamed("merge", NewMerge(clients, surface.Prompts)),
+		renamed("needs-work", NewNeedsWork(clients, surface.Browser)),
+		renamed("dev", NewDev(engines)),
+		renamed("exec", NewExec(engines)),
+		renamed("modules:add", NewModulesAdd(clients, surface.Prompts)),
+		renamed("modules:track", NewModulesTrack()),
+		renamed("modules:untrack", NewModulesUntrack()),
+	)
+
 	return root
+}
+
+// renamed is cmd under the name it had before #97 namespaced the commands:
+// hidden from help, completion and the command reference, and saying on
+// stderr what it is called now before doing exactly what that does. Stderr,
+// so a --json document on stdout stays the only thing there.
+//
+// Kept until 2.0 because release candidates shipped the old names, and a
+// script that worked on rc.7 should be told, not broken.
+func renamed(oldName string, cmd *cobra.Command) *cobra.Command {
+	newName := cmd.Name()
+	cmd.Use = oldName + strings.TrimPrefix(cmd.Use, newName)
+	cmd.Hidden = true
+	run := cmd.RunE
+	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		cli.Warnf(cmd, "`upkeep %s` is now `upkeep %s`. The old name stops working in 2.0.", oldName, newName)
+
+		return run(cmd, args)
+	}
+
+	return cmd
 }
 
 // NewVersion prints the application version.

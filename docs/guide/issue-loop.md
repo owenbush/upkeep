@@ -31,8 +31,8 @@ Postponed was invisible, which is precisely where work begins.
 Read what an issue asks for, and what has been said on it, before starting:
 
 ```bash
-upkeep issue pathauto --issue 3223746
-upkeep issue pathauto --issue 3223746 --json
+upkeep issue pathauto 3223746
+upkeep issue pathauto 3223746 --json
 ```
 
 That prints the issue's details, its description and every comment, oldest
@@ -46,29 +46,29 @@ nobody has replied and `null` when the thread could not be read.
 Then:
 
 ```bash
-cd $(upkeep start pathauto 3223746 --version=11)
+cd $(upkeep issue:start pathauto 3223746 --version=11)
 # ... write the fix, commit it ...
-upkeep publish pathauto 3223746
+upkeep issue:publish pathauto 3223746
 ```
 
-`start` prints the issue's description as it begins, on stderr, so stdout is
+`issue:start` prints the issue's description as it begins, on stderr, so stdout is
 still only the path. It does not print the comments, which cost a request of
 their own; it names the `upkeep issue` command that does.
 
-`start` provisions the environment and opens a branch named to drupal.org's
+`issue:start` provisions the environment and opens a branch named to drupal.org's
 issue-fork convention (`<nid>-<slug>`), so drupal.org, GitLab and upkeep all
 recognise it as belonging to that issue. Re-running **resumes** — an existing
 branch is checked out as it stands, and nothing here ever resets, forces or
 discards. That is the difference from the `mr-` and `patch-` branches, which
 *are* reset on every apply so a contribution is tested alone.
 
-`publish` pushes the branch and opens the merge request. What it pushes
+`issue:publish` pushes the branch and opens the merge request. What it pushes
 re-enters the pipeline that already existed: an ordinary MR that `dashboard`,
-`check` and `merge` have always handled. Re-running after more commits reports
+`mr:check` and `mr:merge` have always handled. Re-running after more commits reports
 the MR that exists rather than duplicating it.
 
 **It opens merge requests; it never merges them.** Those are opposite acts, and
-merging stays behind `merge --fast-lane`'s per-MR prompt.
+merging stays behind `mr:merge --fast-lane`'s per-MR prompt.
 
 **It cannot create issues or change their status.** drupal.org's API is
 read-only (a POST answers 403), so that will always be a browser action —
@@ -112,7 +112,7 @@ upkeep issue:label pathauto 3223746 "Needs tests"
 the same shape. **The `re-` ones replace** the current assignees or labels
 rather than adding to them.
 
-These post on drupal.org under your name. Like `publish`, they refuse without
+These post on drupal.org under your name. Like `issue:publish`, they refuse without
 a terminal to confirm at unless you pass `--yes`, and they need a
 [token](./gitlab-token.md). upkeep always passes the issue qualified by the
 module's project (`project/pathauto#3223746`), so a number can never land on
@@ -128,7 +128,7 @@ upkeep issue:fork-checkout pathauto 3223746     # check out a branch from the fo
 ```
 
 `issue:fork-checkout` is drupalorg-cli's `issue:checkout`. It has a different
-name so it does not collide with `upkeep checkout <module> <iid>`, which takes
+name so it does not collide with `upkeep mr:checkout <module> <iid>`, which takes
 over a merge request ([taking over an MR](./taking-over-an-mr.md)).
 
 `upkeep mr:logs <module> <iid>` is related but does not use drupalorg-cli. It
@@ -150,11 +150,11 @@ helper keeps its issues in GitLab, not on drupal.org — read from GitLab.
 ```
 
 That line is printed only when a project has moved. Everything downstream is
-unchanged: the same `ISSUE`/`STATUS`/`PRIORITY` columns, the same `start` and
-`publish`, the same dashboard rows. An issue is an issue wherever it is filed.
+unchanged: the same `ISSUE`/`STATUS`/`PRIORITY` columns, the same `issue:start` and
+`issue:publish`, the same dashboard rows. An issue is an issue wherever it is filed.
 
-**Merge requests never moved.** They have always lived in GitLab, so `check`,
-`review`, `merge`, `checkout` and `publish` behave identically on a migrated
+**Merge requests never moved.** They have always lived in GitLab, so `mr:check`,
+`mr:review`, `mr:merge`, `mr:checkout` and `issue:publish` behave identically on a migrated
 project. The one difference you will notice is that merge requests tend to come
 from the canonical project rather than an issue fork, because a maintainer with
 write access needs no fork — [taking over an
@@ -195,7 +195,7 @@ unrelated drupal.org node's id.
 returns this:
 
 ```
-$ upkeep start helper 3619173
+$ upkeep issue:start helper 3619173
 Resolving issue #3619173 via drupal.org ...
 Issue #3619173 "Mercury Editor" (closed)
 ```
@@ -213,17 +213,17 @@ attached to the thing it names.
 
 ### Publishing an issue that only exists in GitLab
 
-`publish` sends the branch to an **issue fork** wherever there is one, which is
+`issue:publish` sends the branch to an **issue fork** wherever there is one, which is
 every drupal.org project and every issue that predates a migration — `helper`
 has 85 of them.
 
 A GitLab-native issue has none, and never can: issue forks are minted by
 drupal.org's issue page, and there is no drupal.org issue to mint from. So for
-a project whose queue has moved, `publish` pushes to the **canonical project**
+a project whose queue has moved, `issue:publish` pushes to the **canonical project**
 and opens the merge request there:
 
 ```bash
-upkeep publish helper 3619173
+upkeep issue:publish helper 3619173
 ```
 
 ```
@@ -233,7 +233,7 @@ Pushing to project/helper
 Opened !104 against 2.x.
 ```
 
-This needs push access to the project itself. If you do not have it, `publish`
+This needs push access to the project itself. If you do not have it, `issue:publish`
 says so before pushing anything rather than after.
 
 The merge request is described as `Closes #3619173` — GitLab's own closing

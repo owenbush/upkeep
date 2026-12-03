@@ -226,7 +226,7 @@ const promoterEnvVar = "UPKEEP_PROMOTER"
 // into a branch by hand is a dozen git commands nobody enjoys.
 //
 // **It stops at the commit.** The branch is made locally and nothing leaves
-// the machine; `upkeep publish` is the outward-facing half. Splitting there is
+// the machine; `upkeep issue:publish` is the outward-facing half. Splitting there is
 // not squeamishness — it is the same seam every other verb uses, and it means
 // the step that publishes somebody else's work under your account is one a
 // human types.
@@ -249,11 +249,11 @@ func NewPatchPromote(surface PatchSurface) *cobra.Command {
 
 The commit credits whoever posted the patch, by name, in the message —
 promoting moves somebody else's work into history, and the commit is the
-durable record of whose it is. Nothing is pushed: run upkeep publish
+durable record of whose it is. Nothing is pushed: run upkeep issue:publish
 afterwards, which is the step that puts it on drupal.org.
 
-Afterwards, upkeep check <module> --working-copy runs the suite against the
-branch it made, and upkeep dev <module> prints the site URL. A patch that only
+Afterwards, upkeep check <module> runs the suite against the
+branch it made, and upkeep env:dev <module> prints the site URL. A patch that only
 applied with reduced context is a weaker guarantee than a merge request
 implies, so checking before you publish is worth the minutes.
 
@@ -358,9 +358,9 @@ func runPatchPromote(
 	cli.Println(cmd, attribution.Message())
 	cli.Println(cmd,
 		"Nothing has been pushed. Run the checks against it, look at the site, then publish:")
-	cli.Printf(cmd, "  upkeep check %s --working-copy\n", context.Module.Name)
-	cli.Printf(cmd, "  upkeep dev %s\n", context.Module.Name)
-	cli.Printf(cmd, "  upkeep publish %s %d\n", context.Module.Name, context.Issue.Nid)
+	cli.Printf(cmd, "  upkeep check %s\n", context.Module.Name)
+	cli.Printf(cmd, "  upkeep env:dev %s\n", context.Module.Name)
+	cli.Printf(cmd, "  upkeep issue:publish %s %d\n", context.Module.Name, context.Issue.Nid)
 
 	return workflow.OK, nil
 }
@@ -399,9 +399,9 @@ func reportPartialPromotion(
 	cli.Println(cmd,
 		"Nothing is committed: the commit carries the patch author's name, and this is not")
 	cli.Println(cmd, "their work yet. Resolve the rejects, delete the .rej files, then:")
-	cli.Printf(cmd, "  upkeep dev %s\n", context.Module.Name)
-	cli.Printf(cmd, "  upkeep check %s --working-copy\n", context.Module.Name)
-	cli.Printf(cmd, "  upkeep publish %s %d\n", context.Module.Name, context.Issue.Nid)
+	cli.Printf(cmd, "  upkeep env:dev %s\n", context.Module.Name)
+	cli.Printf(cmd, "  upkeep check %s\n", context.Module.Name)
+	cli.Printf(cmd, "  upkeep issue:publish %s %d\n", context.Module.Name, context.Issue.Nid)
 
 	return workflow.Failed
 }

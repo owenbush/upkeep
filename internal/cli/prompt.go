@@ -169,7 +169,7 @@ func matchOption(reply string, options []string) (string, bool) {
 // InteractiveInput reports whether a human is at the other end of stdin.
 //
 // The same question Prompt.Interactive answers for a command that is given a
-// prompt, asked by the commands that are not. `merge` has had this property
+// prompt, asked by the commands that are not. `mr:merge` has had this property
 // since it was written — no terminal means no per-merge-request affirmative is
 // possible, so nothing merges — and it is what makes the one-approval stance
 // structural rather than advisory. The outward-facing commands that do not
@@ -185,7 +185,7 @@ func InteractiveInput(cmd *cobra.Command) bool {
 // whether the stream's mode had os.ModeCharDevice set, and `/dev/null` is
 // `crw-rw-rw-` — a character device. So a process whose stdin was /dev/null,
 // which is what CI steps and plenty of agent runners hand a child, was read as
-// a human typing. For `merge` that was survivable by accident: it went on to
+// a human typing. For `mr:merge` that was survivable by accident: it went on to
 // read EOF and fall to the default, which is always the answer that does
 // nothing. For the publish and needs-work gate there is no second line of
 // defence, and the gate simply would not have existed in the case it was built

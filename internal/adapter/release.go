@@ -33,7 +33,7 @@ const releaseTimeout = 2 * time.Minute
 // A release needs no environment: the commit is already on drupal.org, and
 // all a push has to do is name it. So this fetches exactly that commit — one
 // commit, no history, no trees — into a scratch bare repository and pushes
-// refs pointing at it. Over SSH, as `publish` does, because upkeep never hands
+// refs pointing at it. Over SSH, as `issue:publish` does, because upkeep never hands
 // git a credential. Atomic, so a new branch and its first tag land together or
 // not at all.
 type ReleasePusher struct {

@@ -143,7 +143,7 @@ func TestAnUntrackedCoreIsRefusedBeforeAnyRequest(t *testing.T) {
 }
 
 // Each kind of module is given the command that fixes *its* problem: a watched
-// module's core list is a line somebody wrote, and `modules:track` is what
+// module's core list is a line somebody wrote, and `module:cores` is what
 // writes it; a derived module has no entry at all, so its answer is the
 // artifact set its list is actually made of. Being sent to the other one is
 // being sent somewhere that cannot help.
@@ -151,7 +151,7 @@ func TestAnUntrackedCoreSaysTheRightThingForEachKindOfModule(t *testing.T) {
 	watchedErr := SelectCoreVersionError(t, watched["pathauto"], "9")
 	// The command, complete with the module and the core, so the line can be
 	// pasted rather than assembled.
-	if !strings.Contains(watchedErr, "upkeep modules:track pathauto 9") {
+	if !strings.Contains(watchedErr, "upkeep module:cores pathauto 9") {
 		t.Errorf("a watched module was not given the command that tracks a core: %s", watchedErr)
 	}
 	// And not the file edit it used to name, now that a command does it.
@@ -169,8 +169,8 @@ func TestAnUntrackedCoreSaysTheRightThingForEachKindOfModule(t *testing.T) {
 	if strings.Contains(derivedErr, "registry.yml") {
 		t.Errorf("a derived module was sent to a file that does not mention it: %s", derivedErr)
 	}
-	// Nor to modules:track, which refuses a module with no entry to edit.
-	if strings.Contains(derivedErr, "modules:track") {
+	// Nor to module:cores, which refuses a module with no entry to edit.
+	if strings.Contains(derivedErr, "module:cores") {
 		t.Errorf("a derived module was sent to a command that would refuse it: %s", derivedErr)
 	}
 	if !strings.Contains(derivedErr, "base-artifacts:build --version=12") {

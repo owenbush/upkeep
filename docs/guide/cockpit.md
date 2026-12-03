@@ -4,14 +4,14 @@ The directory that holds your registry, environments, base artifacts, fixtures a
 
 ## Cockpit setup
 
-**You do not have to register a module to work on it.** `check`, `review`,
-`start`, `publish`, `issue`, `issues`, `patch:*`, `dev`, `exec` and `env:path`
+**You do not have to register a module to work on it.** `mr:check`, `mr:review`,
+`issue:start`, `issue:publish`, `issue`, `issues`, `patch:*`, `env:dev`, `env:exec` and `env:path`
 take any module machine name: the project is `project/<name>` by drupal.org
 convention, and the core version comes from the base artifacts you have built.
 So reviewing one patch on somebody else's module needs no setup:
 
 ```bash
-upkeep check paragraphs 42
+upkeep mr:check paragraphs 42
 ```
 
 The registry is a **watchlist**. It decides what `dashboard`, `patches`,
@@ -75,14 +75,14 @@ modules:
     core_versions: ["11"]
 ```
 
-Or skip the hand-editing: `modules:add` lists every `project/` namespace
+Or skip the hand-editing: `module:add` lists every `project/` namespace
 project your token is a member of on git.drupalcode.org — for a maintainer,
 that's your modules — and registers the ones you opt into:
 
 ```bash
-upkeep modules:add                          # interactive: pick from your memberships
-upkeep modules:add token_or field_helper    # non-interactive: register by name
-upkeep modules:add --core-versions=10,11    # cores the new entries track (default: 11)
+upkeep module:add                          # interactive: pick from your memberships
+upkeep module:add token_or field_helper    # non-interactive: register by name
+upkeep module:add --core-versions=10,11    # cores the new entries track (default: 11)
 ```
 
 Already-registered modules are never offered twice, existing entries are never
@@ -96,10 +96,10 @@ maintenance — a new core major reaches alpha, an old one goes end of life — 
 it is a command rather than a file edit:
 
 ```bash
-upkeep modules:track jumplinks              # what it tracks today
-upkeep modules:track jumplinks 12           # track core 12 as well
-upkeep modules:track jumplinks --remove=10
-upkeep modules:track jumplinks --set=12,11  # replace the list, in this order
+upkeep module:cores jumplinks              # what it tracks today
+upkeep module:cores jumplinks 12           # track core 12 as well
+upkeep module:cores jumplinks --remove=10
+upkeep module:cores jumplinks --set=12,11  # replace the list, in this order
 ```
 
 Cores named as arguments are **appended**, which matters: the first entry is
@@ -107,7 +107,7 @@ the core a command targets when you omit `--version`, so adding next year's
 core does not quietly retarget every bare `upkeep check`. Moving that default
 is `--set`'s job, and nothing else's.
 
-`modules:add --core-versions` does not do this — it applies to new entries
+`module:add --core-versions` does not do this — it applies to new entries
 only, and deliberately never overwrites one you already have.
 
 If a core you start tracking has no base artifacts yet, the command says so
@@ -116,16 +116,16 @@ and names the build; see [Base artifacts](../base-artifacts.md).
 ## Stop watching a module
 
 ```bash
-upkeep modules:untrack jumplinks
+upkeep module:remove jumplinks
 ```
 
 The entry goes, so `dashboard`, `patches`, `modules`, `status` and `prune` stop
 covering it. **Nothing on disk is removed and nothing stops working**: the
-registry is a watchlist rather than a gate, so `check`, `review` and `dev`
+registry is a watchlist rather than a gate, so `mr:check`, `mr:review` and `env:dev`
 still take the module by name. To reclaim its environments and cached results,
 run [`prune`](../reference/disk.md).
 
-The report prints the cores it removed, as the `modules:add` that puts them
+The report prints the cores it removed, as the `module:add` that puts them
 back — that list is a judgement you made, and the registry was the only place
 it lived.
 

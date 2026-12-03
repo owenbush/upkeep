@@ -140,7 +140,7 @@ func TestAnEmptyMergeRequestWithAPatchSendsYouToThePatch(t *testing.T) {
 	if !strings.HasPrefix(guidance.Command, "upkeep patch:check pathauto 3603341") {
 		t.Errorf("command %q, want the patch", guidance.Command)
 	}
-	if strings.Contains(guidance.Command, "upkeep check ") {
+	if strings.Contains(guidance.Command, "upkeep mr:check ") {
 		t.Errorf("command %q would check a merge request that carries nothing", guidance.Command)
 	}
 	if !strings.Contains(guidance.Status, "empty MR") {
@@ -158,7 +158,7 @@ func TestAnEmptyMergeRequestWithNoPatchSendsYouToTheIssue(t *testing.T) {
 	row := rowWith(gate.Verdict{Status: gate.Review, Reasons: []string{"no-changes"}}, empty, results.NoEvidence())
 
 	guidance := GuidanceFor(row)
-	if guidance.Command != "upkeep issue pathauto 1" {
+	if guidance.Command != "upkeep issue pathauto --mr 1" {
 		t.Errorf("command %q", guidance.Command)
 	}
 	if guidance.Status != "empty MR, nothing to check" {
@@ -182,7 +182,7 @@ func TestUnsettledEmptinessIsNotTreatedAsEmpty(t *testing.T) {
 func TestAReadyRowSaysSoAndNamesTheFastLane(t *testing.T) {
 	guidance := GuidanceFor(rowWith(gate.Verdict{Status: gate.ReadyAuto}, openMr(12), greenEvidence("11")))
 
-	if guidance.Status != "ready to merge" || guidance.Command != "upkeep merge --fast-lane" {
+	if guidance.Status != "ready to merge" || guidance.Command != "upkeep mr:merge --fast-lane" {
 		t.Errorf("got %+v", guidance)
 	}
 }
@@ -197,7 +197,7 @@ func TestAFailedCheckIsNamedAndRoutesToNeedsWork(t *testing.T) {
 	if one.Status != "phpcs failed" {
 		t.Errorf("status %q", one.Status)
 	}
-	if one.Command != "upkeep needs-work pathauto 12" {
+	if one.Command != "upkeep mr:needs-work pathauto 12" {
 		t.Errorf("command %q", one.Command)
 	}
 
@@ -221,7 +221,7 @@ func TestRedCiAndDraftStillNameSomethingToRun(t *testing.T) {
 	if red.Status != "CI failed" {
 		t.Errorf("status %q", red.Status)
 	}
-	if !strings.HasPrefix(red.Command, "upkeep check pathauto 12") {
+	if !strings.HasPrefix(red.Command, "upkeep mr:check pathauto 12") {
 		t.Errorf("command %q", red.Command)
 	}
 
@@ -249,7 +249,7 @@ func TestGreenButNotReadyRoutesToReview(t *testing.T) {
 	if guidance.Status != "needs your review" {
 		t.Errorf("status %q", guidance.Status)
 	}
-	if guidance.Command != "upkeep review pathauto 12" {
+	if guidance.Command != "upkeep mr:review pathauto 12" {
 		t.Errorf("command %q", guidance.Command)
 	}
 }
@@ -313,7 +313,7 @@ func TestALandingOutranksEverythingElseTheRowCouldSay(t *testing.T) {
 	if guidance.Status != "merged 2026-06-12" {
 		t.Errorf("status %q", guidance.Status)
 	}
-	if guidance.Command != "upkeep issue pathauto 7" {
+	if guidance.Command != "upkeep issue pathauto --mr 7" {
 		t.Errorf("command %q", guidance.Command)
 	}
 }
@@ -356,7 +356,7 @@ func TestAFailingPatchRoutesToStart(t *testing.T) {
 	if guidance.Status != "1 patch, failed" {
 		t.Errorf("status %q", guidance.Status)
 	}
-	if guidance.Command != "upkeep start pathauto 3603341" {
+	if guidance.Command != "upkeep issue:start pathauto 3603341" {
 		t.Errorf("command %q", guidance.Command)
 	}
 }
@@ -437,7 +437,7 @@ func TestStaleEvidenceAloneSaysTheChecksAreStale(t *testing.T) {
 	if guidance.Status != "checks are stale" {
 		t.Errorf("status %q", guidance.Status)
 	}
-	if !strings.HasPrefix(guidance.Command, "upkeep check pathauto 12") {
+	if !strings.HasPrefix(guidance.Command, "upkeep mr:check pathauto 12") {
 		t.Errorf("command %q", guidance.Command)
 	}
 	// And it names the stale core, because that is the one to re-run.

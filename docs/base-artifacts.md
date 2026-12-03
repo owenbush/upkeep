@@ -235,7 +235,7 @@ upkeep base-artifacts:build --version=11 --force
 A rebuild is a fresh `composer create-project`, so it resolves against
 packagist as it stands today and takes the patched release. Every environment
 seeded from the old set then trips the seed skew check in section 4 and
-re-provisions itself on the next `check` or `review`. There is nothing else to
+re-provisions itself on the next `mr:check` or `mr:review`. There is nothing else to
 run.
 
 Three things are worth knowing when you meet this.
@@ -278,7 +278,7 @@ An asymmetry worth the words, because they look like the same kind of thing.
 
 `--drush` is recorded in `meta.yml` as `tool_require`, and every environment
 seeded from the set installs drush that way without being told again. It has
-to be: `check`, `review` and `dev` do not take the flag and should not, so a
+to be: `mr:check`, `mr:review` and `env:dev` do not take the flag and should not, so a
 set built with a constraint that provisioning then ignored would be a working
 artifact set that no command could use. The key is omitted when empty and
 optional on read, so every set built before it existed still reads — as
@@ -321,7 +321,7 @@ rebuild trips:
 > Seed skew: environment was seeded from base artifact core 12.0.0-alpha1, the
 > canonical artifact is now core 12.0.0-beta1.
 
-The next `check` or `review` tears that environment down and re-provisions it
+The next `mr:check` or `mr:review` tears that environment down and re-provisions it
 from the new tree. Nothing to run by hand, and no way to keep silently testing
 against a tree that no longer exists.
 

@@ -10,38 +10,38 @@ import (
 	"github.com/owenbush/upkeep/internal/workflow"
 )
 
-// NewModulesUntrack builds the modules:untrack command.
+// NewModulesUntrack builds the module:remove command.
 //
-// The last hand-edit on this surface. `modules:add` registers, `modules:track`
+// The last hand-edit on this surface. `module:add` registers, `module:cores`
 // changes the cores, and stopping altogether was a line to delete in an editor
-// — which `modules:track`'s own refusal said in as many words when asked to
+// — which `module:cores`'s own refusal said in as many words when asked to
 // remove the last core a module tracked.
 //
-// It writes without asking, like `modules:track`. Nothing on disk is touched:
+// It writes without asking, like `module:cores`. Nothing on disk is touched:
 // the registry is a watchlist rather than a gate, so an unwatched module drops
 // out of the surveys and every subject command still works on it. The
 // environments, the cached results and the base artifacts are `prune`'s
 // business, and that one does ask.
 //
 // The core list is a judgement somebody made and lives nowhere else — GitLab
-// holds the project path, so `modules:add` restores that from the authority
+// holds the project path, so `module:add` restores that from the authority
 // rather than from this file — so the report carries the cores it removed, in
 // the shape of the command that puts them back.
 func NewModulesUntrack() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "modules:untrack <module>",
-		Short: "Stop watching a module: remove its entry from the cockpit module registry",
+		Use:   "module:remove <module>",
+		Short: "Remove a module from the cockpit registry, so the survey commands stop covering it",
 		Long: `Removes a module's registry entry, so the survey commands stop covering it.
 
-  upkeep modules:untrack jumplinks
+  upkeep module:remove jumplinks
 
 Nothing on disk is removed and nothing stops working: the registry is a
-watchlist, not a gate, so ` + "`check`, `review`, `dev`" + ` and the rest still take the
+watchlist, not a gate, so ` + "`check`, `mr:check`, `mr:review`, `env:dev`" + ` and the rest still take the
 module by name. What changes is that ` + "`dashboard`, `patches`, `modules`," + `
 ` + "`status`" + ` and ` + "`prune`" + ` no longer iterate it.
 
 To reclaim its environments and cached results, run ` + "`upkeep prune`" + `. To change
-which cores it tracks rather than stop watching it, run ` + "`upkeep modules:track`" + `.`,
+which cores it tracks rather than stop watching it, run ` + "`upkeep module:cores`" + `.`,
 		Args: cobra.ExactArgs(1),
 	}
 	cli.Describe(cmd, cli.Traits{
@@ -88,7 +88,7 @@ func runModulesUntrack(cmd *cobra.Command, args []string) (int, error) {
 	// this reading as "stopped watching" and as "uninstalled".
 	cli.Progressf(cmd, "Nothing on disk was removed, and check, review and dev still take it "+
 		"by name. Run `upkeep prune` to reclaim its environments and cached results.")
-	cli.Progressf(cmd, "Put it back with: upkeep modules:add %s --core-versions=%s",
+	cli.Progressf(cmd, "Put it back with: upkeep module:add %s --core-versions=%s",
 		removed.Name, strings.Join(removed.CoreVersions, ","))
 
 	return workflow.OK, nil

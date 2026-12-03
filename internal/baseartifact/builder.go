@@ -372,14 +372,14 @@ func (b *Builder) resolveTree(coreMajor, treePath, stability string) (string, er
 // install are all `composer require`, and all of them would have hit it. Not a
 // drush problem; drush was where it surfaced.
 //
-// `dev` rather than the stability that was asked for, because `beta` fixes the
+// `env:dev` rather than the stability that was asked for, because `beta` fixes the
 // above and still cannot install a dev toolchain — drush 14.x-dev, the only
 // branch whose symfony and guzzle constraints admit core 12, requires
 // grasmash/yaml-cli 4.x-dev. One setting covering both beats two that have to
 // agree.
 //
 // `prefer-stable` is what makes that safe, and is not optional: without it,
-// `dev` invites a dev version of everything. With it, a verified resolve of
+// `env:dev` invites a dev version of everything. With it, a verified resolve of
 // core 12.0.0-beta1 plus drush ^14@dev moved **no** already-locked package and
 // left exactly three at dev — drush and the two of its dependencies that have
 // no release.

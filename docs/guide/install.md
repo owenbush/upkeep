@@ -213,7 +213,7 @@ module machine names**, and the core versions each module actually tracks:
 ```
 upkeep patch:pro<TAB>              -> upkeep patch:promote
 upkeep patch:promote fi<TAB>       -> upkeep patch:promote field_inheritance
-upkeep check pathauto 12 --version=<TAB>   -> 11
+upkeep mr:check pathauto 12 --version=<TAB>   -> 11
 ```
 
 The module names come from your registry, so they are exactly the modules you
@@ -232,9 +232,9 @@ read the surface without leaving the prompt:
 
 ```
 $ upkeep modules:<TAB>
-modules:add      -- Register maintained modules from your git.drupalcode.org project memberships
-modules:track    -- Change which Drupal core majors a registered module is tracked for
-modules:untrack  -- Stop watching a module: remove its entry from the cockpit module registry
+module:add      -- Register maintained modules from your git.drupalcode.org project memberships
+module:cores    -- Change which Drupal core majors a registered module is tracked for
+module:remove  -- Stop watching a module: remove its entry from the cockpit module registry
 ```
 
 zsh and fish show those descriptions out of the box. bash shows them only with

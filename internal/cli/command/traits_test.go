@@ -97,10 +97,10 @@ func TestTheFixtureTraitMatchesTheFlag(t *testing.T) {
 // touching local state would be imposing a restriction GitLab does not. The
 // one exception is declared here rather than waived silently.
 func TestOnlyWritingCommandsRequireACredential(t *testing.T) {
-	// modules:add reads *your* GitLab memberships to find what you maintain,
+	// module:add reads *your* GitLab memberships to find what you maintain,
 	// which is a read that cannot be anonymous — there is no "you" without a
 	// credential. It writes only the registry.
-	allowed := map[string]bool{"modules:add": true}
+	allowed := map[string]bool{"module:add": true}
 
 	for _, cmd := range documentedCommands(t) {
 		traits, declared := cli.TraitsOf(cmd)

@@ -13,21 +13,21 @@ import (
 	"github.com/owenbush/upkeep/internal/workflow"
 )
 
-// NewModulesAdd builds the modules:add command.
+// NewModulesAdd builds the module:add command.
 //
 // Registers maintained modules into the cockpit registry from the token
 // holder's GitLab project memberships — list what you maintain, opt in, done.
 // Read-only against GitLab; the only thing it writes is registry.yml.
 func NewModulesAdd(clients cli.GitlabClients, prompts func(*cobra.Command) cli.Prompt) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "modules:add [module...]",
+		Use:   "module:add [module...]",
 		Short: "Register maintained modules from your git.drupalcode.org project memberships",
 		Long: `Lists the projects you are a member of on git.drupalcode.org and registers
 the ones you choose, so the survey commands cover them.
 
-  upkeep modules:add                    pick from your memberships
-  upkeep modules:add token pathauto     register these without prompting
-  upkeep modules:add --core-versions=10,11
+  upkeep module:add                    pick from your memberships
+  upkeep module:add token pathauto     register these without prompting
+  upkeep module:add --core-versions=10,11
 
 Reads GitLab and writes registry.yml, and nothing else.`,
 	}

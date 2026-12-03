@@ -14,31 +14,26 @@ import (
 
 // NewCheckout builds the checkout command.
 //
-// Not `mr:checkout`, which is what this was called first. It was the only
-// namespaced command in an otherwise unnamespaced merge-request family —
-// `check`, `review`, `merge`, `publish` — and a namespace of one is a
-// namespace that says nothing. `checkout` is also the verb everybody already
-// has for "put this code in my working copy", which is exactly the job. It
-// has never shipped under the old name: there are no releases and no tags, so
-// no alias is carried for it. SuggestFor is **not** an alias — `mr:checkout`
-// still fails with exit 2 — it only makes the failure name the command to run,
-// which is the rule everywhere else in this tool. Cobra's own "did you mean"
-// would not: the edit distance is 3 and SuggestionsMinimumDistance is 2.
+// `mr:checkout` (#97). It was `mr:checkout` first, then `checkout`, because a
+// namespace holding one command says nothing. Once the rest of the
+// merge-request commands moved under `mr:` that reason went away, and the
+// namespace now separates this from issue:start and issue:fork-checkout, which
+// also put code in the working copy. `checkout` is a hidden alias until 2.0.
 //
-// It does not collide with `check`. Cobra matches a command name exactly
+// It does not collide with `mr:check`. Cobra matches a command name exactly
 // unless EnablePrefixMatching is set, and it is not set anywhere here.
 //
 // The gap between reading a merge request and working on one. `check` and
-// `review` exist to answer "is this contribution good", and both put the
+// `mr:review` exist to answer "is this contribution good", and both put the
 // working copy on the managed mr-<iid> branch — force-updated on every apply,
-// refused by `publish`, so a commit on it is a commit waiting to be destroyed.
+// refused by `issue:publish`, so a commit on it is a commit waiting to be destroyed.
 // Taking a merge request *further* needed its source branch, and getting that
 // meant knowing three things upkeep already knows and the operator should not
 // have to: that the branch lives on an issue fork rather than the project,
 // which fork, and what URL GitLab will accept a push to.
 //
 // So it does what the manual sequence did — resolve the fork, add the remote,
-// fetch the branch, check it out — and ends by printing the `publish` that
+// fetch the branch, check it out — and ends by printing the `issue:publish` that
 // sends the work back.
 //
 // **It does not ask whether the code declares the target core**, which is the
@@ -51,18 +46,17 @@ import (
 // means something.
 func NewCheckout(engines adapter.Factory, clients cli.GitlabClients) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:        "checkout <module> <iid>",
-		SuggestFor: []string{"mr:checkout"},
-		Short:      "Check out a merge request's own branch to work on it, with the remote to push back",
+		Use:   "mr:checkout <module> <iid>",
+		Short: "Check out a merge request's own branch to work on it, with the remote to push back",
 		Long: `Puts the module working copy on a merge request's source branch — the branch a
 push can go back to — and adds the remote it came from.
 
-  upkeep checkout jumplinks 1
-  upkeep checkout jumplinks 1 --version=12
+  upkeep mr:checkout jumplinks 1
+  upkeep mr:checkout jumplinks 1 --version=12
 
-Unlike ` + "`check`" + ` and ` + "`review`" + `, which fetch the merge ref onto a disposable
+Unlike ` + "`mr:check`" + ` and ` + "`mr:review`" + `, which fetch the merge ref onto a disposable
 branch to produce a verdict, this is for changing the contribution: commit here
-and ` + "`upkeep publish`" + ` updates the merge request that is already open on it.
+and ` + "`upkeep issue:publish`" + ` updates the merge request that is already open on it.
 
 It does not require the code to declare the target core. Taking over a merge
 request to *add* that support is the usual reason to run this.
@@ -103,7 +97,7 @@ func runCheckout(
 
 	// Reading is enough to resolve all of this, and a token is not required to
 	// look: the fork, the branch and the push URL are all public. The push
-	// itself is `publish`'s business and needs an SSH key, not a token.
+	// itself is `issue:publish`'s business and needs an SSH key, not a token.
 	client := cli.ReadingClient(cmd, clients)
 
 	project, failure := client.Project(module.Project)
@@ -186,7 +180,7 @@ type mergeRequestOrigin struct {
 //
 // The fork is resolved through the fork map rather than by looking the source
 // project up by id, because the id alone does not say which issue it belongs
-// to — and the issue is what names the remote and what `publish` is given.
+// to — and the issue is what names the remote and what `issue:publish` is given.
 func mergeRequestSource(
 	client *gitlab.Client, project gitlab.Project, mergeRequest gitlab.MergeRequest,
 ) (mergeRequestOrigin, error) {
@@ -195,8 +189,8 @@ func mergeRequestSource(
 	if mergeRequest.SourceProjectID == 0 {
 		return mergeRequestOrigin{}, fmt.Errorf(
 			"MR !%d does not say which project its branch %q is on, so upkeep cannot tell where a "+
-				"push would go.\nCheck it out with git directly, or read it with `upkeep check %d`",
-			mergeRequest.IID, mergeRequest.SourceBranch, mergeRequest.IID,
+				"push would go.\nCheck it out with git directly, or read it with `upkeep mr:check %s %d`",
+			mergeRequest.IID, mergeRequest.SourceBranch, project.Path, mergeRequest.IID,
 		)
 	}
 
@@ -261,7 +255,7 @@ func mergeRequestSource(
 // core, and publish is the one command that works that out for itself.
 //
 // Which line depends on where the branch lives. An issue fork has an issue, so
-// `publish` can open or update a merge request against it. A branch on the
+// `issue:publish` can open or update a merge request against it. A branch on the
 // project itself has no issue to publish against, and the merge request is
 // already open on it — so pushing the branch is the whole job, and naming a
 // command that would refuse would be worse than naming git.
@@ -277,11 +271,11 @@ func reportCheckout(
 	cli.Printf(cmd, "  Branch       %s\n", branch)
 	cli.Printf(cmd, "  Module path  %s\n", environment.ProjectPath+"/module")
 	cli.Println(cmd, "")
-	cli.Printf(cmd, "  Check it as you work:  upkeep check %s --working-copy --version=%s\n",
+	cli.Printf(cmd, "  Check it as you work:  upkeep check %s --version=%s\n",
 		moduleName, coreMajor)
 
 	if origin.IssueNid != 0 {
-		cli.Printf(cmd, "  Send the work back:    upkeep publish %s %d --branch %s --version=%s\n",
+		cli.Printf(cmd, "  Send the work back:    upkeep issue:publish %s %d --branch %s --version=%s\n",
 			moduleName, origin.IssueNid, branch, coreMajor)
 	} else {
 		cli.Printf(cmd, "  Send the work back:    git -C %s/module push %s %s\n",

@@ -38,12 +38,12 @@ var mergeAnswers = []string{"skip", "merge", "quit"}
 // GitLab rejects races the re-check cannot see.
 func NewMerge(clients cli.GitlabClients, prompts func(*cobra.Command) cli.Prompt) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "merge --fast-lane",
+		Use:   "mr:merge --fast-lane",
 		Short: "Fast-lane merge: prompt per READY-AUTO merge request",
 		Long: `Walks the current READY-AUTO rows one at a time, asking for an explicit
 approval per merge request.
 
-  upkeep merge --fast-lane
+  upkeep mr:merge --fast-lane
 
 Only bot compatibility MRs with green CI and green local checks are ever
 offered. There is no batch mode and no unattended flag, by Drupal Association
@@ -97,7 +97,7 @@ func runMerge(cmd *cobra.Command, clients cli.GitlabClients, prompt cli.Prompt) 
 		// Bad usage is an infrastructure outcome: no merge was attempted, so
 		// there is no verdict about any merge request to report.
 		return 0, errors.New(
-			"the merge command only operates in fast-lane mode; re-run as `upkeep merge --fast-lane`. " +
+			"the merge command only operates in fast-lane mode; re-run as `upkeep mr:merge --fast-lane`. " +
 				"It will still prompt per MR — the flag names the workflow, it never skips approval",
 		)
 	}

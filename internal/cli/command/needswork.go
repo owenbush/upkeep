@@ -27,13 +27,13 @@ import (
 // "where did this come from?" unanswerable.
 func NewNeedsWork(clients cli.GitlabClients, browser cli.Browser) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "needs-work <module> <mr>",
+		Use:   "mr:needs-work <module> <mr>",
 		Short: "Post local check results as a comment on the merge request",
 		Long: `Posts the cached check results for a merge request as a comment, then opens
 its drupal.org issue so the status can be set to Needs work.
 
-  upkeep check pathauto 42        record the results
-  upkeep needs-work pathauto 42   publish them
+  upkeep mr:check pathauto 42        record the results
+  upkeep mr:needs-work pathauto 42   publish them
 
 Posts what was recorded; it never runs the checks itself. --dry-run prints
 the comment without posting it.`,
@@ -152,7 +152,7 @@ func evidenceFor(
 	}
 	if latest == nil {
 		return nil, fmt.Errorf(
-			"no cached check results for %s !%d (core %s). Run `upkeep check %s %d --version=%s` first",
+			"no cached check results for %s !%d (core %s). Run `upkeep mr:check %s %d --version=%s` first",
 			context.Module.Name, context.MergeRequest.IID, context.CoreMajor,
 			context.Module.Name, context.MergeRequest.IID, context.CoreMajor,
 		)

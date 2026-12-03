@@ -35,7 +35,7 @@ var releaseAnswers = []string{"no", "yes"}
 //
 // It stops at the tag. The release node on drupal.org is created in the
 // browser, so the command ends by printing the link to do that with and the
-// notes to paste into it, as HTML — drafted by the same code as `notes`.
+// notes to paste into it, as HTML — drafted by the same code as `release:notes`.
 func NewRelease(clients cli.GitlabClients, issues IssueClients, prompts func(*cobra.Command) cli.Prompt,
 	pusher ReleasePusher,
 ) *cobra.Command {

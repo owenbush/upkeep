@@ -132,19 +132,19 @@ func TestNoEngineFailureIsSwallowed(t *testing.T) {
 		calls []string
 	}{
 		"check --working-copy": {
-			args:  []string{"check", "pathauto", "--working-copy", "--fixture=x", "--cockpit=" + root},
+			args:  []string{"check", "pathauto", "--fixture=x", "--cockpit=" + root},
 			calls: []string{"EnsureEnv", "LoadFixture", "RunChecks"},
 		},
 		"check <mr>": {
-			args:  []string{"check", "pathauto", "12", "--fixture=x", "--cockpit=" + root},
+			args:  []string{"mr:check", "pathauto", "12", "--fixture=x", "--cockpit=" + root},
 			calls: []string{"EnsureEnv", "ApplyMr", "LoadFixture", "RunChecks"},
 		},
 		"review": {
-			args:  []string{"review", "pathauto", "12", "--cockpit=" + root},
+			args:  []string{"mr:review", "pathauto", "12", "--cockpit=" + root},
 			calls: []string{"EnsureEnv", "ApplyMr", "Serve"},
 		},
 		"dev": {
-			args:  []string{"dev", "pathauto", "--branch=2.0.x", "--cockpit=" + root},
+			args:  []string{"env:dev", "pathauto", "--branch=2.0.x", "--cockpit=" + root},
 			calls: []string{"EnsureEnv", "CheckoutBranch"},
 		},
 	}
@@ -158,14 +158,14 @@ func TestNoEngineFailureIsSwallowed(t *testing.T) {
 		args  []string
 		calls []string
 	}{
-		args:  []string{"start", "pathauto", "3223746", "--cockpit=" + root},
+		args:  []string{"issue:start", "pathauto", "3223746", "--cockpit=" + root},
 		calls: []string{"EnsureEnv", "StartWork"},
 	}
 	runs["publish"] = struct {
 		args  []string
 		calls []string
 	}{
-		args:  []string{"publish", "--yes", "pathauto", "3223746", "--cockpit=" + root},
+		args:  []string{"issue:publish", "--yes", "pathauto", "3223746", "--cockpit=" + root},
 		calls: []string{"EnsureEnv", "PushWork"},
 	}
 
@@ -270,27 +270,27 @@ func TestNoCommandWorksAroundAMalformedRegistry(t *testing.T) {
 	}
 
 	for name, args := range map[string][]string{
-		"check":           {"check", "pathauto", "--working-copy", "--cockpit=" + root},
-		"review":          {"review", "pathauto", "12", "--cockpit=" + root},
-		"dev":             {"dev", "pathauto", "--cockpit=" + root},
-		"env:path":        {"env:path", "pathauto", "--cockpit=" + root},
-		"exec":            {"exec", "pathauto", "--cockpit=" + root, "--", "true"},
-		"modules":         {"modules", "--cockpit=" + root},
-		"modules:track":   {"modules:track", "pathauto", "12", "--cockpit=" + root},
-		"modules:untrack": {"modules:untrack", "pathauto", "--cockpit=" + root},
-		"checkout":        {"checkout", "pathauto", "12", "--cockpit=" + root},
-		"status":          {"status", "--cockpit=" + root},
-		"merge":           {"merge", "--fast-lane", "--cockpit=" + root},
-		"prune":           {"prune", "--all", "--cockpit=" + root},
-		"patch:apply":     {"patch:apply", "pathauto", "3597857", "--cockpit=" + root},
-		"patch:check":     {"patch:check", "pathauto", "3597857", "--cockpit=" + root},
-		"patch:promote":   {"patch:promote", "pathauto", "3597857", "--cockpit=" + root},
-		"issue":           {"issue", "pathauto", "9", "--cockpit=" + root},
-		"start":           {"start", "pathauto", "3223746", "--cockpit=" + root},
-		"publish":         {"publish", "--yes", "pathauto", "3223746", "--cockpit=" + root},
-		"issues":          {"issues", "pathauto", "--cockpit=" + root},
-		"patches":         {"patches", "--cockpit=" + root},
-		"needs-work":      {"needs-work", "--yes", "pathauto", "12", "--cockpit=" + root},
+		"check":         {"check", "pathauto", "--cockpit=" + root},
+		"review":        {"mr:review", "pathauto", "12", "--cockpit=" + root},
+		"dev":           {"env:dev", "pathauto", "--cockpit=" + root},
+		"env:path":      {"env:path", "pathauto", "--cockpit=" + root},
+		"exec":          {"env:exec", "pathauto", "--cockpit=" + root, "--", "true"},
+		"modules":       {"modules", "--cockpit=" + root},
+		"module:cores":  {"module:cores", "pathauto", "12", "--cockpit=" + root},
+		"module:remove": {"module:remove", "pathauto", "--cockpit=" + root},
+		"checkout":      {"mr:checkout", "pathauto", "12", "--cockpit=" + root},
+		"status":        {"status", "--cockpit=" + root},
+		"merge":         {"mr:merge", "--fast-lane", "--cockpit=" + root},
+		"prune":         {"prune", "--all", "--cockpit=" + root},
+		"patch:apply":   {"patch:apply", "pathauto", "3597857", "--cockpit=" + root},
+		"patch:check":   {"patch:check", "pathauto", "3597857", "--cockpit=" + root},
+		"patch:promote": {"patch:promote", "pathauto", "3597857", "--cockpit=" + root},
+		"issue":         {"issue", "pathauto", "--mr", "9", "--cockpit=" + root},
+		"start":         {"issue:start", "pathauto", "3223746", "--cockpit=" + root},
+		"publish":       {"issue:publish", "--yes", "pathauto", "3223746", "--cockpit=" + root},
+		"issues":        {"issues", "pathauto", "--cockpit=" + root},
+		"patches":       {"patches", "--cockpit=" + root},
+		"needs-work":    {"mr:needs-work", "--yes", "pathauto", "12", "--cockpit=" + root},
 	} {
 		code, stdout, stderr := runCheckCommand(t, aCheckingEngine(), nil, args...)
 
@@ -314,18 +314,18 @@ func TestNoCommandWorksAroundAMalformedRegistry(t *testing.T) {
 // command against whatever directory they happened to be in.
 func TestNoCommandFallsBackFromAnUnusableCockpit(t *testing.T) {
 	for name, args := range map[string][]string{
-		"check":                 {"check", "pathauto", "--working-copy", "--cockpit="},
-		"review":                {"review", "pathauto", "12", "--cockpit="},
-		"dev":                   {"dev", "pathauto", "--cockpit="},
+		"check":                 {"check", "pathauto", "--cockpit="},
+		"review":                {"mr:review", "pathauto", "12", "--cockpit="},
+		"dev":                   {"env:dev", "pathauto", "--cockpit="},
 		"env:path":              {"env:path", "pathauto", "--cockpit="},
-		"exec":                  {"exec", "pathauto", "--cockpit=", "--", "true"},
+		"exec":                  {"env:exec", "pathauto", "--cockpit=", "--", "true"},
 		"modules":               {"modules", "--cockpit="},
-		"modules:track":         {"modules:track", "pathauto", "12", "--cockpit="},
-		"modules:untrack":       {"modules:untrack", "pathauto", "--cockpit="},
-		"checkout":              {"checkout", "pathauto", "12", "--cockpit="},
+		"module:cores":          {"module:cores", "pathauto", "12", "--cockpit="},
+		"module:remove":         {"module:remove", "pathauto", "--cockpit="},
+		"checkout":              {"mr:checkout", "pathauto", "12", "--cockpit="},
 		"status":                {"status", "--cockpit="},
 		"base-artifacts:status": {"base-artifacts:status", "--cockpit="},
-		"merge":                 {"merge", "--fast-lane", "--cockpit="},
+		"merge":                 {"mr:merge", "--fast-lane", "--cockpit="},
 		"prune":                 {"prune", "--all", "--cockpit="},
 		"patch:apply":           {"patch:apply", "pathauto", "3597857", "--cockpit="},
 		"patch:check":           {"patch:check", "pathauto", "3597857", "--cockpit="},
@@ -354,7 +354,7 @@ func TestAMissingRegistryIsReportedTheSameWayEverywhere(t *testing.T) {
 		"modules":               {"modules", "--cockpit=" + empty},
 		"status":                {"status", "--cockpit=" + empty},
 		"base-artifacts:status": {"base-artifacts:status", "--cockpit=" + empty},
-		"check":                 {"check", "pathauto", "--working-copy", "--cockpit=" + empty},
+		"check":                 {"check", "pathauto", "--cockpit=" + empty},
 		"prune":                 {"prune", "--all", "--cockpit=" + empty},
 	} {
 		code, _, stderr := runCheckCommand(t, aCheckingEngine(), nil, args...)
@@ -401,7 +401,7 @@ func TestNoCommandWorksWithAProjectsRootThatCouldNeverStart(t *testing.T) {
 		"status":      {"status"},
 		"prune":       {"prune", "--all"},
 		"patch:apply": {"patch:apply", "pathauto", "3597857"},
-		"review":      {"review", "pathauto", "12"},
+		"review":      {"mr:review", "pathauto", "12"},
 	} {
 		code, stdout, stderr := runCheckCommand(t, aCheckingEngine(), nil,
 			append(args, "--cockpit="+root, "--projects-root="+outside)...)
@@ -447,7 +447,7 @@ func TestAFailingCheckWithNoOutputStillSaysSomething(t *testing.T) {
 	}}
 
 	_, stdout, _ := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--cockpit="+root)
+		"check", "pathauto", "--cockpit="+root)
 
 	if !strings.Contains(stdout, "(no output captured)") {
 		t.Errorf("a silent failure printed a blank:\n%s", stdout)

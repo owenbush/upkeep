@@ -90,7 +90,7 @@ func NamedIssueBranch(issueNid int, name string) IssueBranch {
 }
 
 // Matches reports whether a branch name is a work branch for this issue — the
-// test that lets `start` resume yesterday's work instead of starting beside
+// test that lets `issue:start` resume yesterday's work instead of starting beside
 // it.
 func (b IssueBranch) Matches(branch string) bool {
 	if branch == b.Name {

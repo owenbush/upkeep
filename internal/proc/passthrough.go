@@ -10,7 +10,7 @@ import (
 // Passthrough runs a command with its streams wired straight to the caller's,
 // and reports the exit code the child chose.
 //
-// The seam `upkeep exec` needs, and it lives here for the same reason
+// The seam `upkeep env:exec` needs, and it lives here for the same reason
 // everything else does: this is the package that strips the credential from a
 // child's environment, and a child started anywhere else would inherit it.
 //
@@ -46,7 +46,7 @@ func Passthrough(
 	// Deliberately *not* put in a process group of its own, which is what the
 	// timed calls do so a cancel can kill a launcher's whole tree. There is
 	// nothing to cancel here, and a child in its own group would stop
-	// receiving the terminal's signals: Ctrl-C at an `upkeep exec … -- …`
+	// receiving the terminal's signals: Ctrl-C at an `upkeep env:exec … -- …`
 	// would reach upkeep and leave the command somebody was trying to stop
 	// running. Sharing the group is what makes an interactive wrapper behave
 	// like no wrapper at all.

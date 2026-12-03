@@ -108,7 +108,7 @@ func ResolveBaseBranch(currentBranch, recordedBase string) (string, error) {
 	// It used to win outright, which made a stale record permanent. Check a
 	// patch (recording 1.0.x), move to the branch a merge request targets, and
 	// the check still refused on a 1.0.x base — telling you to run
-	// `upkeep dev <module> --branch=2.0.x`, which is what you had just run.
+	// `upkeep env:dev <module> --branch=2.0.x`, which is what you had just run.
 	// Found by the nightly full check, twice.
 	//
 	// Clearing the record on checkout would not have been enough: the module
@@ -173,7 +173,7 @@ func AssertNativeBase(mergeRequest gitlab.MergeRequest, baseBranch, moduleName s
 		"MR !%d targets branch %q, but the environment's module working copy is based on branch %q. "+
 			"Backport testing is out of scope: a verdict from the wrong base is about code nobody proposed.\n"+
 			"Re-base the working copy on the branch the MR targets, then re-run:\n"+
-			"  upkeep dev %s --branch=%s",
+			"  upkeep env:dev %s --branch=%s",
 		mergeRequest.IID, mergeRequest.TargetBranch, baseBranch, moduleName, mergeRequest.TargetBranch,
 	)
 }

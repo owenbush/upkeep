@@ -1,7 +1,7 @@
 # Working on somebody else's merge request
 
 Reading a contribution and changing one are different jobs, and they use
-different commands. `check` and `review` answer *"is this good?"*. This page is
+different commands. `mr:check` and `mr:review` answer *"is this good?"*. This page is
 the other half: taking a merge request that is nearly right, or deliberately
 incomplete, and finishing it.
 
@@ -14,27 +14,27 @@ shape in contrib maintenance:
 > 12 yet. I want to add that, verify it, and push it back to the bot's merge
 > request.
 
-## Why `check` is not the way in
+## Why `mr:check` is not the way in
 
-`check` and `review` fetch `refs/merge-requests/<iid>/merge` onto a branch
+`mr:check` and `mr:review` fetch `refs/merge-requests/<iid>/merge` onto a branch
 called `mr-<iid>`. That is exactly right for producing a verdict and exactly
 wrong for working:
 
 - It is **force-updated on every apply**, so a commit on it is a commit waiting
   to be destroyed.
-- `publish` refuses it, for the same reason.
+- `issue:publish` refuses it, for the same reason.
 - It is the *merge* tree — the contribution merged into the current tip of its
   target — which is a tree that exists on neither side and cannot be pushed
   anywhere.
 
 What you want is the merge request's own **source branch**, which on
-drupal.org lives on an issue fork rather than on the project. `checkout`
+drupal.org lives on an issue fork rather than on the project. `mr:checkout`
 gets it.
 
 ## The loop
 
 ```bash
-upkeep checkout jumplinks 1 --version=12
+upkeep mr:checkout jumplinks 1 --version=12
 ```
 
 That resolves which fork the branch is on, adds the remote that pushes back to
@@ -46,13 +46,13 @@ will want next:
   Branch       project-update-bot-only
   Module path  /…/upkeep-jumplinks-d12/module
 
-  Check it as you work:  upkeep check jumplinks --working-copy --version=12
-  Send the work back:    upkeep publish jumplinks 3628056 --branch project-update-bot-only --version=12
+  Check it as you work:  upkeep check jumplinks --version=12
+  Send the work back:    upkeep issue:publish jumplinks 3628056 --branch project-update-bot-only --version=12
 ```
 
-**`publish` works out which environment holds the branch**, so `--version` is
+**`issue:publish` works out which environment holds the branch**, so `--version` is
 optional there and only needed to break a tie. The others still default the
-core to the first entry in the module's `core_versions`, and `modules:track`
+core to the first entry in the module's `core_versions`, and `module:cores`
 appends — precisely so adding core 12 does not silently retarget your bare
 `upkeep check` — so a module tracking `["11", "12"]` defaults to 11 while you
 work in the 12 environment. Pass `--version` to `check` and `env:path` or they
@@ -65,7 +65,7 @@ Now edit the module — it is an ordinary git checkout at the module path — an
 iterate locally, with no push and no merge request in the way:
 
 ```bash
-upkeep check jumplinks --working-copy --version=12
+upkeep check jumplinks --version=12
 ```
 
 `--working-copy` runs the whole suite against whatever the working copy holds.
@@ -79,48 +79,48 @@ When it passes, commit and push it back:
 cd "$(upkeep env:path jumplinks --version=12)/module"
 git commit -am "Declare Drupal 12 compatibility"
 cd -
-upkeep publish jumplinks 3628056 --branch project-update-bot-only
+upkeep issue:publish jumplinks 3628056 --branch project-update-bot-only
 ```
 
-`publish` reports which environment it published from — it looks for the one
+`issue:publish` reports which environment it published from — it looks for the one
 whose working copy is on the branch rather than guessing a core. If the same
 branch is checked out in two of them it refuses and asks you to name one with
 `--version`, because they may hold different commits and the wrong ones would
 go to a live merge request.
 
-`publish` finds the merge request already open on that branch and reports
+`issue:publish` finds the merge request already open on that branch and reports
 *"Updated the open merge request for this branch: !1"*. It never opens a second
 one.
 
 And now the thing you could not do at the start:
 
 ```bash
-upkeep check jumplinks 1 --version=12
+upkeep mr:check jumplinks 1 --version=12
 ```
 
 This works because the core check reads the merge request's **own** tree, not
 the branch it targets — so the `^12` you just added is what it sees.
 
-## Why `checkout` does not check the core
+## Why `mr:checkout` does not check the core
 
 Every other merge-request command refuses a core the code does not declare,
 because gathering evidence against an unsupported core produces failures that
 say nothing about the contribution.
 
-`checkout` deliberately does not ask. The reason to take over a merge
+`mr:checkout` deliberately does not ask. The reason to take over a merge
 request is frequently that it does *not* support the core yet — that is the
 work. Refusing to check out the branch because the branch lacks what you are
 about to add would be the tool declining its own purpose. `check` asks the
 question, at the point a verdict is produced, where it means something.
 
-For the same reason, `upkeep dev <module> --version=12` will provision an
+For the same reason, `upkeep env:dev <module> --version=12` will provision an
 environment for a core the module does not declare. The module is linked into
 the site rather than installed as a composer package, so its own
 `drupal/core` constraint is not imposed on the site.
 
 ## Nothing here resets anything
 
-`checkout` is safe to re-run. An existing local branch of that name is
+`mr:checkout` is safe to re-run. An existing local branch of that name is
 checked out **as it stands** — it may hold commits that exist nowhere else, and
 discarding those is precisely what the managed `mr-<iid>` branch does and this
 command does not. If you want the fork's version of it, move your own commits
@@ -137,7 +137,7 @@ uncommitted.
 | Running checks | nothing |
 | Pushing it back | an **SSH key**, and push access to the issue fork |
 
-upkeep never hands git a password or a token — `publish` pushes over SSH to a
+upkeep never hands git a password or a token — `issue:publish` pushes over SSH to a
 URL GitLab itself supplies. A `HTTP Basic: Access denied` means something tried
 to push over HTTPS; a personal access token will not fix it.
 
@@ -160,9 +160,9 @@ came from a fork.
 
 A project whose issues live in **GitLab** has no such step, so a maintainer
 pushes branches straight to the canonical repository. On `helper`, four of five
-open merge requests are same-project. `checkout` handles those too: it adds
+open merge requests are same-project. `mr:checkout` handles those too: it adds
 a `canonical` remote carrying the SSH URL GitLab advertises, and the report
-tells you to push rather than naming `publish` — there is no issue fork to
+tells you to push rather than naming `issue:publish` — there is no issue fork to
 publish against, and the merge request is already open on the branch, so the
 push updates it.
 
@@ -174,8 +174,8 @@ refuses rather than guessing — check it out with git, or start the work as you
 own contribution:
 
 ```bash
-upkeep start <module> <issue>      # your own branch, cut from a fresh base
-upkeep publish <module> <issue>    # pushed to your issue fork, opened as an MR
+upkeep issue:start <module> <issue>      # your own branch, cut from a fresh base
+upkeep issue:publish <module> <issue>    # pushed to your issue fork, opened as an MR
 ```
 
 That is the other entry point, and it is the right one when you are not

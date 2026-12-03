@@ -185,28 +185,64 @@ func aResolvableGitlab(t *testing.T, extra map[string]string) (*gitlab.Client, f
 	return client, server.Close
 }
 
-// Console can express "required" and "optional" but not "exactly one of
-// these two", so both refusals are the command's — guessing either way would
-// run a different check than was asked for.
-func TestCheckRefusesBothModesAndNeither(t *testing.T) {
+// The release candidates' form, `check <module> <mr> --working-copy`, names
+// two subjects; guessing either would run a different check than was asked.
+func TestCheckRefusesBothModes(t *testing.T) {
 	root := anEnvironmentCockpit(t)
 
 	code, _, stderr := runCheckCommand(t, aCheckingEngine(), nil,
-		"check", "pathauto", "--cockpit="+root)
-	if code != workflow.Infrastructure {
-		t.Errorf("exit %d with neither mode", code)
-	}
-	if !strings.Contains(stderr, "--working-copy") {
-		t.Errorf("the refusal does not offer the other mode: %q", stderr)
-	}
-
-	code, _, stderr = runCheckCommand(t, aCheckingEngine(), nil,
 		"check", "pathauto", "12", "--working-copy", "--cockpit="+root)
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d with both modes", code)
 	}
 	if !strings.Contains(stderr, "not both") {
 		t.Errorf("the refusal does not say why: %q", stderr)
+	}
+}
+
+// The release candidates' `check <module> <mr>` still checks the merge
+// request, and says it is mr:check now (#97). On stderr, so --json stays
+// the only thing on stdout.
+func TestTheOldCheckFormRunsMrCheckAndSaysSo(t *testing.T) {
+	root := anEnvironmentCockpit(t)
+	engine := aCheckingEngine()
+	server, client := aGitlabStub(t, map[string]string{
+		"/api/v4/projects/project%2Fpathauto": `{"id":1,"path":"pathauto",` +
+			`"path_with_namespace":"project/pathauto","web_url":"https://git.drupalcode.org/project/pathauto"}`,
+		"/api/v4/projects/1/merge_requests/12": `{"iid":12,"title":"T","state":"opened",` +
+			`"source_branch":"b","target_branch":"2.0.x","sha":"a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"}`,
+	})
+	defer server.Close()
+
+	code, stdout, stderr := runCheckCommand(t, engine, client,
+		"check", "pathauto", "12", "--json", "--cockpit="+root)
+
+	if code != workflow.OK {
+		t.Fatalf("exit %d (%s)", code, stderr)
+	}
+	if len(engine.applied) != 1 || engine.applied[0] != 12 {
+		t.Errorf("applied %v", engine.applied)
+	}
+	if !strings.Contains(stderr, "is now `upkeep mr:check <module> <mr>`") {
+		t.Errorf("no rename warning: %q", stderr)
+	}
+	if strings.Contains(stdout, "Warning") || !strings.HasPrefix(stdout, "{") {
+		t.Errorf("stdout is not just the document: %q", stdout)
+	}
+}
+
+// The working copy is what plain check checks: no merge request, no flag.
+func TestCheckWithNoMergeRequestChecksTheWorkingCopy(t *testing.T) {
+	root := anEnvironmentCockpit(t)
+	engine := aCheckingEngine()
+
+	code, _, stderr := runCheckCommand(t, engine, nil, "check", "pathauto", "--cockpit="+root)
+
+	if len(engine.applied) != 0 {
+		t.Errorf("a merge request was applied: %v", engine.applied)
+	}
+	if strings.Contains(stderr, "nothing to check. Name a merge request") {
+		t.Errorf("exit %d: it still asks for a mode: %q", code, stderr)
 	}
 }
 
@@ -222,7 +258,7 @@ func TestTheWorkingCopyModeNeedsNoNetworkAndCachesNothing(t *testing.T) {
 	// A nil client: reaching for one at all would panic, which is the
 	// assertion.
 	code, stdout, stderr := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--cockpit="+root)
+		"check", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -255,7 +291,7 @@ func TestADirtyWorkingCopyIsCheckedAndSaidSo(t *testing.T) {
 	}
 
 	code, _, stderr := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--cockpit="+root)
+		"check", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d", code)
@@ -276,12 +312,12 @@ func TestAWorkingCopyThatCannotBeReadIsARefusal(t *testing.T) {
 	engine.statusOK = false
 
 	code, _, stderr := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--cockpit="+root)
+		"check", "pathauto", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
 	}
-	if !strings.Contains(stderr, "upkeep start") {
+	if !strings.Contains(stderr, "upkeep issue:start") {
 		t.Errorf("the refusal does not say how to start: %q", stderr)
 	}
 }
@@ -298,7 +334,7 @@ func TestAFailedCheckIsExitOneNotTwo(t *testing.T) {
 	}}
 
 	code, stdout, _ := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--cockpit="+root)
+		"check", "pathauto", "--cockpit="+root)
 
 	if code != workflow.Failed {
 		t.Errorf("exit %d", code)
@@ -325,7 +361,7 @@ func TestHonestNonFailuresAreGreen(t *testing.T) {
 	}}
 
 	code, stdout, _ := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--cockpit="+root)
+		"check", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Errorf("exit %d", code)
@@ -350,7 +386,7 @@ func TestAFixtureIsLoadedBeforeTheChecks(t *testing.T) {
 	engine.statusOK = true
 
 	code, _, _ := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--fixture=sample-content", "--cockpit="+root)
+		"check", "pathauto", "--fixture=sample-content", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Errorf("exit %d", code)
@@ -369,7 +405,7 @@ func TestAFixtureThatWillNotLoadStopsTheRun(t *testing.T) {
 	engine.fixtureErr = errors.New("no such fixture")
 
 	code, stdout, _ := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--fixture=nope", "--cockpit="+root)
+		"check", "pathauto", "--fixture=nope", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -386,7 +422,7 @@ func TestNoFixtureFlagLoadsNothing(t *testing.T) {
 	engine := aCheckingEngine()
 	engine.statusOK = true
 
-	runCheckCommand(t, engine, nil, "check", "pathauto", "--working-copy", "--cockpit="+root)
+	runCheckCommand(t, engine, nil, "check", "pathauto", "--cockpit="+root)
 
 	if len(engine.fixtures) != 0 {
 		t.Errorf("it loaded %v unasked", engine.fixtures)
@@ -410,7 +446,7 @@ func TestAMergeRequestVerdictIsCachedOnTheMergeRef(t *testing.T) {
 	defer server.Close()
 
 	code, _, stderr := runCheckCommand(t, engine, client,
-		"check", "pathauto", "12", "--cockpit="+root)
+		"mr:check", "pathauto", "12", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -450,7 +486,7 @@ func TestWithNoMergeRefTheHeadShaIsTheRevision(t *testing.T) {
 	defer server.Close()
 
 	code, _, stderr := runCheckCommand(t, aCheckingEngine(), client,
-		"check", "pathauto", "12", "--cockpit="+root)
+		"mr:check", "pathauto", "12", "--cockpit="+root)
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
@@ -477,7 +513,7 @@ func TestNoRevisionMeansNoCachedEvidence(t *testing.T) {
 	defer server.Close()
 
 	code, _, stderr := runCheckCommand(t, aCheckingEngine(), client,
-		"check", "pathauto", "12", "--cockpit="+root)
+		"mr:check", "pathauto", "12", "--cockpit="+root)
 
 	// The run still happened and still has a verdict; only the caching is
 	// skipped.
@@ -516,7 +552,7 @@ func TestReviewServesAndNeverReturnsACheckFailure(t *testing.T) {
 	defer server.Close()
 
 	code, stdout, stderr := runCheckCommand(t, engine, client,
-		"review", "pathauto", "12", "--cockpit="+root)
+		"mr:review", "pathauto", "12", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -554,7 +590,7 @@ func TestReviewWithNoLoginUrlPrintsNoLoginLine(t *testing.T) {
 	})
 	defer server.Close()
 
-	_, stdout, _ := runCheckCommand(t, engine, client, "review", "pathauto", "12", "--cockpit="+root)
+	_, stdout, _ := runCheckCommand(t, engine, client, "mr:review", "pathauto", "12", "--cockpit="+root)
 
 	if strings.Contains(stdout, "Login URL") {
 		t.Errorf("it printed a login line with no login:\n%s", stdout)
@@ -599,7 +635,7 @@ func TestAMergeRequestThatWillNotApplyProducesNoVerdict(t *testing.T) {
 	defer done()
 
 	code, stdout, stderr := runCheckCommand(t, engine, client,
-		"check", "pathauto", "12", "--cockpit="+root)
+		"mr:check", "pathauto", "12", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -629,7 +665,7 @@ func TestARedMergeRequestSuiteIsExitOne(t *testing.T) {
 	defer done()
 
 	code, stdout, _ := runCheckCommand(t, engine, client,
-		"check", "pathauto", "12", "--cockpit="+root)
+		"mr:check", "pathauto", "12", "--cockpit="+root)
 
 	if code != workflow.Failed {
 		t.Errorf("exit %d", code)
@@ -658,7 +694,7 @@ func TestTheTargetCoreSelectsTheRunAndKeysTheEvidence(t *testing.T) {
 	defer done()
 
 	code, _, stderr := runCheckCommand(t, engine, client,
-		"check", "pathauto", "12", "--version=10", "--cockpit="+root)
+		"mr:check", "pathauto", "12", "--version=10", "--cockpit="+root)
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
@@ -696,7 +732,7 @@ func TestAnUnregisteredModuleCanStillBeChecked(t *testing.T) {
 	defer server.Close()
 
 	code, _, stderr := runCheckCommand(t, aCheckingEngine(), client,
-		"check", "token", "12", "--cockpit="+root)
+		"mr:check", "token", "12", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Errorf("an unregistered module was refused: exit %d (%s)", code, stderr)
@@ -734,7 +770,7 @@ func TestTheWorkingCopyBranchIsNamedWhileItRuns(t *testing.T) {
 	engine.status = adapter.WorkingCopyStatus{CurrentBranch: "3601234-fix-the-thing"}
 
 	_, _, stderr := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--cockpit="+root)
+		"check", "pathauto", "--cockpit="+root)
 
 	if !strings.Contains(stderr, "Working copy branch: 3601234-fix-the-thing") {
 		t.Errorf("the branch was not named while it ran: %q", stderr)
@@ -749,7 +785,7 @@ func TestADetachedHeadIsNamedAsOne(t *testing.T) {
 	engine.status = adapter.WorkingCopyStatus{}
 
 	_, _, stderr := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--cockpit="+root)
+		"check", "pathauto", "--cockpit="+root)
 
 	if !strings.Contains(stderr, "(detached HEAD)") {
 		t.Errorf("a detached HEAD read as a blank branch: %q", stderr)
@@ -777,7 +813,7 @@ func TestTruncatedCheckOutputSaysSoAndNamesTheFlag(t *testing.T) {
 	}}
 
 	_, stdout, _ := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--cockpit="+root)
+		"check", "pathauto", "--cockpit="+root)
 
 	if !strings.Contains(stdout, "are not shown") {
 		t.Errorf("the truncation was silent:\n%s", lastLines(stdout, 6))
@@ -814,7 +850,7 @@ func TestOutputThatFitsSaysNothingAboutTruncation(t *testing.T) {
 	}}
 
 	_, stdout, _ := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--cockpit="+root)
+		"check", "pathauto", "--cockpit="+root)
 
 	if strings.Contains(stdout, "are not shown") {
 		t.Errorf("it claimed output was dropped:\n%s", stdout)
@@ -857,7 +893,7 @@ func TestOutputTooBigForACommentIsStillShownWholeOnTheConsole(t *testing.T) {
 	}}
 
 	_, stdout, _ := runCheckCommand(t, engine, nil,
-		"check", "pathauto", "--working-copy", "--cockpit="+root)
+		"check", "pathauto", "--cockpit="+root)
 
 	if !strings.Contains(stdout, "the first finding, which must survive") {
 		t.Error("the console cut output that fits its budget")
@@ -881,7 +917,7 @@ func TestReviewLoadsTheFixtureItIsGiven(t *testing.T) {
 	defer server.Close()
 
 	code, _, stderr := runCheckCommand(t, engine, client,
-		"review", "pathauto", "12", "--fixture=sample-content", "--cockpit="+root)
+		"mr:review", "pathauto", "12", "--fixture=sample-content", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -907,7 +943,7 @@ func TestAFixtureThatWillNotLoadStopsTheReview(t *testing.T) {
 	defer server.Close()
 
 	code, stdout, stderr := runCheckCommand(t, engine, client,
-		"review", "pathauto", "12", "--fixture=ghost", "--cockpit="+root)
+		"mr:review", "pathauto", "12", "--fixture=ghost", "--cockpit="+root)
 
 	if code == workflow.OK {
 		t.Errorf("exit %d for a fixture that would not load", code)

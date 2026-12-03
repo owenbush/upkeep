@@ -247,10 +247,10 @@ and was learned the hard way.
   *existing* environment — which is every environment after the first. The
   packages are gated on their own absence from `vendor/` instead, so a reused
   environment costs a directory test rather than a composer round trip.
-- **`publish` locates the environment holding the branch; it never defaults
+- **`issue:publish` locates the environment holding the branch; it never defaults
   the core.** Every other subject command defaults to `core_versions[0]`, and
   for publish that default is a guess about *where the work is* — wrong in the
-  case the tool most encourages, since `modules:track` appends so a module that
+  case the tool most encourages, since `module:cores` appends so a module that
   gained core 12 still defaults to 11. Benign when it misses (`PushWork`
   refuses a branch the working copy is not on) and not benign when it hits: the
   same branch checked out in two environments at different commits means the
@@ -262,13 +262,13 @@ and was learned the hard way.
   environment is skipped rather than reported as detached, which a surviving
   mutant caught: both carry no branch name. An explicit `--version` still wins
   outright, having already been validated against the tracked cores.
-- **`checkout` is the way in to *changing* a merge request**, as against
-  reading one. `check` and `review` fetch the merge ref onto the managed
-  `mr-<iid>` branch — force-updated on every apply, refused by `publish` — so a
+- **`mr:checkout` is the way in to *changing* a merge request**, as against
+  reading one. `check` and `mr:review` fetch the merge ref onto the managed
+  `mr-<iid>` branch — force-updated on every apply, refused by `issue:publish` — so a
   commit there is a commit waiting to be destroyed, and the merge tree is a
   tree that exists on neither side and can be pushed nowhere. This fetches the
   merge request's **own source branch** from the fork it lives on, adds the
-  SSH remote `publish` already uses, and prints the `publish` line with the
+  SSH remote `issue:publish` already uses, and prints the `issue:publish` line with the
   issue nid and branch filled in. Resolution is `SourceProjectID` →
   `IssueForkNids` → `IssueFork`, all existing API: the source project id alone
   does not say which issue it belongs to, and the issue is what names the
@@ -287,19 +287,14 @@ and was learned the hard way.
   from one project was the mistake. `adapter.CanonicalRemote` is the push
   target there, named once rather than per project because a working copy
   belongs to one canonical project, and the report says to push rather than
-  naming `publish`, which has no issue to publish against. An existing local branch is **resumed, never reset**. Two
+  naming `issue:publish`, which has no issue to publish against. An existing local branch is **resumed, never reset**. Two
   refusals, two messages, because one in the other's words would be a lie: a
   zero `SourceProjectID` means GitLab did not say where the branch is, which is
   not "it is on the project itself" — a distinction a surviving mutant found.
-  **Named `checkout`, not `mr:checkout`.** It was namespaced first and that
-  was the wrong shape: it was the only namespaced command in an otherwise
-  unnamespaced merge-request family (`check`, `review`, `merge`, `publish`),
-  and a namespace of one says nothing. `checkout` is the verb everybody
-  already has for "put this code in my working copy", which is the job. No
-  alias is carried, because the old name never shipped — there were no tags
-  and no releases when it was renamed. It does not collide with `check`:
-  cobra matches a name exactly unless `EnablePrefixMatching` is set, and
-  nothing here sets it.
+  **Named `mr:checkout`, again.** It was `mr:checkout`, then `checkout`,
+  because it was then the only namespaced command in an unnamespaced
+  merge-request family and a namespace of one says nothing. #97 moved that
+  family under `mr:`, which removed the reason; see the command-naming bullet.
   `docs/guide/taking-over-an-mr.md` is the worked example.
 - **The module is linked in, never installed as a package.** It used to be a
   Composer path repository plus `composer require drupal/<module>:<branch>-dev`,
@@ -363,7 +358,7 @@ and was learned the hard way.
   current after the **target** gained a commit, which is the same
   evidence-about-another-tree problem one level down. No merge ref means the
   head SHA is the revision — the adapter checks the branch there too, so both
-  halves fall back together. `merge --fast-lane` re-reads the merge ref at
+  halves fall back together. `mr:merge --fast-lane` re-reads the merge ref at
   prompt time for the same reason it re-reads the MR. Neither ref at all is a refusal — that is a wrong iid, not a state
   to guess about. The "head moved since it was fetched" note is now conditional
   on having used the head ref: a merge commit is never the MR's head SHA, so
@@ -405,7 +400,7 @@ and was learned the hard way.
   environment serves every issue for a (module x core) and a generic `fork`
   remote would be silently re-pointed. `mergeRequestForBranch(..., from: $fork)`
   narrows by source project: branch names are `<nid>-<slug>` and so collide
-  across every fork of an issue. **`publish` does not create the fork** —
+  across every fork of an issue. **`issue:publish` does not create the fork** —
   drupal.org mints it *and* links it to the issue, so publish refuses before
   pushing anything and names the browser handoff. Asking for one is a separate,
   deliberate act: `upkeep issue:fork` posts drupalorg-cli's `/do:fork` under
@@ -476,10 +471,10 @@ and was learned the hard way.
   and all three URL patterns gained the `\b` they never had: without it
   `notdrupal.org/node/123` paired as an issue reference, since that host
   contains "drupal.org".
-- **The outward-facing commands need somebody present.** `merge` has refused
+- **The outward-facing commands need somebody present.** `mr:merge` has refused
   without a terminal since it was written, which is what makes the DA
-  one-approval stance structural rather than advisory. `publish` and
-  `needs-work` had no such property and are the other two commands whose
+  one-approval stance structural rather than advisory. `issue:publish` and
+  `mr:needs-work` had no such property and are the other two commands whose
   effects land on somebody else's project — a merge request under your name, a
   comment a contributor will read and act on — so a script, a pipe or an agent
   could reach either, and the mistake is not a broken build but a wrong thing
@@ -487,10 +482,10 @@ and was learned the hard way.
   do the eight drupalorg-cli commands that post (`issue:fork`, `get-access`,
   the assign and label families), through the same `assertDeliberateWrite` —
   `--yes` is already this tool's word for "I meant this" (`prune`). A flag rather than
-  `merge`'s hard refusal, and the difference is the stance: a merge consumes an
+  `mr:merge`'s hard refusal, and the difference is the stance: a merge consumes an
   approval only a human can give, while a publish is an action a human can
-  authorise in advance. `merge` keeps its own refusal and gains no `--yes`.
-  `needs-work --dry-run` is exempt because it posts nothing, and gating a
+  authorise in advance. `mr:merge` keeps its own refusal and gains no `--yes`.
+  `mr:needs-work --dry-run` is exempt because it posts nothing, and gating a
   preview would have made the safe path as awkward as the unsafe one. The gate
   is asked **before the credential**, same reasoning as the node id: a caller
   told the wrong refusal configures a token they did not need.
@@ -498,7 +493,7 @@ and was learned the hard way.
   `isTerminalReader` asked whether stdin's mode carried `os.ModeCharDevice`,
   and `/dev/null` is `crw-rw-rw-` — so a process whose stdin was /dev/null, what
   CI steps and many agent runners hand a child, was read as somebody typing.
-  `merge` survived that by accident: it went on to read EOF and fall to the
+  `mr:merge` survived that by accident: it went on to read EOF and fall to the
   default, which is always the answer that does nothing. A gate has no such
   second line, so it would simply not have existed in the case it was built
   for. Found by running the real binary with `< /dev/null`, not by reading.
@@ -561,7 +556,7 @@ and was learned the hard way.
 - **`--json` is a published contract, and the internal models are not.**
   `internal/report` declares the payloads; the ten commands a program reads
   (`dashboard`, `issues`, `issue`, `patches`, `check`, `patch:check`,
-  `status`, `review`, `publish`, `patch:promote`) emit them. **Not `json.Marshal` of the
+  `status`, `mr:review`, `issue:publish`, `patch:promote`) emit them. **Not `json.Marshal` of the
   internal structs**: `dashboard.Row` holds pointers into gitlab, gate, results
   and patches, so marshalling it would publish the whole internal object graph
   and freeze it — every field rename in those packages would become a breaking
@@ -599,7 +594,7 @@ and was learned the hard way.
   written, because overwriting a line in a CI log produces escape codes, not
   progress. It used to be all or nothing, and both ends were wrong for the
   same reason. All of it buried the few lines a command exists to print — a
-  fresh provision is hundreds of lines and `dev`'s four-line answer scrolled
+  fresh provision is hundreds of lines and `env:dev`'s four-line answer scrolled
   off the top. None of it, the fix for that, made a wedged `ddev start`
   indistinguishable from a slow one: after a reboot it stalled on "Starting
   Mutagen sync process..." and upkeep said "starting it" and then nothing.
@@ -608,7 +603,7 @@ and was learned the hard way.
   can be mid-print, so a stage line or a results table never lands glued onto
   the end of it. The indicator advances only when output arrives; frozen is
   the point, since that is what waiting looks like, and a spinner on a timer
-  would keep turning while nothing happened. **`env:path` and `exec` stay
+  would keep turning while nothing happened. **`env:path` and `env:exec` stay
   silent on purpose**: the first prints a path meant to be captured
   (`cd $(upkeep env:path …)`) and the second passes through your own command's
   output, so a status line in either would end up inside what you asked for.
@@ -634,11 +629,11 @@ and was learned the hard way.
   `project/<name>` is drupal.org's convention (`PruneExecutor` already assumed
   it) and the usable cores are the ones `ArtifactLayout::versionsOnDisk()`
   finds. So `cockpit.ResolveModule` gives **subject** commands (`check`,
-  `review`, `dev`, `exec`, `env:path`, `issue`, `issues`, `needs-work`,
-  `notes`, `patch:*`, `start`, `publish`, `api:probe`) any module, registered
+  `mr:review`, `env:dev`, `env:exec`, `env:path`, `issue`, `issues`, `mr:needs-work`,
+  `release:notes`, `patch:*`, `issue:start`, `issue:publish`, `api:probe`) any module, registered
   or not, while **survey** commands (`dashboard`, `patches`, `modules`,
   `status`, `prune`) keep iterating the watchlist and `requireModule()` stays
-  strict for narrowing into it. `notes` and `api:probe` read as survey
+  strict for narrowing into it. `release:notes` and `api:probe` read as survey
   commands in older prose and are neither: nothing iterates, and
   `NotesCommand::resolveProjectPath()` falls back to treating the argument as
   a project path — the one place a missing registry is deliberately not an
@@ -646,7 +641,7 @@ and was learned the hard way.
   one: a maintainer's `core_versions` is a deliberate statement and outranks
   anything inferred. `Module::$watched` carries that provenance, because it
   changes what a refusal can honestly say, and now *which command it names* —
-  an unavailable core is `upkeep modules:track <module> <core>` for a watched
+  an unavailable core is `upkeep module:cores <module> <core>` for a watched
   module and `upkeep base-artifacts:build --version=N` for a derived one, and
   sending somebody to a command that would refuse them (there is no entry to
   edit) is worse than not answering. A derived module's cores are **newest first**, because
@@ -670,12 +665,12 @@ and was learned the hard way.
   reasoning that the other three local-work signals still catch anything
   genuinely unsaved — so this adopts it, at the moment the PHP is removed and
   the two can no longer disagree.
-- **`modules:track` is how core_versions changes.** The one registry field
+- **`module:cores` is how core_versions changes.** The one registry field
   that moves in the ordinary course of maintenance — a core major reaches
   alpha, an old one goes end of life — and the refusal that sends people to it
   used to end "Add it to core_versions in registry.yml", which is a tool
   describing a file edit rather than offering to make it; it now names
-  `upkeep modules:track <module> <core>`, with the module and core filled in
+  `upkeep module:cores <module> <core>`, with the module and core filled in
   so the line can be pasted. **The suggestion is tested by being run**, not by
   being compared — `TestTheCommandAnUntrackedCoreNamesIsOneThatWorks` scrapes
   the command out of the refusal, executes it, and asserts the original
@@ -685,22 +680,22 @@ and was learned the hard way.
   `core_versions[0]` is what `SelectCoreVersion` targets when `--version` is
   omitted: sorting the list would silently retarget every bare `upkeep check`
   of that module, so moving the default is `--set`'s job and nothing else's.
-  Deliberately **not** folded into `modules:add --core-versions`: that command
+  Deliberately **not** folded into `module:add --core-versions`: that command
   skips a name already registered on the stance that an existing definition is
   a maintainer's deliberate statement, and it reads GitLab for your
   memberships — needing a credential to change a local YAML list would be
   absurd. `cockpit.Editor` grew `SetCoreVersions` beside `Add`, both through
-  one `publish` (render, temp file, re-validate *from that file*, rename), and
+  one `issue:publish` (render, temp file, re-validate *from that file*, rename), and
   an unregistered name is a refusal rather than an insert — inventing an entry
   would hand every survey command a project path nobody chose. A newly tracked
   core with no base artifacts **warns and names the build** rather than
   refusing: tracking a core before building for it is an ordinary order to do
   these in, and the check that needs the artifacts is the next command anyway.
   Its stdout is empty on every path; `upkeep modules` is the reader.
-- **`modules:untrack` is the last hand-edit on this surface**, and with it no
+- **`module:remove` is the last hand-edit on this surface**, and with it no
   message in the tool sends anybody to `registry.yml` with an editor.
-  `modules:track`'s refusal for emptying a core list now names it, and
-  `upkeep modules` on an empty registry names `modules:add` rather than a
+  `module:cores`'s refusal for emptying a core list now names it, and
+  `upkeep modules` on an empty registry names `module:add` rather than a
   path — the command is what knows how to find what you maintain, and it
   reports a missing credential properly, which is the reason somebody would
   have been editing the file. Untracking **writes without asking**: nothing on
@@ -708,7 +703,7 @@ and was learned the hard way.
   module drops out of the surveys and every subject command still takes it by
   name. The environments and cached results are `prune`'s business and that
   one does ask. What the report carries is the **core list**, in the shape of
-  the `modules:add` that restores it: that list is a judgement somebody made
+  the `module:add` that restores it: that list is a judgement somebody made
   and this file was the only place it lived, while the project path comes back
   from GitLab, which is its authority. Emptying the registry is allowed —
   `modules: {}` is what `init` scaffolds, so unwatching the last module leaves
@@ -726,10 +721,10 @@ and was learned the hard way.
   and notes the degraded mode once, naming what it costs — a private project
   answers an anonymous read with **404, not 401**, because GitLab hides
   existence, so a module you can see while signed in reads as missing. Writes
-  (`merge`, `postNote`, `createMergeRequest`) refuse **in the client**, before
+  (`mr:merge`, `postNote`, `createMergeRequest`) refuse **in the client**, before
   any request, so no command can reach one down this path by forgetting to
   check. Which commands may take it is declared, not inferred:
-  `AbstractMrCommand::readsOnly()` defaults to false and `check`/`review`
+  `AbstractMrCommand::readsOnly()` defaults to false and `check`/`mr:review`
   override it, pinned by `CommandSurfaceTest` — a future write command that
   forgets gets the strict path.
 - `internal/gitlab/` — git.drupalcode.org API client, token resolution
@@ -828,7 +823,7 @@ and was learned the hard way.
   *something* on both sides. Two act locally in the module working copy of an
   existing environment and are not gated: `issue:setup-remote`, and
   `issue:fork-checkout`, which runs the CLI's `issue:checkout` under a name
-  that leaves upkeep's own `checkout` alone. Every run passes
+  that leaves upkeep's own `mr:checkout` alone. Every run passes
   `--no-interaction` and puts the arguments after `--`, so a label starting
   with a dash is not an option. `mr:logs` is **not** here — see
   `internal/gitlab/`.
@@ -854,7 +849,7 @@ and was learned the hard way.
   drupal.org states it.** Issue queues are migrating into GitLab one project at
   a time, so `IssueQueues` (`internal/cli/command/issuequeue.go`) routes per
   project behind the existing `IssueClients`/`IssueSource` seam and every
-  consumer — dashboard, gate, patch surface, `issues`, `start`, `publish` — is
+  consumer — dashboard, gate, patch surface, `issues`, `issue:start`, `issue:publish` — is
   unchanged. The GitLab reader returns **`drupal.Issue`**, not a parallel type,
   because each of them is about an issue rather than about where it was read
   from; a second shape would have been a second code path through all of them.
@@ -1022,11 +1017,11 @@ and was learned the hard way.
   never-refreshed cockpit "a credential error" — anonymous reads removed that
   constraint, and the watchlist split made the gap harmful: an unwatched module
   has no snapshot and cannot be given one (`dashboard --refresh` surveys the
-  watchlist), so every issue looked unclaimed and NEXT said `upkeep start` on
+  watchlist), so every issue looked unclaimed and NEXT said `upkeep issue:start` on
   work somebody had already done. The fork map is fetched with the merge
   requests, because it is the only thing that pairs a Project Update Bot MR to
   its issue. Any failure costs the CONTRIBUTION column, never the list.
-- **The issue loop** (`issues` / `start` / `publish`) is the entry point the
+- **The issue loop** (`issues` / `issue:start` / `issue:publish`) is the entry point the
   tool lacked: every other verb begins at a contribution, so writing a fix
   happened outside it. `drupal.IssueStatus::open()` is the canonical scan —
   the old Needs Review + RTBC pair is `awaitingReview()` and saw 42 of
@@ -1039,12 +1034,12 @@ and was learned the hard way.
   does), `startWork()` never resets, `pushWork()` never forces, and
   `MrCheckout::resolveBaseBranch()` refuses a work branch as a base — cutting a
   disposable branch from it would test the contribution *plus* unpushed work
-  and report a verdict on the contribution alone. `publish` opens merge
+  and report a verdict on the contribution alone. `issue:publish` opens merge
   requests and never merges: proposing work for review is the opposite of the
   risk the one-approval-per-merge stance manages.
 - **An issue can be read by its number** (#82): `upkeep issue <module>
   --issue <nid>` prints the details, the description and every comment, and
-  `start` prints the description. Before this the only way in was a merge
+  `issue:start` prints the description. Before this the only way in was a merge
   request, and the moment the description matters most is before one exists —
   an agent told to stay inside upkeep had to stop and ask. The by-number form
   **never opens a browser** (it exists to be read, often by something with no
@@ -1053,7 +1048,7 @@ and was learned the hard way.
   project's iid is also an unrelated drupal.org node's id and asking api-d7
   would return somebody else's thread. **GitLab comments are read through
   GraphQL, not REST**, because REST's `/issues/:iid/notes` answers 401 to an
-  anonymous read while the issue itself and GraphQL's `notes` connection both
+  anonymous read while the issue itself and GraphQL's `release:notes` connection both
   answer — measured on helper 3619172. System notes are dropped. An unread
   thread is `null` in the JSON and an empty one `[]`, and neither reader ever
   returns a partial thread as a whole one. **drupal.org stores HTML**, so
@@ -1071,7 +1066,7 @@ and was learned the hard way.
   cannot** (#89). Where is drupal.org's statement
   (`IssueSource.IssuesOnGitLab`, the same `field_project_has_issue_queue`
   the router reads), never inferred from where a read went. On GitLab it is
-  an API write under the maintainer's name — gated like `publish`, confirmed
+  an API write under the maintainer's name — gated like `issue:publish`, confirmed
   at the `Prompt`, gate before credential. On drupal.org api-d7 is
   read-only, so it prints `node/add/project-issue/<machine>` on stdout with
   the text to paste, writes nothing, is not gated, needs no token, and exits
@@ -1136,14 +1131,14 @@ and was learned the hard way.
   outcome happened, because "committed at this SHA" and "partly applied,
   nothing committed" are different answers and a nullable string would not
   have said which.
-  `check --working-copy` runs the same suite against whatever the working copy
+  `check` runs the same suite against whatever the working copy
   holds, needing no MR and no token, and **caches nothing**: every other
   verdict is keyed by a subject and a revision so staleness is detectable, and
   a working copy has neither — an entry keyed on a guess would put
   permanently-fresh evidence in front of the fast-lane gate. It closes a
-  dangling instruction: `start` had been telling people to run
+  dangling instruction: `issue:start` had been telling people to run
   `upkeep check <module> --branch`, a flag that was never built.
-  `patch:promote` stops at the commit — `publish` is the outward-facing half,
+  `patch:promote` stops at the commit — `issue:publish` is the outward-facing half,
   and it routes through `EngineAdapterInterface::promotePatch()`, which
   delegates to `startWork()` rather than reimplementing it: a work branch may
   hold the only copy of something, so it must never meet `applyPatch`'s
@@ -1229,9 +1224,9 @@ and was learned the hard way.
   a pre-release tree could do anything at all** — `--drush` addressed a symptom
   of this. `Builder.persistStability` runs `composer config minimum-stability
   dev` and `prefer-stable true` after the resolve and before anything copies
-  the tree. `dev` rather than the stability asked for, because `beta` fixes the
+  the tree. `env:dev` rather than the stability asked for, because `beta` fixes the
   above and still cannot install a dev toolchain; `prefer-stable` is what makes
-  `dev` safe and is not optional — measured, core 12.0.0-beta1 plus drush
+  `env:dev` safe and is not optional — measured, core 12.0.0-beta1 plus drush
   `^14@dev` moved no already-locked package and left exactly three at dev.
   Nothing is written for a released core, whose tree must stay byte-identical
   to what the previous version produced.
@@ -1246,7 +1241,7 @@ and was learned the hard way.
   than a fallback for the same reason `--stability` is one, with the added one
   that an unpinned dev branch can break overnight. **The constraint is persisted and the stability is not**, an
   asymmetry that is the point: `meta.yml` takes `tool_require`, because
-  `check`/`review`/`dev` do not take the flag and should not, so a set built
+  `check`/`mr:review`/`env:dev` do not take the flag and should not, so a set built
   with a constraint provisioning then ignored would be a working artifact set
   no command could use — while the stability is *derivable* from the recorded
   `core_version` via `StabilityOf`. The key is `omitempty` and optional on
@@ -1295,7 +1290,7 @@ and was learned the hard way.
   output before it is logged, rendered, or cached) and `ScrubbedEnvironment`
   (removes `UPKEEP_GITLAB_TOKEN` from every child process environment).
 - `internal/notes/`, `internal/config/` — release-notes drafting; config resolution.
-- **Release notes are decided by history, not dates** (#86). `notes` listed
+- **Release notes are decided by history, not dates** (#86). `release:notes` listed
   merged merge requests updated after the last tag's commit date, and the
   merge request that *made* the tagged commit is always updated at or after
   that date — so every draft listed the release's own last change as new.
@@ -1331,8 +1326,27 @@ and was learned the hard way.
   including allowed-to-fail jobs, since a green pipeline is not a clean one.
   The release node is drupal.org's and the API is read-only, so it ends at a
   link (`node/add/project-release/<project nid>`, `IssueSource.ProjectNid`,
-  never routed). Gated like `publish`, but asked of the `Prompt` as `merge`
+  never routed). Gated like `issue:publish`, but asked of the `Prompt` as `mr:merge`
   is, so the confirmation itself is testable.
+- **Command names say what they act on** (#97, before 1.0). `mr:*` for
+  somebody's merge request (`mr:check`, `mr:review`, `mr:checkout`,
+  `mr:merge`, `mr:needs-work`, `mr:logs`), `issue:*` for an issue, including
+  the work loop (`issue:start`, `issue:publish`), `patch:*`, `env:*`
+  (`env:dev`, `env:exec`, `env:path`), `module:*` (`module:add`,
+  `module:cores`, `module:remove`), `release` and `release:notes`. Plural
+  bare names list, singular namespaces act: `issues`/`issue:*`,
+  `patches`/`patch:*`, `modules`/`module:*`. Bare
+  names are what acts on everything or on your own work: `dashboard`,
+  `check` (your working copy — `--working-copy` is no longer needed), the
+  lists (`issues`, `patches`, `modules`, `issue` to show one) and
+  housekeeping. `issue <module> <number>` takes the number as the argument,
+  like every `issue:*` command; `--mr` reaches it through a merge request.
+  The release candidates' names are hidden aliases (`renamed()` in root.go)
+  that warn on stderr and run the new command, until 2.0; `check <module>
+  <mr>` and `issue --issue` warn the same way inside their commands. The
+  JSON envelope's `command` names the payload's shape, not the CLI word, so
+  it did not change (`patch:check` already said `check`). `api:probe` is
+  hidden: a diagnostic, not part of what 1.0 promises.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the
   cockpit as a local web page: a second renderer over the same core, actions
   shelling out to `cmd/upkeep` so exit codes and redaction were inherited
@@ -1382,8 +1396,8 @@ and was learned the hard way.
   the names — the section also explains the `--yes` behaviour, so every name
   survives deleting the list itself, which a mutation run found twice.
   **The enforcement is in the binary.** A skill is instructions and
-  instructions can be misread, so `publish` and `needs-work` refuse without a
-  terminal and `merge` refuses outright. An agent passing `--yes` to get past
+  instructions can be misread, so `issue:publish` and `mr:needs-work` refuse without a
+  terminal and `mr:merge` refuses outright. An agent passing `--yes` to get past
   one unasked is the agent at fault, not the gate being awkward — a thing worth
   being able to say plainly, and only true because the gate exists.
 - **Shell completion** — `upkeep completion <shell>` is cobra's own,
@@ -1502,7 +1516,7 @@ fact about the layout, and a bare ddev project starts in about a minute where
 installing Drupal takes fifteen — which is the half that makes container CI
 flaky and then ignored.
 
-**Half of it needs no container.** `publish`'s git half is plain git against
+**Half of it needs no container.** `issue:publish`'s git half is plain git against
 whatever URL it is handed, so a `file://` bare repository exercises it
 completely — including the `pre-receive hook declined` a fresh issue fork gives
 you, which a hook reproduces on demand and the real thing does not. Those run

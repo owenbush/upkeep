@@ -41,12 +41,12 @@ The file is also in the repository at the same path, so a clone has it too.
 The command list is already in [Which command do I want?](./which-command.md).
 The skill carries the judgement that is not in any help text:
 
-- **Stop before anything that writes to drupal.org.** `publish`, `needs-work`
-  and `merge` act in public under your name. Prepare the work, report the
+- **Stop before anything that writes to drupal.org.** `issue:publish`, `mr:needs-work`
+  and `mr:merge` act in public under your name. Prepare the work, report the
   command, let a person run it.
-- **Which branches survive.** `check`, `review`, `patch:apply` and
+- **Which branches survive.** `mr:check`, `mr:review`, `patch:apply` and
   `patch:check` force-update the branch they own, so a commit there is a commit
-  waiting to be destroyed. `start` and `checkout` give branches upkeep never
+  waiting to be destroyed. `issue:start` and `mr:checkout` give branches upkeep never
   resets.
 - **Exit 2 is your own mistake** — never retry it unchanged.
 - **Checks cost minutes.** Read the JSON you have rather than running it again.
@@ -60,14 +60,14 @@ A skill is instructions, and instructions can be misread. So the two commands
 an agent could most damagingly reach refuse on their own:
 
 ```bash
-echo | upkeep publish pathauto 3223746
+echo | upkeep issue:publish pathauto 3223746
 # Error: publishing pushes your branch and opens a merge request on
 # drupal.org under your name, and there is no terminal here to confirm at.
 # Re-run with --yes if that is what you meant
 ```
 
-`merge` refuses outright, with no flag to pass: the approval it consumes is one
-only a human can give. `publish` and `needs-work` take `--yes`, because
+`mr:merge` refuses outright, with no flag to pass: the approval it consumes is one
+only a human can give. `issue:publish` and `mr:needs-work` take `--yes`, because
 deliberate scripted publishing is a reasonable thing to want. So do the eight
 `issue:` commands that post on drupal.org (`issue:fork`, `issue:get-access`,
 and the assign and label families): they refuse the same way without a
@@ -84,5 +84,5 @@ field — which means the lists are lower bounds — and the exit-code contract.
 
 ```bash
 upkeep dashboard --json
-upkeep check pathauto 183 --version=12 --json
+upkeep mr:check pathauto 183 --version=12 --json
 ```

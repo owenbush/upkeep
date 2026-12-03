@@ -294,7 +294,7 @@ func TestNamingAModuleShowsItsRowsAndWhatToDo(t *testing.T) {
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
-	for _, expected := range []string{"MODULE", "STATUS", "NEXT", "upkeep check"} {
+	for _, expected := range []string{"MODULE", "STATUS", "NEXT", "upkeep mr:check"} {
 		if !strings.Contains(stdout, expected) {
 			t.Errorf("the drill-down is missing %q:\n%s", expected, stdout)
 		}
@@ -525,7 +525,7 @@ func TestTheOverviewAgreesWithTheDrillDown(t *testing.T) {
 			got, readyInDetail, overview)
 	}
 	// And the hint under the drill-down says what to do with them.
-	if !strings.Contains(detail, "upkeep merge --fast-lane") {
+	if !strings.Contains(detail, "upkeep mr:merge --fast-lane") {
 		t.Errorf("the drill-down did not offer the fast lane:\n%s", detail)
 	}
 }
@@ -863,7 +863,7 @@ func TestTheRowColouringSaysWhatEachCellMeans(t *testing.T) {
 	cells[colCI] = "fail"
 	cells[colLocal] = "pass 11 · ? 10"
 	cells[colStatus] = "checks are stale"
-	cells[colNext] = "upkeep check pathauto 12"
+	cells[colNext] = "upkeep mr:check pathauto 12"
 
 	painted := colourRow(on, cells)
 

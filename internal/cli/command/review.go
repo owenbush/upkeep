@@ -20,7 +20,7 @@ import (
 // review runs none.
 func NewReview(engines adapter.Factory, clients cli.GitlabClients) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "review <module> <mr>",
+		Use:   "mr:review <module> <mr>",
 		Short: "Apply a merge request to a running site and print its browsable URL",
 		Long: "Apply a merge request to a running site and print its browsable URL.\n\n" +
 			"Runs no checks — this is for looking at the change in a browser. " +

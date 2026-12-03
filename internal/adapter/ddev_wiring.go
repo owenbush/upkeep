@@ -118,8 +118,8 @@ func (d *DdevContrib) syncModuleDependencies(projectPath, moduleName string) err
 // provision, which blocked start, check, review, checkout and publish with no
 // flag to get past it.
 //
-// `dev` plus `prefer-stable`, the pair Builder.persistStability records for a
-// pre-release core and for the same reason: prefer-stable is what makes `dev`
+// `env:dev` plus `prefer-stable`, the pair Builder.persistStability records for a
+// pre-release core and for the same reason: prefer-stable is what makes `env:dev`
 // safe, since a stable release still wins wherever one satisfies the
 // constraint. drupal.org CI resolves a module's dependencies the same way.
 // Written to the *environment's* composer.json only, never the base artifact

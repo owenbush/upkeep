@@ -624,7 +624,7 @@ func renderDetailHints(
 
 	hints := []string{}
 	if ready > 0 {
-		hints = append(hints, fmt.Sprintf("%d %s ready to merge · upkeep merge --fast-lane",
+		hints = append(hints, fmt.Sprintf("%d %s ready to merge · upkeep mr:merge --fast-lane",
 			ready, plural(ready, "row", "rows")))
 	}
 	hints = append(hints,

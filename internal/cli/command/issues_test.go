@@ -175,7 +175,7 @@ func TestIssuesNamesTheCommandForEachRow(t *testing.T) {
 		"issues", "pathauto", "--cockpit="+root)
 
 	// Nothing on it: start the work.
-	if !strings.Contains(stdout, "upkeep start pathauto 3100001") {
+	if !strings.Contains(stdout, "upkeep issue:start pathauto 3100001") {
 		t.Errorf("an unclaimed issue does not say how to start:\n%s", stdout)
 	}
 	// A patch on it: check the patch.
@@ -314,7 +314,7 @@ func TestIssuesSaysWhyTheContributionColumnIsEmpty(t *testing.T) {
 	if strings.Contains(derived, "dashboard --refresh=pathauto") {
 		t.Errorf("an unwatched module was sent to a command that refuses it:\n%s", derived)
 	}
-	if !strings.Contains(derived, "modules:add") {
+	if !strings.Contains(derived, "module:add") {
 		t.Errorf("it does not say how to watch it:\n%s", derived)
 	}
 }
@@ -418,7 +418,7 @@ func TestIssuesShowsAMergeRequestAndPointsAtCheck(t *testing.T) {
 	if !strings.Contains(stdout, "!42") || !strings.Contains(stdout, "1 patch") {
 		t.Errorf("the contribution cell does not carry both:\n%s", stdout)
 	}
-	if !strings.Contains(stdout, "upkeep check pathauto 42") {
+	if !strings.Contains(stdout, "upkeep mr:check pathauto 42") {
 		t.Errorf("NEXT does not point at the merge request:\n%s", stdout)
 	}
 	// And the footer no longer says the column is empty.
