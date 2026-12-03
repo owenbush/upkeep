@@ -46,7 +46,7 @@ Conventions worth knowing before the list:
 | [`modules:untrack`](#upkeep-modulesuntrack) | Stop watching a module: remove its entry from the cockpit module registry |
 | [`mr:logs`](#upkeep-mrlogs) | Print the logs of a merge request's failed CI jobs |
 | [`needs-work`](#upkeep-needs-work) | Post local check results as a comment on the merge request |
-| [`notes`](#upkeep-notes) | Draft paste-ready Markdown release notes: merged MRs since the module's last tag |
+| [`notes`](#upkeep-notes) | Draft paste-ready Markdown release notes: merged MRs since the branch's last tag |
 | [`patch:apply`](#upkeep-patchapply) | Download a patch from a drupal.org issue and apply it in the module environment |
 | [`patch:check`](#upkeep-patchcheck) | Run one drupal.org patch through the full isolated check flow |
 | [`patch:promote`](#upkeep-patchpromote) | Apply a drupal.org patch onto an issue work branch, credited to its author |
@@ -792,11 +792,18 @@ Changes **drupal.org**; needs a GitLab token.
 
 ## `upkeep notes`
 
-Drafts release notes for a module — everything merged since its last tag,
-as Markdown on stdout ready to paste into a release.
+Drafts release notes for a module — every merge request merged into a
+release branch since the last tag on that branch, as Markdown on stdout ready to
+paste into a release.
 
   upkeep notes pathauto
+  upkeep notes liquid_voting --branch=2.0.x
   upkeep notes project/conditions_helper > notes.md
+
+What is new is decided by git history: a merge request is listed when the
+commit it landed as is in <last tag>..<branch>. Without --branch the newest
+release branch (2.1.x over 2.0.x, 2.x over 8.x-1.x) is used, falling back to
+the project's default branch; the heading names the branch either way.
 
 Drafts; it never tags and never cuts a release. The module is resolved
 through the cockpit registry when there is one, and taken as a project path
@@ -812,6 +819,7 @@ Changes **nothing**.
 
 | Option | What it does |
 | --- | --- |
+| `--branch=BRANCH` | Release branch to draft for (default: the newest release branch, else the default branch) |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
 
 ## `upkeep patch:apply`

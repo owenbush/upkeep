@@ -82,6 +82,19 @@ The dashboard also shows issue status for each MR in the ISSUE column (e.g.
 upkeep notes conditions_helper
 ```
 
-drafts paste-ready Markdown release notes: every MR merged since the module's
-last tag, grouped and linked. Takes a registered machine name or a full
-project path (e.g. `project/conditions_helper`).
+drafts paste-ready Markdown release notes: every MR merged into a release
+branch since that branch's last tag, grouped and linked. Takes a registered
+machine name or a full project path (e.g. `project/conditions_helper`).
+
+What counts as new is decided by git history, not dates: an MR is listed when
+the commit it landed as (merge, squash or fast-forward) is in
+`<last tag>..<branch>`. The last tag is the newest one in that branch's
+history, so a tag cut on another release line is never the boundary.
+
+The branch is the newest release line (2.1.x over 2.0.x, 2.x over 8.x-1.x),
+falling back to the project's default branch, and the heading always names
+it. Pass `--branch` to draft another:
+
+```bash
+upkeep notes liquid_voting --branch=2.0.x
+```

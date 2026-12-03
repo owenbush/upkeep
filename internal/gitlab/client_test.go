@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-	"time"
 )
 
 // reply is one canned response.
@@ -664,68 +663,6 @@ func TestFileContentsReturnsTheRawBody(t *testing.T) {
 	}
 	if url := transport.urls()[0]; !strings.Contains(url, "pathauto.info.yml/raw?ref=2.0.x") {
 		t.Errorf("requested %q", url)
-	}
-}
-
-// An unknown tag is a domain-level miss: the tag list came back fine. Claiming
-// an HTTP 404 that did not happen would send somebody looking for the wrong
-// thing.
-func TestAnUnknownTagIsMissingRatherThanNotFound(t *testing.T) {
-	client, _ := clientWith("", ok(`[{"name":"1.0.0","commit":{"id":"a","created_at":"2026-01-01T00:00:00Z"}}]`))
-
-	_, failure := client.MergedSinceTag(pathauto(t), "9.9.9")
-	if failure == nil || failure.Kind != ResourceMissing {
-		t.Fatalf("got %v, want a resource-missing failure", failure)
-	}
-	if failure.Status != 0 {
-		t.Errorf("claimed HTTP %d for a call that succeeded", failure.Status)
-	}
-	if !strings.Contains(failure.Message, `tag "9.9.9"`) {
-		t.Errorf("message %q", failure.Message)
-	}
-}
-
-// A tag with no readable date cannot answer "merged since that tag", and
-// guessing one would date the release notes wrongly.
-func TestAnUndatedTagIsMalformedRatherThanSilentlyEpoch(t *testing.T) {
-	client, _ := clientWith("", ok(`[{"name":"1.0.0"}]`))
-
-	_, failure := client.MergedSinceTag(pathauto(t), "1.0.0")
-	if failure == nil || failure.Kind != MalformedResponse {
-		t.Fatalf("got %v, want a malformed response", failure)
-	}
-}
-
-func TestMergedSinceTagFiltersFromTheTagsDate(t *testing.T) {
-	client, transport := clientWith("",
-		ok(`[{"name":"1.0.0","commit":{"id":"a","created_at":"2026-06-12T10:00:00Z"}}]`),
-		ok(`[{"iid":3,"state":"merged"}]`),
-	)
-
-	merged, failure := client.MergedSinceTag(pathauto(t), "1.0.0")
-	if failure != nil {
-		t.Fatalf("unexpected failure: %v", failure)
-	}
-	if len(merged) != 1 || merged[0].IID != 3 {
-		t.Errorf("got %+v", merged)
-	}
-	if url := transport.urls()[1]; !strings.Contains(url, "updated_after=2026-06-12T10%3A00%3A00Z") {
-		t.Errorf("requested %q, want the tag's date", url)
-	}
-}
-
-func TestMergedSinceFiltersOnMergedState(t *testing.T) {
-	client, transport := clientWith("", ok(`[]`))
-
-	since := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	if _, failure := client.MergedSince(pathauto(t), since); failure != nil {
-		t.Fatalf("unexpected failure: %v", failure)
-	}
-	url := transport.urls()[0]
-	for _, want := range []string{"state=merged", "scope=all", "updated_after=2026-01-02T03%3A04%3A05Z"} {
-		if !strings.Contains(url, want) {
-			t.Errorf("requested %q, missing %q", url, want)
-		}
 	}
 }
 

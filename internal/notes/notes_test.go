@@ -51,44 +51,89 @@ func itoa(n int) string {
 	return string(digits)
 }
 
-// The newest dated tag is the boundary.
-func TestTheLatestTagIsTheNewestDatedOne(t *testing.T) {
-	latest, found := LatestTag([]gitlab.Tag{
+// Tags are asked about newest first, so the first one in the branch's history
+// is the boundary.
+func TestTagsAreOrderedNewestFirst(t *testing.T) {
+	ordered := TagsNewestFirst([]gitlab.Tag{
 		{Name: "1.0.0", CreatedAt: at("2025-01-04")},
 		{Name: "2.0.0", CreatedAt: at("2026-03-11")},
 		{Name: "1.5.0", CreatedAt: at("2025-09-30")},
 	})
 
-	if !found || latest.Name != "2.0.0" {
-		t.Errorf("got %q (%v)", latest.Name, found)
+	names := []string{}
+	for _, tag := range ordered {
+		names = append(names, tag.Name)
+	}
+	if strings.Join(names, ",") != "2.0.0,1.5.0,1.0.0" {
+		t.Errorf("got %v", names)
 	}
 }
 
-// A tag with no resolvable date cannot serve as a "since" boundary, so it is
-// skipped rather than ordered last — picking it would draft a range nobody
-// asked for.
-func TestAnUndatedTagIsNotABoundary(t *testing.T) {
-	latest, found := LatestTag([]gitlab.Tag{
-		{Name: "8.x-1.0"},
-		{Name: "1.0.0", CreatedAt: at("2025-01-04")},
-	})
-	if !found || latest.Name != "1.0.0" {
-		t.Errorf("got %q (%v)", latest.Name, found)
+// A tag with no resolvable date cannot be placed, so it is left out rather
+// than ordered last.
+func TestAnUndatedTagIsLeftOut(t *testing.T) {
+	ordered := TagsNewestFirst([]gitlab.Tag{{Name: "8.x-1.0"}, {Name: "1.0.0", CreatedAt: at("2025-01-04")}})
+	if len(ordered) != 1 || ordered[0].Name != "1.0.0" {
+		t.Errorf("got %+v", ordered)
+	}
+	if len(TagsNewestFirst([]gitlab.Tag{{Name: "8.x-1.0"}})) != 0 || len(TagsNewestFirst(nil)) != 0 {
+		t.Error("an undated tag was kept")
+	}
+}
+
+// The newest release line, whatever order GitLab lists branches in, and the
+// default branch only when nothing is shaped like a release line.
+func TestTheReleaseBranchIsTheNewestReleaseLine(t *testing.T) {
+	for name, scene := range map[string]struct {
+		branches []string
+		want     string
+	}{
+		// liquid_voting: main is still at 1.0.0.
+		"semantic minors":           {[]string{"main", "1.0.x", "2.1.x", "2-stale-vote-form", "2.0.x"}, "2.1.x"},
+		"a minor beats a major":     {[]string{"2.x", "2.1.x"}, "2.1.x"},
+		"a later major":             {[]string{"2.1.x", "3.0.x", "2.10.x"}, "3.0.x"},
+		"minors compare as numbers": {[]string{"2.9.x", "2.10.x"}, "2.10.x"},
+		"semantic beats legacy":     {[]string{"8.x-1.x", "1.0.x"}, "1.0.x"},
+		"legacy by core":            {[]string{"7.x-2.x", "8.x-1.x"}, "8.x-1.x"},
+		"legacy by major":           {[]string{"8.x-1.x", "8.x-2.x"}, "8.x-2.x"},
+		"nothing release-shaped":    {[]string{"main", "feature"}, "main"},
+	} {
+		if got := ReleaseBranch(scene.branches, "main"); got != scene.want {
+			t.Errorf("%s: got %q, want %q", name, got, scene.want)
+		}
+	}
+}
+
+// What landed decides, whichever way it landed: a merge commit, a squash
+// commit, or a fast-forward of the head.
+func TestOnlyMergeRequestsThatLandedInTheRangeAreKept(t *testing.T) {
+	merged := []gitlab.MergeRequest{
+		// liquid_voting: !2 is in 2.1.1, !3 came after it.
+		{IID: 2, SquashCommitSHA: "21890d92", HeadSHA: "cbda7e31"},
+		{IID: 3, SquashCommitSHA: "5eddb0a8", HeadSHA: "a5a8ddae"},
+		{IID: 4, MergeCommitSHA: "merge4", HeadSHA: "head4"},
+		{IID: 5, HeadSHA: "head5"},
+		{IID: 6},
 	}
 
-	// And nothing but undated tags is no boundary at all.
-	if _, found := LatestTag([]gitlab.Tag{{Name: "8.x-1.0"}, {Name: "8.x-1.1"}}); found {
-		t.Error("an undated tag was used as a boundary")
+	kept := InHistory(merged, []string{"5eddb0a8", "merge4", "head5"})
+
+	iids := []int{}
+	for _, mergeRequest := range kept {
+		iids = append(iids, mergeRequest.IID)
 	}
-	if _, found := LatestTag(nil); found {
-		t.Error("an empty tag list produced a boundary")
+	if len(iids) != 3 || iids[0] != 3 || iids[1] != 4 || iids[2] != 5 {
+		t.Errorf("kept %v, want [3 4 5]", iids)
+	}
+	if len(InHistory(merged, nil)) != 0 {
+		t.Error("an empty range kept something")
 	}
 }
 
 // Bot merge requests are the homogeneous noise, so they go under one heading;
 // everything else is listed individually.
 func TestBotWorkIsCompressedAndEverythingElseIsListed(t *testing.T) {
-	draft := aGenerator().Generate("pathauto",
+	draft := aGenerator().Generate("pathauto", "1.x",
 		gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true,
 		[]gitlab.MergeRequest{
 			byBot(101, "Automated Project Update Bot fixes"),
@@ -96,7 +141,7 @@ func TestBotWorkIsCompressedAndEverythingElseIsListed(t *testing.T) {
 			byBot(103, "Automated Project Update Bot fixes"),
 		})
 
-	if !strings.HasPrefix(draft, "## pathauto — since 1.5.0 (2026-03-11)") {
+	if !strings.HasPrefix(draft, "## pathauto — 1.x since 1.5.0 (2026-03-11)") {
 		t.Errorf("heading:\n%s", draft)
 	}
 
@@ -127,7 +172,7 @@ func TestBotWorkIsCompressedAndEverythingElseIsListed(t *testing.T) {
 // note is pasted into a public node, and an unattributed line is somebody's
 // work with their name taken off it.
 func TestAnEntryLinksAndAttributes(t *testing.T) {
-	draft := aGenerator().Generate("pathauto",
+	draft := aGenerator().Generate("pathauto", "1.x",
 		gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true,
 		[]gitlab.MergeRequest{byPerson(102, "Fix the token cache invalidation", "someone")})
 
@@ -140,14 +185,14 @@ func TestAnEntryLinksAndAttributes(t *testing.T) {
 
 // A heading with only one kind of work does not print an empty section.
 func TestAGroupWithNothingInItIsNotPrinted(t *testing.T) {
-	onlyBot := aGenerator().Generate("pathauto",
+	onlyBot := aGenerator().Generate("pathauto", "1.x",
 		gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true,
 		[]gitlab.MergeRequest{byBot(101, "Automated Project Update Bot fixes")})
 	if strings.Contains(onlyBot, "### Changes") {
 		t.Errorf("an empty Changes heading was printed:\n%s", onlyBot)
 	}
 
-	onlyPeople := aGenerator().Generate("pathauto",
+	onlyPeople := aGenerator().Generate("pathauto", "1.x",
 		gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true,
 		[]gitlab.MergeRequest{byPerson(102, "Fix it", "someone")})
 	if strings.Contains(onlyPeople, "### Compatibility updates") {
@@ -158,13 +203,13 @@ func TestAGroupWithNothingInItIsNotPrinted(t *testing.T) {
 // A project with no tag drafts its whole history, and says so — otherwise the
 // draft reads as "everything since some release" and there was no release.
 func TestAProjectWithNoTagDraftsItsWholeHistoryAndSaysSo(t *testing.T) {
-	draft := aGenerator().Generate("pathauto", gitlab.Tag{}, false,
+	draft := aGenerator().Generate("pathauto", "1.x", gitlab.Tag{}, false,
 		[]gitlab.MergeRequest{byPerson(1, "The first thing", "someone")})
 
-	if !strings.Contains(draft, "full merged history (no previous tag)") {
+	if !strings.Contains(draft, "1.x, full merged history (no previous tag)") {
 		t.Errorf("heading:\n%s", draft)
 	}
-	if !strings.Contains(draft, "covers every merged merge request") {
+	if !strings.Contains(draft, "every merge request merged into it") {
 		t.Errorf("it did not say what the list covers:\n%s", draft)
 	}
 	if !strings.Contains(draft, "!1") {
@@ -175,17 +220,17 @@ func TestAProjectWithNoTagDraftsItsWholeHistoryAndSaysSo(t *testing.T) {
 // Nothing merged is a statement, not an empty draft: "nothing since 1.5.0" and
 // "nothing ever" are different facts and a blank page is neither.
 func TestNothingMergedSaysWhichKindOfNothing(t *testing.T) {
-	sinceTag := aGenerator().Generate("pathauto",
+	sinceTag := aGenerator().Generate("pathauto", "1.x",
 		gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true, nil)
-	if !strings.Contains(sinceTag, "merged since tag 1.5.0") {
+	if !strings.Contains(sinceTag, "merged into 1.x since tag 1.5.0") {
 		t.Errorf("got:\n%s", sinceTag)
 	}
 	if strings.Contains(sinceTag, "###") {
 		t.Errorf("an empty draft printed headings:\n%s", sinceTag)
 	}
 
-	untagged := aGenerator().Generate("pathauto", gitlab.Tag{}, false, nil)
-	if !strings.Contains(untagged, "merged in this project") {
+	untagged := aGenerator().Generate("pathauto", "1.x", gitlab.Tag{}, false, nil)
+	if !strings.Contains(untagged, "merged into 1.x.") {
 		t.Errorf("got:\n%s", untagged)
 	}
 	if strings.Contains(untagged, "since tag") {
@@ -193,10 +238,10 @@ func TestNothingMergedSaysWhichKindOfNothing(t *testing.T) {
 	}
 }
 
-// A tag from somewhere other than LatestTag may carry no date, and a heading
+// A tag from somewhere other than TagsNewestFirst may carry no date, and a heading
 // claiming one nobody has is worse than one saying so.
 func TestAHeadingNeverInventsADate(t *testing.T) {
-	draft := aGenerator().Generate("pathauto", gitlab.Tag{Name: "8.x-1.0"}, true, nil)
+	draft := aGenerator().Generate("pathauto", "1.x", gitlab.Tag{Name: "8.x-1.0"}, true, nil)
 
 	if !strings.Contains(draft, "since 8.x-1.0 (date unknown)") {
 		t.Errorf("got:\n%s", draft)
@@ -215,7 +260,7 @@ func TestClassificationHereIsAuthorOnly(t *testing.T) {
 		SourceBranch: "some-other-branch",
 	}
 
-	draft := aGenerator().Generate("pathauto",
+	draft := aGenerator().Generate("pathauto", "1.x",
 		gitlab.Tag{Name: "1.5.0", CreatedAt: at("2026-03-11")}, true,
 		[]gitlab.MergeRequest{onAnotherBranch})
 
