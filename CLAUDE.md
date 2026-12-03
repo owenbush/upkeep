@@ -1290,6 +1290,15 @@ and was learned the hard way.
   default branch — liquid_voting's is `main`, still at 1.0.0 — and the
   heading names it, because 2.0.x and 2.1.x give different answers. All
   anonymous: the commits endpoint takes a revision range in `ref_name`.
+- **Release notes have two renderings of one `notes.Draft`.** Markdown is
+  the default and whole (heading, notice, sections). `--format=html` is the
+  drupal.org release node's body only: `h3`/`ul`/`li`/`a`, the subset of
+  drupal.org's allowed tags it needs (anything else is stripped there), every
+  GitLab string `html.EscapeString`ed, links only for http(s) URLs. The
+  heading is left out — drupal.org shows project, version and date — and
+  goes to stderr (`Draft.Context`); nothing merged is an empty stdout.
+  `release` always prints HTML, since the release node is the one place its
+  notes are pasted.
 - **`release` pushes refs, not a working copy** (#87). The commit is already
   on drupal.org, so `adapter.ReleasePusher` fetches exactly that one commit
   (`--depth=1 --filter=tree:0`, by full SHA, which GitLab serves anonymously)
