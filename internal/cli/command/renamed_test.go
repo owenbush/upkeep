@@ -23,6 +23,10 @@ var renamedCommands = map[string]string{
 	"needs-work": "mr:needs-work",
 	"dev":        "env:dev",
 	"exec":       "env:exec",
+	// Plural lists, singular namespaces: modules lists, module:* acts.
+	"modules:add":     "module:add",
+	"modules:track":   "module:cores",
+	"modules:untrack": "module:remove",
 }
 
 // Each old name is still a command, hidden, and the same command as the new
@@ -67,8 +71,10 @@ func TestAnOldNameSaysTheNewOneOnStderr(t *testing.T) {
 		switch oldName {
 		case "merge":
 			args = []string{oldName, "--fast-lane", "--cockpit=" + notACockpit}
-		case "notes", "dev":
+		case "notes", "dev", "modules:untrack", "modules:track":
 			args = []string{oldName, "pathauto", "--cockpit=" + notACockpit}
+		case "modules:add":
+			args = []string{oldName, "--cockpit=" + notACockpit}
 		case "exec":
 			args = []string{oldName, "pathauto", "--cockpit=" + notACockpit, "--", "true"}
 		}

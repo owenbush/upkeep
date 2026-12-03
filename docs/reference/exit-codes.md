@@ -19,7 +19,7 @@ Consequences worth knowing:
 
 - **No GitLab token exits 2** — from every command that needs one
   (`api:probe`, `mr:check`, `mr:review`, `dashboard`, `mr:merge`, `release:notes`, `issue`,
-  `mr:needs-work`, `modules:add`), because no credential means no verdict was
+  `mr:needs-work`, `module:add`), because no credential means no verdict was
   produced. The one deliberate exception is `patches`, whose token-less mode
   is documented and degraded rather than broken: it warns once, scans without
   cross-referencing merge requests, and still exits 0.
@@ -35,7 +35,7 @@ Consequences worth knowing:
   from a genuinely unchecked MR, and enough to make the fast-lane gate withhold
   a merge for a reason invisible to you.
 - A command that could not write what it was asked to write **fails** rather
-  than printing success — `init` and `modules:add` in particular. Every file
+  than printing success — `init` and `module:add` in particular. Every file
   Upkeep produces is written to a temporary file and renamed into place, so a
   reader never sees a half-written registry and a failed write is never
   reported as a completed one.

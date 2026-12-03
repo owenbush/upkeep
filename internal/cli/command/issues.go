@@ -353,7 +353,7 @@ func issuesSummary(
 		} else {
 			segments = append(segments, "no cached MRs — "+module+
 				" is not on the dashboard's watchlist, so the CONTRIBUTION column stays empty; "+
-				"`upkeep modules:add` to watch it")
+				"`upkeep module:add` to watch it")
 		}
 	}
 

@@ -126,6 +126,9 @@ func NewRoot(surface Surface) *cobra.Command {
 		renamed("needs-work", NewNeedsWork(clients, surface.Browser)),
 		renamed("dev", NewDev(engines)),
 		renamed("exec", NewExec(engines)),
+		renamed("modules:add", NewModulesAdd(clients, surface.Prompts)),
+		renamed("modules:track", NewModulesTrack()),
+		renamed("modules:untrack", NewModulesUntrack()),
 	)
 
 	return root

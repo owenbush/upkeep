@@ -40,10 +40,10 @@ Conventions worth knowing before the list:
 | [`issue:unassign`](#upkeep-issueunassign) | Unassign users from an issue (default: you) |
 | [`issue:unlabel`](#upkeep-issueunlabel) | Remove labels from an issue |
 | [`issues`](#upkeep-issues) | List a module's open drupal.org issues and what has been contributed to each |
+| [`module:add`](#upkeep-moduleadd) | Register maintained modules from your git.drupalcode.org project memberships |
+| [`module:cores`](#upkeep-modulecores) | Show or change which Drupal core majors a registered module is checked against |
+| [`module:remove`](#upkeep-moduleremove) | Remove a module from the cockpit registry, so the survey commands stop covering it |
 | [`modules`](#upkeep-modules) | List the modules registered in the cockpit module registry |
-| [`modules:add`](#upkeep-modulesadd) | Register maintained modules from your git.drupalcode.org project memberships |
-| [`modules:track`](#upkeep-modulestrack) | Change which Drupal core majors a registered module is tracked for |
-| [`modules:untrack`](#upkeep-modulesuntrack) | Stop watching a module: remove its entry from the cockpit module registry |
 | [`mr:check`](#upkeep-mrcheck) | Run one merge request through the full isolated check flow |
 | [`mr:checkout`](#upkeep-mrcheckout) | Check out a merge request's own branch to work on it, with the remote to push back |
 | [`mr:logs`](#upkeep-mrlogs) | Print the logs of a merge request's failed CI jobs |
@@ -98,10 +98,10 @@ program reads.
 | [`issue:unassign`](#upkeep-issueunassign) | drupal.org | **yes** | – | – | – |
 | [`issue:unlabel`](#upkeep-issueunlabel) | drupal.org | **yes** | – | – | – |
 | [`issues`](#upkeep-issues) | nothing | – | yes | – | – |
+| [`module:add`](#upkeep-moduleadd) | the cockpit | **yes** | – | – | – |
+| [`module:cores`](#upkeep-modulecores) | the cockpit | – | – | – | – |
+| [`module:remove`](#upkeep-moduleremove) | the cockpit | – | – | – | removes the module's entry, and its core list is recorded nowhere else |
 | [`modules`](#upkeep-modules) | nothing | – | – | – | – |
-| [`modules:add`](#upkeep-modulesadd) | the cockpit | **yes** | – | – | – |
-| [`modules:track`](#upkeep-modulestrack) | the cockpit | – | – | – | – |
-| [`modules:untrack`](#upkeep-modulesuntrack) | the cockpit | – | – | – | removes the module's entry, and its core list is recorded nowhere else |
 | [`mr:check`](#upkeep-mrcheck) | an environment | – | yes | yes | force-updates the managed mr-<iid> branch, and overwrites the database with --fixture |
 | [`mr:checkout`](#upkeep-mrcheckout) | your working copy | – | – | – | – |
 | [`mr:logs`](#upkeep-mrlogs) | nothing | – | – | – | – |
@@ -668,35 +668,19 @@ Changes **nothing**; `--json` for one JSON document on stdout.
 | `--status=STATUS` | Only this status: active, review, needs-work, rtbc, postponed (default: every open status) |
 | `--unclaimed` | Only issues nobody has contributed to yet — the work that has not started |
 
-## `upkeep modules`
-
-List the modules registered in the cockpit module registry
-
-```
-upkeep modules [flags]
-```
-
-Changes **nothing**.
-
-**Options**
-
-| Option | What it does |
-| --- | --- |
-| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
-
-## `upkeep modules:add`
+## `upkeep module:add`
 
 Lists the projects you are a member of on git.drupalcode.org and registers
 the ones you choose, so the survey commands cover them.
 
-  upkeep modules:add                    pick from your memberships
-  upkeep modules:add token pathauto     register these without prompting
-  upkeep modules:add --core-versions=10,11
+  upkeep module:add                    pick from your memberships
+  upkeep module:add token pathauto     register these without prompting
+  upkeep module:add --core-versions=10,11
 
 Reads GitLab and writes registry.yml, and nothing else.
 
 ```
-upkeep modules:add [module...] [flags]
+upkeep module:add [module...] [flags]
 ```
 
 Changes **the cockpit**; needs a GitLab token.
@@ -708,26 +692,26 @@ Changes **the cockpit**; needs a GitLab token.
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
 | `--core-versions=CORE-VERSIONS` | Comma-separated core majors the new entries track (e.g. "10,11") Default: `11`. |
 
-## `upkeep modules:track`
+## `upkeep module:cores`
 
 Changes the core_versions of a module already in the registry, so the cores a
 module is checked against are a command rather than a file edit.
 
-  upkeep modules:track jumplinks           what it tracks today
-  upkeep modules:track jumplinks 12        track core 12 as well
-  upkeep modules:track jumplinks --remove=10
-  upkeep modules:track jumplinks --set=12,11
+  upkeep module:cores jumplinks           what it tracks today
+  upkeep module:cores jumplinks 12        track core 12 as well
+  upkeep module:cores jumplinks --remove=10
+  upkeep module:cores jumplinks --set=12,11
 
 Cores named as arguments are appended, so the first entry — the core a command
 targets when --version is omitted — does not move unless you say so. --set
 replaces the whole list in the order you give it, which is how that default
 changes.
 
-Writes registry.yml, and nothing else. Use `upkeep modules:add` to register a
+Writes registry.yml, and nothing else. Use `upkeep module:add` to register a
 module that has no entry yet.
 
 ```
-upkeep modules:track <module> [core...] [flags]
+upkeep module:cores <module> [core...] [flags]
 ```
 
 Changes **the cockpit**.
@@ -740,25 +724,41 @@ Changes **the cockpit**.
 | `--remove=REMOVE` | Comma-separated core majors to stop tracking (e.g. "10") |
 | `--set=SET` | Comma-separated core majors to track, replacing the list; the first is the default (e.g. "12,11") |
 
-## `upkeep modules:untrack`
+## `upkeep module:remove`
 
 Removes a module's registry entry, so the survey commands stop covering it.
 
-  upkeep modules:untrack jumplinks
+  upkeep module:remove jumplinks
 
 Nothing on disk is removed and nothing stops working: the registry is a
-watchlist, not a gate, so `check`, `review`, `dev` and the rest still take the
+watchlist, not a gate, so `check`, `mr:check`, `mr:review`, `env:dev` and the rest still take the
 module by name. What changes is that `dashboard`, `patches`, `modules`,
 `status` and `prune` no longer iterate it.
 
 To reclaim its environments and cached results, run `upkeep prune`. To change
-which cores it tracks rather than stop watching it, run `upkeep modules:track`.
+which cores it tracks rather than stop watching it, run `upkeep module:cores`.
 
 ```
-upkeep modules:untrack <module> [flags]
+upkeep module:remove <module> [flags]
 ```
 
 Changes **the cockpit**. Careful: it removes the module's entry, and its core list is recorded nowhere else.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+
+## `upkeep modules`
+
+List the modules registered in the cockpit module registry
+
+```
+upkeep modules [flags]
+```
+
+Changes **nothing**.
 
 **Options**
 

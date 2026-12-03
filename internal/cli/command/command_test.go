@@ -266,10 +266,10 @@ func TestModulesListsTheRegistryAndNamesTheCommandThatFillsIt(t *testing.T) {
 	if code != workflow.OK {
 		t.Fatalf("exit %d", code)
 	}
-	if !strings.Contains(stdout, "upkeep modules:add") {
+	if !strings.Contains(stdout, "upkeep module:add") {
 		t.Errorf("an empty registry did not name the command that fills it: %q", stdout)
 	}
-	// And not the path: modules:add is what knows how to find what you
+	// And not the path: module:add is what knows how to find what you
 	// maintain, and it reports a missing credential properly.
 	if strings.Contains(stdout, cockpit.RegistryFilename) {
 		t.Errorf("an empty registry sent somebody to edit a file: %q", stdout)

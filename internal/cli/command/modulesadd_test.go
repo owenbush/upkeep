@@ -106,7 +106,7 @@ func TestModulesAddRegistersWhatWasNamed(t *testing.T) {
 	scene := memberOf(t, someMemberships)
 
 	code, _, stderr := runModulesAddCommand(t, scene, scriptedPrompt{},
-		"modules:add", "token", "field_helper", "--cockpit="+root)
+		"module:add", "token", "field_helper", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -141,7 +141,7 @@ func TestModulesAddTracksTheGivenCores(t *testing.T) {
 	scene := memberOf(t, someMemberships)
 
 	code, _, stderr := runModulesAddCommand(t, scene, scriptedPrompt{},
-		"modules:add", "token", "--core-versions= 10 , 11 ", "--cockpit="+root)
+		"module:add", "token", "--core-versions= 10 , 11 ", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -158,7 +158,7 @@ func TestModulesAddRefusesAnEmptyCoreList(t *testing.T) {
 	scene := memberOf(t, someMemberships)
 
 	code, _, stderr := runModulesAddCommand(t, scene, scriptedPrompt{},
-		"modules:add", "token", "--core-versions=, ,", "--cockpit="+root)
+		"module:add", "token", "--core-versions=, ,", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -179,7 +179,7 @@ func TestModulesAddRefusesAModuleYouDoNotMaintain(t *testing.T) {
 	scene := memberOf(t, someMemberships)
 
 	code, _, stderr := runModulesAddCommand(t, scene, scriptedPrompt{},
-		"modules:add", "token", "views", "--cockpit="+root)
+		"module:add", "token", "views", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -201,7 +201,7 @@ func TestModulesAddAcceptsANameAlreadyRegistered(t *testing.T) {
 	scene := memberOf(t, someMemberships)
 
 	code, _, stderr := runModulesAddCommand(t, scene, scriptedPrompt{},
-		"modules:add", "pathauto", "token", "--cockpit="+root)
+		"module:add", "pathauto", "token", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -223,7 +223,7 @@ func TestModulesAddSaysWhenThereIsNothingToAdd(t *testing.T) {
 	scene := memberOf(t, `[{"id":2,"path":"pathauto","path_with_namespace":"project/pathauto"}]`)
 
 	code, _, stderr := runModulesAddCommand(t, scene, scriptedPrompt{interactive: true},
-		"modules:add", "--cockpit="+root)
+		"module:add", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -241,7 +241,7 @@ func TestModulesAddOffersTheUnregisteredMemberships(t *testing.T) {
 
 	code, _, stderr := runModulesAddCommand(t, scene, scriptedPrompt{
 		interactive: true, answers: []string{"field_helper"}, asked: &asked,
-	}, "modules:add", "--cockpit="+root)
+	}, "module:add", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -266,7 +266,7 @@ func TestModulesAddChangesNothingWhenNothingIsChosen(t *testing.T) {
 	scene := memberOf(t, someMemberships)
 
 	code, _, stderr := runModulesAddCommand(t, scene, scriptedPrompt{interactive: true},
-		"modules:add", "--cockpit="+root)
+		"module:add", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -286,7 +286,7 @@ func TestModulesAddRefusesToGuessWithNoTerminal(t *testing.T) {
 	scene := memberOf(t, someMemberships)
 
 	code, _, stderr := runModulesAddCommand(t, scene, scriptedPrompt{},
-		"modules:add", "--cockpit="+root)
+		"module:add", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -308,7 +308,7 @@ func TestModulesAddNeedsACredential(t *testing.T) {
 		Issues: noIssues{}, Prompts: noPrompts, Volumes: noVolumes{}, Sizer: noSizer,
 		Browser: cli.NoBrowser{},
 	})
-	code, _, stderr := invokeWith(t, root2, "modules:add", "token", "--cockpit="+root)
+	code, _, stderr := invokeWith(t, root2, "module:add", "token", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -326,7 +326,7 @@ func TestModulesAddReportsAFailedListing(t *testing.T) {
 	scene.status = http.StatusInternalServerError
 
 	code, _, stderr := runModulesAddCommand(t, scene, scriptedPrompt{},
-		"modules:add", "token", "--cockpit="+root)
+		"module:add", "token", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -355,7 +355,7 @@ func TestModulesAddNeverClaimsAWriteThatFailed(t *testing.T) {
 	}
 
 	code, _, stderr := runModulesAddCommand(t, scene, scriptedPrompt{},
-		"modules:add", "token", "--cockpit="+root)
+		"module:add", "token", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Errorf("exit %d", code)
@@ -379,7 +379,7 @@ func TestModulesAddOffersTheMembershipsInOrder(t *testing.T) {
 		Prompts: func(*cobra.Command) cli.Prompt { return offered },
 		Volumes: noVolumes{}, Sizer: noSizer, Browser: cli.NoBrowser{},
 	})
-	if code, _, stderr := invokeWith(t, tree, "modules:add", "--cockpit="+root); code != workflow.OK {
+	if code, _, stderr := invokeWith(t, tree, "module:add", "--cockpit="+root); code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
 
@@ -411,7 +411,7 @@ func TestModulesAddRecordsThePathGitlabGave(t *testing.T) {
 	scene := memberOf(t, someMemberships)
 
 	code, _, stderr := runModulesAddCommand(t, scene, scriptedPrompt{},
-		"modules:add", "nested", "--cockpit="+root)
+		"module:add", "nested", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)

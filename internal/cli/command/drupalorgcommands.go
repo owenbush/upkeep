@@ -34,7 +34,7 @@ import (
 //     so a bare number names *something* on both sides.
 //   - **Whether anybody meant it.** The commands that post on drupal.org under
 //     the maintainer's name — fork, get-access, the assign family, the label
-//     family — go through the same gate as `publish`: a terminal, or `--yes`.
+//     family — go through the same gate as `issue:publish`: a terminal, or `--yes`.
 //     They are slash commands on a work item, which is a comment a contributor
 //     reads. setup-remote and the fork checkout act locally, and are not
 //     gated.

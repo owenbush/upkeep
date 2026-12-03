@@ -52,7 +52,7 @@ will want next:
 
 **`issue:publish` works out which environment holds the branch**, so `--version` is
 optional there and only needed to break a tie. The others still default the
-core to the first entry in the module's `core_versions`, and `modules:track`
+core to the first entry in the module's `core_versions`, and `module:cores`
 appends — precisely so adding core 12 does not silently retarget your bare
 `upkeep check` — so a module tracking `["11", "12"]` defaults to 11 while you
 work in the 12 environment. Pass `--version` to `check` and `env:path` or they

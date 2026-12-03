@@ -375,12 +375,12 @@ func TestTrackCompletionOffersTheCoresBuiltHere(t *testing.T) {
 	}
 }
 
-// modules:track completes the module first, the built cores after it, and
+// module:cores completes the module first, the built cores after it, and
 // --remove from what the module tracks today — the opposite question, so the
 // opposite source.
 func TestTrackCompletionWiresEachPositionToItsOwnQuestion(t *testing.T) {
 	root := aCompletableCockpit(t)
-	cmd := &cobra.Command{Use: "modules:track"}
+	cmd := &cobra.Command{Use: "module:cores"}
 	AddCockpit(cmd)
 	AddProjectsRoot(cmd)
 	cmd.Flags().String(FlagRemove, "", "")
@@ -433,7 +433,7 @@ func TestTrackCompletionIsSilentWhenNothingCanBeRead(t *testing.T) {
 // so offering it would be offering the next refusal.
 func TestWatchedModuleCompletionOffersOnlyTheRegistry(t *testing.T) {
 	root := aCompletableCockpit(t)
-	cmd := &cobra.Command{Use: "modules:untrack"}
+	cmd := &cobra.Command{Use: "module:remove"}
 	AddCockpit(cmd)
 	AddProjectsRoot(cmd)
 	AddWatchedModuleCompletion(cmd)

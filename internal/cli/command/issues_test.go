@@ -314,7 +314,7 @@ func TestIssuesSaysWhyTheContributionColumnIsEmpty(t *testing.T) {
 	if strings.Contains(derived, "dashboard --refresh=pathauto") {
 		t.Errorf("an unwatched module was sent to a command that refuses it:\n%s", derived)
 	}
-	if !strings.Contains(derived, "modules:add") {
+	if !strings.Contains(derived, "module:add") {
 		t.Errorf("it does not say how to watch it:\n%s", derived)
 	}
 }

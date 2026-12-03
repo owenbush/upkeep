@@ -24,16 +24,16 @@ import (
 // unless EnablePrefixMatching is set, and it is not set anywhere here.
 //
 // The gap between reading a merge request and working on one. `check` and
-// `review` exist to answer "is this contribution good", and both put the
+// `mr:review` exist to answer "is this contribution good", and both put the
 // working copy on the managed mr-<iid> branch — force-updated on every apply,
-// refused by `publish`, so a commit on it is a commit waiting to be destroyed.
+// refused by `issue:publish`, so a commit on it is a commit waiting to be destroyed.
 // Taking a merge request *further* needed its source branch, and getting that
 // meant knowing three things upkeep already knows and the operator should not
 // have to: that the branch lives on an issue fork rather than the project,
 // which fork, and what URL GitLab will accept a push to.
 //
 // So it does what the manual sequence did — resolve the fork, add the remote,
-// fetch the branch, check it out — and ends by printing the `publish` that
+// fetch the branch, check it out — and ends by printing the `issue:publish` that
 // sends the work back.
 //
 // **It does not ask whether the code declares the target core**, which is the
@@ -97,7 +97,7 @@ func runCheckout(
 
 	// Reading is enough to resolve all of this, and a token is not required to
 	// look: the fork, the branch and the push URL are all public. The push
-	// itself is `publish`'s business and needs an SSH key, not a token.
+	// itself is `issue:publish`'s business and needs an SSH key, not a token.
 	client := cli.ReadingClient(cmd, clients)
 
 	project, failure := client.Project(module.Project)
@@ -180,7 +180,7 @@ type mergeRequestOrigin struct {
 //
 // The fork is resolved through the fork map rather than by looking the source
 // project up by id, because the id alone does not say which issue it belongs
-// to — and the issue is what names the remote and what `publish` is given.
+// to — and the issue is what names the remote and what `issue:publish` is given.
 func mergeRequestSource(
 	client *gitlab.Client, project gitlab.Project, mergeRequest gitlab.MergeRequest,
 ) (mergeRequestOrigin, error) {
@@ -255,7 +255,7 @@ func mergeRequestSource(
 // core, and publish is the one command that works that out for itself.
 //
 // Which line depends on where the branch lives. An issue fork has an issue, so
-// `publish` can open or update a merge request against it. A branch on the
+// `issue:publish` can open or update a merge request against it. A branch on the
 // project itself has no issue to publish against, and the merge request is
 // already open on it — so pushing the branch is the whole job, and naming a
 // command that would refuse would be worse than naming git.

@@ -13,7 +13,7 @@ import (
 func TestModulesUntrackRemovesTheEntry(t *testing.T) {
 	root := aTrackingCockpit(t)
 
-	code, stdout, stderr := invoke(t, "modules:untrack", "pathauto", "--cockpit="+root)
+	code, stdout, stderr := invoke(t, "module:remove", "pathauto", "--cockpit="+root)
 
 	if code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
@@ -32,7 +32,7 @@ func TestModulesUntrackLeavesEveryOtherEntryAlone(t *testing.T) {
 	root := aTrackingCockpit(t)
 
 	if code, _, stderr := invoke(t,
-		"modules:untrack", "pathauto", "--cockpit="+root); code != workflow.OK {
+		"module:remove", "pathauto", "--cockpit="+root); code != workflow.OK {
 		t.Fatalf("exit %d (%s)", code, stderr)
 	}
 
@@ -51,7 +51,7 @@ func TestModulesUntrackLeavesEveryOtherEntryAlone(t *testing.T) {
 func TestModulesUntrackSaysWhatItDidAndDidNotDo(t *testing.T) {
 	root := aTrackingCockpit(t)
 
-	_, _, stderr := invoke(t, "modules:untrack", "pathauto", "--cockpit="+root)
+	_, _, stderr := invoke(t, "module:remove", "pathauto", "--cockpit="+root)
 
 	for _, want := range []string{
 		"no longer watched", // what changed
@@ -69,14 +69,14 @@ func TestModulesUntrackSaysWhatItDidAndDidNotDo(t *testing.T) {
 // that restores them.
 //
 // They are a judgement somebody made and the registry was the only place they
-// lived — GitLab holds the project path, so `modules:add` gets that from the
+// lived — GitLab holds the project path, so `module:add` gets that from the
 // authority, but nothing anywhere else knows which cores were being tracked.
 func TestModulesUntrackReportsTheCoresItRemoved(t *testing.T) {
 	root := aTrackingCockpit(t)
 
-	_, _, stderr := invoke(t, "modules:untrack", "pathauto", "--cockpit="+root)
+	_, _, stderr := invoke(t, "module:remove", "pathauto", "--cockpit="+root)
 
-	if !strings.Contains(stderr, "upkeep modules:add pathauto --core-versions=10,11") {
+	if !strings.Contains(stderr, "upkeep module:add pathauto --core-versions=10,11") {
 		t.Errorf("the report did not carry the cores it removed: %q", stderr)
 	}
 }
@@ -86,7 +86,7 @@ func TestModulesUntrackReportsTheCoresItRemoved(t *testing.T) {
 func TestModulesUntrackRefusesAModuleWithNoEntry(t *testing.T) {
 	root := aTrackingCockpit(t)
 
-	code, _, stderr := invoke(t, "modules:untrack", "token", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:remove", "token", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -109,7 +109,7 @@ func TestModulesUntrackMayEmptyTheRegistry(t *testing.T) {
 
 	for _, module := range []string{"jumplinks", "pathauto"} {
 		if code, _, stderr := invoke(t,
-			"modules:untrack", module, "--cockpit="+root); code != workflow.OK {
+			"module:remove", module, "--cockpit="+root); code != workflow.OK {
 			t.Fatalf("%s: exit %d (%s)", module, code, stderr)
 		}
 	}
@@ -123,7 +123,7 @@ func TestModulesUntrackMayEmptyTheRegistry(t *testing.T) {
 	if code != workflow.OK {
 		t.Fatalf("the emptied registry broke `modules`: exit %d (%s)", code, stderr)
 	}
-	if !strings.Contains(stdout, "upkeep modules:add") {
+	if !strings.Contains(stdout, "upkeep module:add") {
 		t.Errorf("got %q", stdout)
 	}
 }
@@ -141,7 +141,7 @@ func TestModulesUntrackReportsARegistryItCannotWrite(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(root, 0o755) })
 
-	code, _, stderr := invoke(t, "modules:untrack", "pathauto", "--cockpit="+root)
+	code, _, stderr := invoke(t, "module:remove", "pathauto", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -151,7 +151,7 @@ func TestModulesUntrackReportsARegistryItCannotWrite(t *testing.T) {
 	}
 }
 
-// modules:track refuses to empty a module's core list, and the command it
+// module:cores refuses to empty a module's core list, and the command it
 // names for doing that deliberately is one that runs.
 //
 // Scraped and executed rather than compared, for the same reason as the
@@ -161,7 +161,7 @@ func TestTheCommandAnEmptiedCoreListNamesIsOneThatWorks(t *testing.T) {
 	root := aTrackingCockpit(t)
 
 	code, _, stderr := invoke(t,
-		"modules:track", "pathauto", "--remove=10,11", "--cockpit="+root)
+		"module:cores", "pathauto", "--remove=10,11", "--cockpit="+root)
 
 	if code != workflow.Infrastructure {
 		t.Fatalf("exit %d, want %d", code, workflow.Infrastructure)
@@ -178,17 +178,17 @@ func TestTheCommandAnEmptiedCoreListNamesIsOneThatWorks(t *testing.T) {
 
 // And the restore it offers is a command that exists, with the flag it claims.
 //
-// Not executed here — modules:add reads GitLab for your memberships, which is
+// Not executed here — module:add reads GitLab for your memberships, which is
 // a round trip this suite has no business making — so what is checked is that
 // the flag is one the command actually has.
 func TestTheRestoreUntrackOffersNamesARealFlag(t *testing.T) {
 	root := aTrackingCockpit(t)
 
-	_, _, stderr := invoke(t, "modules:untrack", "pathauto", "--cockpit="+root)
+	_, _, stderr := invoke(t, "module:remove", "pathauto", "--cockpit="+root)
 
 	suggested := suggestedUpkeepCommand(t, stderr)
-	if len(suggested) == 0 || suggested[0] != "modules:add" {
-		t.Fatalf("the restore did not name modules:add: %v", stderr)
+	if len(suggested) == 0 || suggested[0] != "module:add" {
+		t.Fatalf("the restore did not name module:add: %v", stderr)
 	}
 
 	add := NewModulesAdd(noClients{}, noPrompts)
@@ -198,7 +198,7 @@ func TestTheRestoreUntrackOffersNamesARealFlag(t *testing.T) {
 			continue
 		}
 		if add.Flags().Lookup(strings.TrimPrefix(flag, "--")) == nil {
-			t.Errorf("modules:add has no %s flag, but the restore passes it: %v", flag, suggested)
+			t.Errorf("module:add has no %s flag, but the restore passes it: %v", flag, suggested)
 		}
 	}
 }
@@ -209,8 +209,8 @@ func TestTheRegistryCommandsNeverInventAnEntry(t *testing.T) {
 	root := aTrackingCockpit(t)
 
 	for name, args := range map[string][]string{
-		"modules:track":   {"modules:track", "token", "12", "--cockpit=" + root},
-		"modules:untrack": {"modules:untrack", "token", "--cockpit=" + root},
+		"module:cores":  {"module:cores", "token", "12", "--cockpit=" + root},
+		"module:remove": {"module:remove", "token", "--cockpit=" + root},
 	} {
 		if code, _, _ := invoke(t, args...); code != workflow.Infrastructure {
 			t.Errorf("%s: exit %d for a module with no entry", name, code)

@@ -89,9 +89,9 @@ drupalorg-cli 0.10.3+.
 | --- | --- |
 | A cockpit, first time | `upkeep init <path>` |
 | The per-core building blocks every environment copies | `upkeep base-artifacts:build --version=11` |
-| To watch a module | `upkeep modules:add <module>` |
-| To test a module against another core version | `upkeep modules:track <module> <core>` |
-| To stop watching one | `upkeep modules:untrack <module>` |
+| To watch a module | `upkeep module:add <module>` |
+| To test a module against another core version | `upkeep module:cores <module> <core>` |
+| To stop watching one | `upkeep module:remove <module>` |
 | To see where the disk went | `upkeep status` |
 | To get the disk back | `upkeep prune` |
 
@@ -123,9 +123,9 @@ run at any time, in any state.
 | `issue:fork`, `issue:get-access` | posts `/do:fork` or `/do:get-access` on the issue |
 | `issue:assign`, `issue:unassign`, `issue:reassign` | changes who the issue is assigned to |
 | `issue:label`, `issue:unlabel`, `issue:relabel` | changes the issue's labels |
-| `modules:add` | nothing — but it reads *your* memberships, so it needs a token |
+| `module:add` | nothing — but it reads *your* memberships, so it needs a token |
 
-(`modules:add` is in the table for its token, not because it writes.) Those
+(`module:add` is in the table for its token, not because it writes.) Those
 are the only commands that need a **GitLab token** — except `release`, which
 pushes over SSH as `git push` would and needs no token at all. Everything else reads
 anonymously, because git.drupalcode.org serves a public project's merge
@@ -161,7 +161,7 @@ nothing.
 | --- | --- |
 | `prune` | environments, cached results and snapshots — **only with `--yes`**, and it lists candidates first |
 | `mr:merge` | nothing local, but the merge itself is not undoable from here |
-| `modules:untrack` | the module's core list, which is recorded nowhere else |
+| `module:remove` | the module's core list, which is recorded nowhere else |
 | `base-artifacts:build --force` | that core's existing artifact set |
 | `issue:reassign`, `issue:relabel` | the issue's current assignees or labels, which they replace |
 | `env:exec` | anything the command you hand it does |

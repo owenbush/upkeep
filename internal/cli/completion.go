@@ -291,7 +291,7 @@ func CompleteBuiltCore(
 	return suggest(CoresOnDisk(where), typed)
 }
 
-// AddTrackCompletion wires modules:track: the module name, then the cores
+// AddTrackCompletion wires module:cores: the module name, then the cores
 // after it, then --remove.
 //
 // The positional cores come from the base artifacts on this machine, not from

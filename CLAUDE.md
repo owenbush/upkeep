@@ -250,7 +250,7 @@ and was learned the hard way.
 - **`issue:publish` locates the environment holding the branch; it never defaults
   the core.** Every other subject command defaults to `core_versions[0]`, and
   for publish that default is a guess about *where the work is* — wrong in the
-  case the tool most encourages, since `modules:track` appends so a module that
+  case the tool most encourages, since `module:cores` appends so a module that
   gained core 12 still defaults to 11. Benign when it misses (`PushWork`
   refuses a branch the working copy is not on) and not benign when it hits: the
   same branch checked out in two environments at different commits means the
@@ -641,7 +641,7 @@ and was learned the hard way.
   one: a maintainer's `core_versions` is a deliberate statement and outranks
   anything inferred. `Module::$watched` carries that provenance, because it
   changes what a refusal can honestly say, and now *which command it names* —
-  an unavailable core is `upkeep modules:track <module> <core>` for a watched
+  an unavailable core is `upkeep module:cores <module> <core>` for a watched
   module and `upkeep base-artifacts:build --version=N` for a derived one, and
   sending somebody to a command that would refuse them (there is no entry to
   edit) is worse than not answering. A derived module's cores are **newest first**, because
@@ -665,12 +665,12 @@ and was learned the hard way.
   reasoning that the other three local-work signals still catch anything
   genuinely unsaved — so this adopts it, at the moment the PHP is removed and
   the two can no longer disagree.
-- **`modules:track` is how core_versions changes.** The one registry field
+- **`module:cores` is how core_versions changes.** The one registry field
   that moves in the ordinary course of maintenance — a core major reaches
   alpha, an old one goes end of life — and the refusal that sends people to it
   used to end "Add it to core_versions in registry.yml", which is a tool
   describing a file edit rather than offering to make it; it now names
-  `upkeep modules:track <module> <core>`, with the module and core filled in
+  `upkeep module:cores <module> <core>`, with the module and core filled in
   so the line can be pasted. **The suggestion is tested by being run**, not by
   being compared — `TestTheCommandAnUntrackedCoreNamesIsOneThatWorks` scrapes
   the command out of the refusal, executes it, and asserts the original
@@ -680,7 +680,7 @@ and was learned the hard way.
   `core_versions[0]` is what `SelectCoreVersion` targets when `--version` is
   omitted: sorting the list would silently retarget every bare `upkeep check`
   of that module, so moving the default is `--set`'s job and nothing else's.
-  Deliberately **not** folded into `modules:add --core-versions`: that command
+  Deliberately **not** folded into `module:add --core-versions`: that command
   skips a name already registered on the stance that an existing definition is
   a maintainer's deliberate statement, and it reads GitLab for your
   memberships — needing a credential to change a local YAML list would be
@@ -692,10 +692,10 @@ and was learned the hard way.
   refusing: tracking a core before building for it is an ordinary order to do
   these in, and the check that needs the artifacts is the next command anyway.
   Its stdout is empty on every path; `upkeep modules` is the reader.
-- **`modules:untrack` is the last hand-edit on this surface**, and with it no
+- **`module:remove` is the last hand-edit on this surface**, and with it no
   message in the tool sends anybody to `registry.yml` with an editor.
-  `modules:track`'s refusal for emptying a core list now names it, and
-  `upkeep modules` on an empty registry names `modules:add` rather than a
+  `module:cores`'s refusal for emptying a core list now names it, and
+  `upkeep modules` on an empty registry names `module:add` rather than a
   path — the command is what knows how to find what you maintain, and it
   reports a missing credential properly, which is the reason somebody would
   have been editing the file. Untracking **writes without asking**: nothing on
@@ -703,7 +703,7 @@ and was learned the hard way.
   module drops out of the surveys and every subject command still takes it by
   name. The environments and cached results are `prune`'s business and that
   one does ask. What the report carries is the **core list**, in the shape of
-  the `modules:add` that restores it: that list is a judgement somebody made
+  the `module:add` that restores it: that list is a judgement somebody made
   and this file was the only place it lived, while the project path comes back
   from GitLab, which is its authority. Emptying the registry is allowed —
   `modules: {}` is what `init` scaffolds, so unwatching the last module leaves
@@ -1332,7 +1332,10 @@ and was learned the hard way.
   somebody's merge request (`mr:check`, `mr:review`, `mr:checkout`,
   `mr:merge`, `mr:needs-work`, `mr:logs`), `issue:*` for an issue, including
   the work loop (`issue:start`, `issue:publish`), `patch:*`, `env:*`
-  (`env:dev`, `env:exec`, `env:path`), `release` and `release:notes`. Bare
+  (`env:dev`, `env:exec`, `env:path`), `module:*` (`module:add`,
+  `module:cores`, `module:remove`), `release` and `release:notes`. Plural
+  bare names list, singular namespaces act: `issues`/`issue:*`,
+  `patches`/`patch:*`, `modules`/`module:*`. Bare
   names are what acts on everything or on your own work: `dashboard`,
   `check` (your working copy — `--working-copy` is no longer needed), the
   lists (`issues`, `patches`, `modules`, `issue` to show one) and

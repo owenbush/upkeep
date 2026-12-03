@@ -92,7 +92,7 @@ func (e *Editor) Add(modules []Module) ([]string, error) {
 // the module as it now stands.
 //
 // The module must already be registered. Inventing an entry here would hand
-// every survey command a project path nobody chose, and `modules:add` is where
+// every survey command a project path nobody chose, and `module:add` is where
 // a new entry comes from — so an unknown name is a refusal rather than an
 // insert.
 //

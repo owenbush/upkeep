@@ -13,7 +13,7 @@ import (
 	"github.com/owenbush/upkeep/internal/workflow"
 )
 
-// NewModulesTrack builds the modules:track command.
+// NewModulesTrack builds the module:cores command.
 //
 // Which cores a module is tracked for is the one registry field that changes
 // in the ordinary course of maintenance — a new core major reaches alpha, an
@@ -23,12 +23,12 @@ import (
 // is a tool describing a file edit rather than offering to make it.
 //
 // Its stdout is empty on every path, and the report goes to stderr with
-// `modules:add`'s. What this command answers with is the edit; the queryable
+// `module:add`'s. What this command answers with is the edit; the queryable
 // fact is the registry itself, which `upkeep modules` already prints as a
 // table on stdout. Two commands printing the same list to stdout is how a
 // script comes to depend on the chattier one.
 //
-// It is deliberately not part of `modules:add`. That command skips a name
+// It is deliberately not part of `module:add`. That command skips a name
 // already registered, on the stance that an existing definition is a
 // maintainer's deliberate statement and a bulk registration must never
 // overturn it; folding an in-place edit into it would make that stance
@@ -36,22 +36,22 @@ import (
 // needing a credential to change a local YAML list would be absurd.
 func NewModulesTrack() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "modules:track <module> [core...]",
-		Short: "Change which Drupal core majors a registered module is tracked for",
+		Use:   "module:cores <module> [core...]",
+		Short: "Show or change which Drupal core majors a registered module is checked against",
 		Long: `Changes the core_versions of a module already in the registry, so the cores a
 module is checked against are a command rather than a file edit.
 
-  upkeep modules:track jumplinks           what it tracks today
-  upkeep modules:track jumplinks 12        track core 12 as well
-  upkeep modules:track jumplinks --remove=10
-  upkeep modules:track jumplinks --set=12,11
+  upkeep module:cores jumplinks           what it tracks today
+  upkeep module:cores jumplinks 12        track core 12 as well
+  upkeep module:cores jumplinks --remove=10
+  upkeep module:cores jumplinks --set=12,11
 
 Cores named as arguments are appended, so the first entry — the core a command
 targets when --version is omitted — does not move unless you say so. --set
 replaces the whole list in the order you give it, which is how that default
 changes.
 
-Writes registry.yml, and nothing else. Use ` + "`upkeep modules:add`" + ` to register a
+Writes registry.yml, and nothing else. Use ` + "`upkeep module:add`" + ` to register a
 module that has no entry yet.`,
 		Args: cobra.MinimumNArgs(1),
 	}
@@ -163,7 +163,7 @@ func trackedAfter(
 	if len(wanted) == 0 {
 		return nil, fmt.Errorf(
 			"that would leave %q tracking no core at all, and the registry needs at least one.\n"+
-				"To stop watching it entirely: upkeep modules:untrack %s",
+				"To stop watching it entirely: upkeep module:remove %s",
 			module.Name, module.Name,
 		)
 	}

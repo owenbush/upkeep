@@ -36,7 +36,7 @@ import (
 //
 // **The same model comes back.** These return drupal.Issue, not a parallel
 // type, because every consumer — the dashboard, the gate, the patch surface,
-// `issues`, `start` — is about an issue rather than about where it was read
+// `issues`, `issue:start` — is about an issue rather than about where it was read
 // from. A second shape would have been a second code path through all of them.
 // Nid holds the GitLab iid: for a migrated issue that *is* the drupal.org nid,
 // and for a native one it is the number the project uses to name the issue,

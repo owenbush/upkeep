@@ -17,7 +17,7 @@ import (
 //
 // It used to be all or nothing, and both ends were wrong for the same reason.
 // All of it buried the few lines a command exists to print — a fresh provision
-// is hundreds of lines and `dev`'s four-line answer scrolled off the top. None
+// is hundreds of lines and `env:dev`'s four-line answer scrolled off the top. None
 // of it, the fix for that, made a wedged start indistinguishable from a slow
 // one: after a reboot the engine stalled on its file sync and upkeep said
 // "starting it" and then nothing.

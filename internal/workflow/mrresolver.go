@@ -124,7 +124,7 @@ func SelectCoreVersion(module cockpit.Module, requestedCore string) (string, err
 // sentence depending on where the module's core list came from.
 //
 // A watched module's core_versions is a line somebody wrote in registry.yml,
-// so that is the thing to change — and `modules:track` is the command that
+// so that is the thing to change — and `module:cores` is the command that
 // changes it, which is what this names. It used to end "Add it to
 // core_versions in registry.yml", describing a file edit: true when nothing
 // could make that edit, and a worse answer than a command the moment one
@@ -139,7 +139,7 @@ func SelectCoreVersion(module cockpit.Module, requestedCore string) (string, err
 // contents of a directory.
 //
 // Neither branch mentions the other's remedy, because tracking a core is the
-// step that then reports a missing artifact set itself: `modules:track` warns
+// step that then reports a missing artifact set itself: `module:cores` warns
 // and names the build. One command per refusal, each leading to the next.
 func untrackedCore(module cockpit.Module, requestedCore string) error {
 	// Listed ascending here whatever the internal order: newest-first exists
@@ -156,7 +156,7 @@ func untrackedCore(module cockpit.Module, requestedCore string) error {
 	if module.Watched {
 		return fmt.Errorf(
 			"module %q does not track core version %s. Its registry entry tracks: %s.\n"+
-				"Track it with: upkeep modules:track %s %s",
+				"Track it with: upkeep module:cores %s %s",
 			module.Name, requestedCore, strings.Join(available, ", "),
 			module.Name, requestedCore,
 		)

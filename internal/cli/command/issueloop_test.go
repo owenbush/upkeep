@@ -1045,7 +1045,7 @@ func TestTheIssueLoopReportsAnUnusableCockpit(t *testing.T) {
 // whichever core the registry happens to list first.
 //
 // Defaulting the core was a guess about *where the work is*, and the guess is
-// wrong in the case upkeep most encourages: `modules:track` appends, so a
+// wrong in the case upkeep most encourages: `module:cores` appends, so a
 // module that gained core 12 still defaults to 11 while the work happens
 // against 12. Reported from a real run, where publish went looking in the
 // Drupal 11 environment and refused on a branch only the 12 one had.

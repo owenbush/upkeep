@@ -295,7 +295,7 @@ func TestSettingCoreVersionsLeavesTheRestOfTheFileAlone(t *testing.T) {
 }
 
 // An unregistered name is a refusal, not an insert. Inventing an entry would
-// hand every survey command a project path nobody chose; modules:add is where
+// hand every survey command a project path nobody chose; module:add is where
 // a new entry comes from.
 func TestSettingCoreVersionsRefusesAModuleWithNoEntry(t *testing.T) {
 	path := registryHolding(t, twoModules)

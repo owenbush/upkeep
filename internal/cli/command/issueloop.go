@@ -166,7 +166,7 @@ func requireIssue(
 // is one per (module x core), and every other command defaults the core to
 // `core_versions[0]`. For publish that default is a guess about *where the
 // work is*, and the guess is wrong in the case the tool most encourages:
-// `modules:track` appends, deliberately, so a module that gained core 12
+// `module:cores` appends, deliberately, so a module that gained core 12
 // still defaults to 11 while the work happens against 12.
 //
 // Benign when it misses — PushWork refuses a branch the working copy is not

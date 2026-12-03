@@ -47,7 +47,7 @@ func Engine(cmd *cobra.Command, engines adapter.Factory, where *cockpit.Cockpit)
 // QuietEngine is an engine that reports nothing at all.
 //
 // For the two commands whose stdout is somebody else's: `env:path` prints a
-// path meant to be captured with `cd $(upkeep env:path …)`, and `exec` passes
+// path meant to be captured with `cd $(upkeep env:path …)`, and `env:exec` passes
 // through the output of your own command. A status line in either would end up
 // inside the thing you asked for — and these two only ever look a path up,
 // which prints nothing worth watching anyway.
