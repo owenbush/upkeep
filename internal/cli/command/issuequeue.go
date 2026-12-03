@@ -235,6 +235,13 @@ func (q *IssueQueues) ProjectNid(machineName string) (int, bool) {
 	return q.drupalClient.ProjectNid(machineName)
 }
 
+// IssuesOnGitLab is where drupal.org says the project keeps its issues.
+func (q *IssueQueues) IssuesOnGitLab(machineName string) (onGitLab, known bool) {
+	uses, known := q.drupalClient.UsesDrupalIssueQueue(machineName)
+
+	return known && !uses, known
+}
+
 // readsGitLab asks drupal.org where this project keeps its issues.
 func (q *IssueQueues) readsGitLab(machineName string) bool {
 	uses, known := q.drupalClient.UsesDrupalIssueQueue(machineName)

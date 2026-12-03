@@ -88,6 +88,7 @@ func NewRoot(surface Surface) *cobra.Command {
 		NewExplain(),
 		NewInit(),
 		NewIssue(clients, issues, surface.Browser),
+		NewIssueCreate(clients, issues, surface.Prompts),
 		NewIssues(clients, issues),
 		NewMerge(clients, surface.Prompts),
 		NewCheckout(surface.Engines, clients),

@@ -73,6 +73,7 @@ These commands act in public under the maintainer's name:
 - `needs-work` — posts a comment a contributor will read and act on
 - `merge` — merges a merge request
 - `release` — pushes a release tag (and a new release branch) to the project
+- `issue:create` — opens an issue (on a project whose issues are on GitLab)
 - `issue:fork` — creates the issue fork (posts `/do:fork`)
 - `issue:get-access` — requests push access to the issue fork
 - `issue:assign` — assigns people to an issue
@@ -92,8 +93,10 @@ equivalent of forging a signature.
 
 `needs-work --dry-run` prints the comment and posts nothing, and
 `release --dry-run` checks the version and shows the tag, commit, branch and
-notes and pushes nothing. Those are the right way to prepare either for
-review.
+notes and pushes nothing, and `issue:create --dry-run` shows the issue and
+creates nothing. Those are the right way to prepare any of them for review.
+On a project whose issues are on drupal.org `issue:create` writes nothing at
+all — it prints the link and the text for the person to paste.
 
 ## Which branches survive
 

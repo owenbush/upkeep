@@ -34,6 +34,15 @@ type scriptedIssues struct {
 	// projectNids is each project's drupal.org node id; absent reads as
 	// unreadable.
 	projectNids map[string]int
+	// onGitLab is each project's queue: true for GitLab, false for drupal.org,
+	// absent for unreadable.
+	onGitLab map[string]bool
+}
+
+func (s scriptedIssues) IssuesOnGitLab(machineName string) (bool, bool) {
+	onGitLab, known := s.onGitLab[machineName]
+
+	return onGitLab, known
 }
 
 func (s scriptedIssues) Issues() IssueSource { return s }

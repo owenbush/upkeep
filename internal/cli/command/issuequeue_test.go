@@ -377,6 +377,23 @@ func TestTheProjectNodeIsNeverRouted(t *testing.T) {
 	}
 }
 
+// Where the issues are is drupal.org's statement, unknown included.
+func TestWhereTheIssuesAreIsDrupalOrgsStatement(t *testing.T) {
+	queues := queuesFor(&fakeDrupalQueue{
+		movedQueue:   map[string]bool{"helper": true},
+		unknownQueue: map[string]bool{"mystery": true},
+	}, &fakeGitlabQueue{})
+
+	for machineName, want := range map[string][2]bool{
+		"helper": {true, true}, "pathauto": {false, true}, "mystery": {false, false},
+	} {
+		onGitLab, known := queues.IssuesOnGitLab(machineName)
+		if onGitLab != want[0] || known != want[1] {
+			t.Errorf("%s: got (%t, %t), want %v", machineName, onGitLab, known, want)
+		}
+	}
+}
+
 // Nothing has been read yet, so nothing is claimed about where from.
 func TestTheQueueIsUnknownBeforeAnythingIsRead(t *testing.T) {
 	queues := queuesFor(&fakeDrupalQueue{}, &fakeGitlabQueue{})

@@ -61,6 +61,12 @@ type IssueSource interface {
 	// from. Never routed — the project node is drupal.org's wherever the
 	// issues are.
 	ProjectNid(machineName string) (int, bool)
+
+	// IssuesOnGitLab is drupal.org's own statement of whether a project's
+	// issues have moved to GitLab, and known=false when it could not be read.
+	// Asked by a command that writes a new issue and so must know where,
+	// rather than infer it from where a read happened to go.
+	IssuesOnGitLab(machineName string) (onGitLab, known bool)
 }
 
 // NewDashboard builds the dashboard command.

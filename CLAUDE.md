@@ -1049,6 +1049,18 @@ and was learned the hard way.
   not carry every open issue's prose for no reader; a command that shows an
   issue reads it live. Comments are never read by a scan: they are a request
   or more per issue.
+- **`issue:create` opens an issue where it can and drafts one where it
+  cannot** (#89). Where is drupal.org's statement
+  (`IssueSource.IssuesOnGitLab`, the same `field_project_has_issue_queue`
+  the router reads), never inferred from where a read went. On GitLab it is
+  an API write under the maintainer's name — gated like `publish`, confirmed
+  at the `Prompt`, gate before credential. On drupal.org api-d7 is
+  read-only, so it prints `node/add/project-issue/<machine>` on stdout with
+  the text to paste, writes nothing, is not gated, needs no token, and exits
+  **0**: it did everything that can be done, and 1 would read as the issue
+  having failed. An unreadable answer assumes drupal.org *and says so*,
+  naming the GitLab form too. Title and description only: labels are the
+  project's own vocabulary, read off it rather than assumed.
 - `internal/patches/` — the patch-contribution surface. `patches.Select`
   decides *which* patch on an issue was meant (`--file` pins, `--latest` takes
   the newest, one candidate settles itself, several are `ambiguous` so the
