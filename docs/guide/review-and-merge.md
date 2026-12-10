@@ -1,6 +1,32 @@
 # Review, merge and release
 
-Looking at the thing in a browser, the one-approval-per-merge fast lane, drafting release notes, and cutting the release.
+Reading the change, looking at the thing in a browser, the one-approval-per-merge fast lane, drafting release notes, and cutting the release.
+
+## Read the change
+
+```bash
+upkeep mr:diff pathauto 191
+upkeep patch:diff pathauto 3628857
+```
+
+print the code under review as a unified diff, with no token and no
+environment. `mr:diff` is the merge request as GitLab's Changes tab shows it:
+the contributor's branch against where it was cut, which is also what GitLab
+attaches inline comments to. `patch:diff` is the patch file itself, chosen the
+way `patch:apply` chooses (`--file`, `--latest`, or a prompt when there are
+several).
+
+stdout is the diff and nothing else, coloured only on a terminal, so it pipes
+into whatever viewer you use:
+
+```bash
+upkeep mr:diff pathauto 191 | delta
+upkeep mr:diff pathauto 191 | less -R
+```
+
+`mr:diff` shows the change as written. `mr:check` tests it merged into the
+current target, which differs when the target has moved on since the branch
+was cut, so a clean diff and a red check are not a contradiction.
 
 ## Review an MR in the browser
 

@@ -1360,6 +1360,17 @@ and was learned the hard way.
   JSON envelope's `command` names the payload's shape, not the CLI word, so
   it did not change (`patch:check` already said `check`). `api:probe` is
   hidden: a diagnostic, not part of what 1.0 promises.
+- **`mr:diff` and `patch:diff` show the code under review**, which nothing
+  did: `mr:check` gives a verdict and `mr:review` a site. `mr:diff` reads
+  GitLab's `raw_diffs` (anonymous, plain text, `gitlab.MergeRequestDiff`) —
+  the merge base to head, the Changes tab's diff, **not the merge ref** that
+  `mr:check` tests, because a review reads the contributor's change and that
+  is the diff GitLab anchors inline comments to. `patch:diff` is the patch
+  surface's choice and cached download, printed; no environment, nothing
+  applied. stdout is the diff alone, coloured by line prefix only on a
+  terminal, so it pipes into delta or less unchanged. **The groundwork for
+  posting a review back**: line comments need GitLab's `diff_refs`, and the
+  `/versions` endpoint that also carries them answers 401 anonymously.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the
   cockpit as a local web page: a second renderer over the same core, actions
   shelling out to `cmd/upkeep` so exit codes and redaction were inherited

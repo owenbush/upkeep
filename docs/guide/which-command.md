@@ -40,15 +40,18 @@ remember that the dashboard tells you what to type.
 | You want | Run |
 | --- | --- |
 | A verdict on a merge request | `upkeep mr:check <module> <iid>` |
+| To read its changes | `upkeep mr:diff <module> <iid>` |
 | The logs of its failed CI jobs | `upkeep mr:logs <module> <iid>` |
 | A verdict on a specific core version | `upkeep mr:check <module> <iid> --version=12` |
 | To look at it in a browser, with a login | `upkeep mr:review <module> <iid>` |
 | A verdict on a patch posted to an issue | `upkeep patch:check <module> <nid>` |
+| To read a patch posted to an issue | `upkeep patch:diff <module> <nid>` |
 | To merge the ones that cleared every gate | `upkeep mr:merge --fast-lane` |
 | To tell a contributor it needs work | `upkeep mr:needs-work <module> <iid>` |
 
-`mr:check` runs the suite; `mr:review` runs nothing and hands you a URL. Green checks
-and looking at the thing are different acts, and you usually want both.
+`mr:check` runs the suite; `mr:diff` shows the code; `mr:review` runs nothing and hands
+you a URL. Green checks, reading the change and looking at the thing are different
+acts, and you usually want all three.
 
 [Running checks →](./checks.md) · [Review and merge →](./review-and-merge.md)
 

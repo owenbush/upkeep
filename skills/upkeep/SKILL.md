@@ -208,6 +208,18 @@ where the agreed approach is.
 `comments` is `[]` when nobody has replied and `null` when the thread could not
 be read. Do not report "no comments" from a `null`.
 
+## Read the change before judging it
+
+```bash
+upkeep mr:diff <module> <iid>
+upkeep patch:diff <module> <nid> --latest
+```
+
+The code under review as a unified diff, read-only, with no token and no
+environment. Read it rather than inferring the change from a check result or a
+title. `mr:diff` is the branch as written; `mr:check` tests it merged into the
+current target, so the two can disagree when the target has moved.
+
 ## Any module, registered or not
 
 The registry is a watchlist for the dashboard, not a gate. Every command above
