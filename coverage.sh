@@ -26,7 +26,7 @@ internal/adapter              96.4
 internal/baseartifact         96.4
 internal/check               100.0
 internal/cli                  99.7
-internal/cli/command          98.3
+internal/cli/command          98.4
 internal/cockpit              95.0
 internal/config              100.0
 internal/dashboard            97.0
@@ -34,7 +34,7 @@ internal/drupal               81.6
 internal/drupalorgcli        100.0
 internal/filesystem           87.2
 internal/gate                 97.3
-internal/gitlab               92.3
+internal/gitlab               92.4
 internal/maintenance         100.0
 internal/naming              100.0
 internal/notes               100.0
@@ -43,6 +43,7 @@ internal/proc                 94.0
 internal/release             100.0
 internal/report               97.1
 internal/results              96.0
+internal/review              100.0
 internal/security             93.9
 internal/workflow            100.0
 EOF

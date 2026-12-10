@@ -270,6 +270,9 @@ type MergeRequest struct {
 	UpdatedAt    string
 	DiffBaseSHA  string
 	DiffHeadSHA  string
+	// DiffStartSHA is the target's commit the diff was computed from; with
+	// the other two it pins an inline comment to one version of the diff.
+	DiffStartSHA string
 	// SourceProjectID is the project holding the source branch, which on
 	// drupal.org is almost never the project the merge request targets — it is
 	// the issue fork. Zero when the payload does not carry it.
@@ -374,6 +377,7 @@ func mergeRequestFrom(p payload) MergeRequest {
 	if diffRefs, ok := p.child("diff_refs"); ok {
 		mr.DiffBaseSHA = diffRefs.str("base_sha", "")
 		mr.DiffHeadSHA = diffRefs.str("head_sha", "")
+		mr.DiffStartSHA = diffRefs.str("start_sha", "")
 	}
 
 	return mr

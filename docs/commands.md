@@ -46,6 +46,7 @@ Conventions worth knowing before the list:
 | [`modules`](#upkeep-modules) | List the modules registered in the cockpit module registry |
 | [`mr:check`](#upkeep-mrcheck) | Run one merge request through the full isolated check flow |
 | [`mr:checkout`](#upkeep-mrcheckout) | Check out a merge request's own branch to work on it, with the remote to push back |
+| [`mr:comment`](#upkeep-mrcomment) | Post a review as inline comments on a merge request |
 | [`mr:diff`](#upkeep-mrdiff) | Print a merge request's changes as a unified diff |
 | [`mr:logs`](#upkeep-mrlogs) | Print the logs of a merge request's failed CI jobs |
 | [`mr:merge`](#upkeep-mrmerge) | Fast-lane merge: prompt per READY-AUTO merge request |
@@ -106,6 +107,7 @@ program reads.
 | [`modules`](#upkeep-modules) | nothing | – | – | – | – |
 | [`mr:check`](#upkeep-mrcheck) | an environment | – | yes | yes | force-updates the managed mr-<iid> branch, and overwrites the database with --fixture |
 | [`mr:checkout`](#upkeep-mrcheckout) | your working copy | – | – | – | – |
+| [`mr:comment`](#upkeep-mrcomment) | drupal.org | **yes** | – | – | – |
 | [`mr:diff`](#upkeep-mrdiff) | nothing | – | – | – | – |
 | [`mr:logs`](#upkeep-mrlogs) | nothing | – | – | – | – |
 | [`mr:merge`](#upkeep-mrmerge) | drupal.org | **yes** | – | – | merges the merge request, which nothing here can undo |
@@ -842,6 +844,35 @@ Changes **your working copy**.
 | `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
 | `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
 | `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
+
+## `upkeep mr:comment`
+
+Posts the comments in a self-review review file as inline comments on a merge
+request, each on the line it is about. A suggestion becomes one GitLab can
+apply. Shows every comment and asks before posting anything.
+
+  upkeep mr:comment pathauto 191 --from review.xml --dry-run
+  upkeep mr:comment pathauto 191 --from review.xml
+
+Refuses when the review was of an older version of the merge request, since
+its line numbers would point at the wrong lines. What posted is recorded
+beside the review file, so running it again after a failure posts only what
+did not.
+
+```
+upkeep mr:comment <module> <mr> [flags]
+```
+
+Changes **drupal.org**; needs a GitLab token.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--dry-run` | Show every comment as it would be posted, and post nothing |
+| `--from=FROM` | The review file to post (self-review's review.xml) (required) |
+| `--yes` / `-y` | Go ahead without a terminal to confirm at — posting the comments is deliberate |
 
 ## `upkeep mr:diff`
 

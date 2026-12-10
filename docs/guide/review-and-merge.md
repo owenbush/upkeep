@@ -28,6 +28,39 @@ upkeep mr:diff pathauto 191 | less -R
 current target, which differs when the target has moved on since the branch
 was cut, so a clean diff and a red check are not a contradiction.
 
+## Post a review as inline comments
+
+```bash
+upkeep mr:comment pathauto 191 --from review.xml --dry-run
+upkeep mr:comment pathauto 191 --from review.xml
+```
+
+posts a review written in [self-review](https://github.com/e0ipso/self-review)
+as inline comments on the merge request, each on the line it is about. self-review
+is a separate tool, not part of upkeep; its `review.xml` is what this reads.
+
+- **Lines are placed from the merge request's own diff.** An added line is
+  anchored by its new number, a removed one by its old number, and an unchanged
+  one by both, which upkeep works out from the diff when the review recorded
+  one side. Ranges stay ranges.
+- **A suggestion becomes one GitLab can apply**, on lines of the new file. On a
+  removed line it is shown as a code block instead, since there is nothing on
+  the new side to replace.
+- **What cannot go as written is said first.** A comment on the whole file, or
+  on a file the merge request does not touch, is posted as a general comment
+  naming the file. Attachments, replies, and threads that already exist on the
+  merge request are not posted, and the preview counts each.
+- **A review of an older version is refused.** When the review says which
+  commit it was of and the merge request has moved since, its line numbers
+  may point at other lines, so review it again. A review that does not say is
+  posted with a warning.
+- **It asks first.** Every comment is shown, then you confirm. Without a
+  terminal it refuses unless `--yes`, like the other commands that write under
+  your name, and it needs a GitLab token. `--dry-run` shows each comment
+  exactly as it would be posted and needs neither.
+- **It records what posted**, in `review.xml.posted` beside the review, so
+  running it again after a failure posts only what did not land.
+
 ## Review an MR in the browser
 
 ```bash

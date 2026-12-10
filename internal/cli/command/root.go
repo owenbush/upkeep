@@ -95,6 +95,7 @@ func NewRoot(surface Surface) *cobra.Command {
 		NewMerge(clients, surface.Prompts),
 		NewCheckout(surface.Engines, clients),
 		NewModules(),
+		NewMrComment(clients, surface.Prompts),
 		NewMrDiff(clients),
 		NewMrLogs(clients),
 		NewModulesAdd(clients, surface.Prompts),

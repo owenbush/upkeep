@@ -1371,6 +1371,29 @@ and was learned the hard way.
   terminal, so it pipes into delta or less unchanged. **The groundwork for
   posting a review back**: line comments need GitLab's `diff_refs`, and the
   `/versions` endpoint that also carries them answers 401 anonymously.
+- **`mr:comment` posts a review as inline comments** (`internal/review`).
+  It reads self-review's `review.xml` (v1–v3, matched without namespace) and
+  places each comment from the merge request's **own diff**, because GitLab
+  anchors an added line by `new_line`, a removed one by `old_line` and an
+  unchanged one by both, while a review records one side: `FileDiff.Locate`
+  reads a hunk's lines and shifts a line outside every hunk by what the hunks
+  before it added or removed. Ranges are `line_range` with GitLab's
+  `line_code` (SHA-1 of the path and both numbers, GitLab's definition).
+  Verified on git.drupalcode.org (sdc_showcase !5): added, unchanged inside
+  and outside a hunk, a range and a suggestion all land as DiffNotes, and a
+  line outside the diff is **accepted**, not refused or demoted. A suggestion
+  is a GitLab `suggestion:-N+0` block only on the new side. A file-level
+  comment or a file not in the diff becomes a general comment naming it,
+  said in the preview. Comments with a `remote-id` came from the forge and
+  are skipped; replies and attachments are counted, not posted. **A review
+  of another head is refused**: `ReviewedHead` reads `remote-head-sha` or a
+  `<sha>..<sha>` in `git-diff-args`, and line numbers from another version
+  point at other lines. **What posted is recorded** beside the review
+  (`<review>.posted`, comment key → discussion id), so a run cut short by a
+  failure is repeated without double-posting; a refused credential stops at
+  the first comment. Gated like `issue:create`: gate, credential, question.
+  `diff_refs.start_sha` is read from the merge request, which answers
+  anonymously, so only the posts need the token.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the
   cockpit as a local web page: a second renderer over the same core, actions
   shelling out to `cmd/upkeep` so exit codes and redaction were inherited
