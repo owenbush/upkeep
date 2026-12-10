@@ -222,6 +222,29 @@ environment. Read it rather than inferring the change from a check result or a
 title. `mr:diff` is the branch as written; `mr:check` tests it merged into the
 current target, so the two can disagree when the target has moved.
 
+## Draft a review rather than posting one
+
+When asked to review a merge request, write the comments as a draft for the person
+to edit, never as posts. Use self-review's format at
+`<cockpit>/reviews/<module>/mr-<iid>.xml`:
+
+```xml
+<review xmlns="urn:self-review:v3" timestamp="2026-12-10T12:00:00Z">
+  <file path="src/Thing.php" change-type="modified" viewed="false">
+    <comment new-line-start="42" new-line-end="42" severity="minor" confidence="high">
+      <body>What and why, in a sentence or two.</body>
+      <category>question</category>
+    </comment>
+  </file>
+</review>
+```
+
+`new-line-*` counts lines of the new file as `mr:diff` shows them; `old-line-*` is
+only for a removed line. Then tell the person to run
+`upkeep mr:diff <module> <iid> --review`, which opens the draft for them to edit, and
+`mr:comment` to post it. Do not run either yourself: the first needs a person at
+the review tool and the second posts under their name.
+
 ## Any module, registered or not
 
 The registry is a watchlist for the dashboard, not a gate. Every command above

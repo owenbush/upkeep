@@ -1394,6 +1394,22 @@ and was learned the hard way.
   the first comment. Gated like `issue:create`: gate, credential, question.
   `diff_refs.start_sha` is read from the merge request, which answers
   anonymously, so only the posts need the token.
+- **`mr:diff --review` opens a merge request in self-review**
+  (`adapter.SelfReview`, behind `command.ReviewOpener`). No environment: the
+  project is cloned `--filter=blob:none --no-checkout` into
+  `<cockpit>/cache/review/<project>` once, and each review fetches
+  `refs/merge-requests/<iid>/head` (which serves a fork's branch from the
+  project itself) and the base SHA. self-review runs **on exactly
+  `<base_sha>..<head_sha>`**, which it records as `git-diff-args` — that is
+  what `mr:comment`'s staleness check reads, verified end to end on pathauto
+  !191. The file goes to `<cockpit>/reviews/<module>/mr-<iid>.xml`, outside
+  `cache/` because it is somebody's writing; an existing one is passed as
+  `--resume-from`, which also makes an **agent's draft** editable: self-review
+  resumes a file it did not write (verified), and finishing stamps the exact
+  range on it. Desktop `self-review` before `self-review-serve`, or
+  `UPKEEP_SELF_REVIEW`; it is optional and never a dependency. Its output goes
+  to stderr so stdout is the review file's path alone. Passthrough, not the
+  timed runner: it is interactive and has no business being killed.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the
   cockpit as a local web page: a second renderer over the same core, actions
   shelling out to `cmd/upkeep` so exit codes and redaction were inherited

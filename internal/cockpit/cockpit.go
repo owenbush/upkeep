@@ -20,6 +20,8 @@ const (
 	ResultsDir        = "results"
 	DashboardCacheDir = "cache/dashboard"
 	PatchCacheDir     = "cache/patches"
+	ReviewCacheDir    = "cache/review"
+	ReviewsDir        = "reviews"
 	EnvVar            = "UPKEEP_COCKPIT"
 )
 
@@ -158,6 +160,14 @@ func (c *Cockpit) DashboardCachePath() string { return filepath.Join(c.Root, Das
 // PatchCachePath is where the patch commands cache the diff files they
 // download, by issue.
 func (c *Cockpit) PatchCachePath() string { return filepath.Join(c.Root, PatchCacheDir) }
+
+// ReviewCachePath holds each project's review copy: its history without file
+// contents, fetched once and reused by every review of that project.
+func (c *Cockpit) ReviewCachePath() string { return filepath.Join(c.Root, ReviewCacheDir) }
+
+// ReviewsPath holds the review files: what you wrote about a merge request,
+// until mr:comment posts it.
+func (c *Cockpit) ReviewsPath() string { return filepath.Join(c.Root, ReviewsDir) }
 
 // LoadRegistry reads and validates the watchlist.
 //

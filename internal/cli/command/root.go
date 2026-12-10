@@ -38,6 +38,9 @@ type Surface struct {
 	// Releases pushes release tags. Nil refuses at the push, after every
 	// check has run.
 	Releases ReleasePusher
+	// Reviews opens a merge request in a review tool. Nil refuses
+	// mr:diff --review, which only a build wired to one can do.
+	Reviews ReviewOpener
 }
 
 // NewRoot assembles the command tree.
@@ -96,7 +99,7 @@ func NewRoot(surface Surface) *cobra.Command {
 		NewCheckout(surface.Engines, clients),
 		NewModules(),
 		NewMrComment(clients, surface.Prompts),
-		NewMrDiff(clients),
+		NewMrDiff(clients, surface.Reviews),
 		NewMrLogs(clients),
 		NewModulesAdd(clients, surface.Prompts),
 		NewModulesTrack(),

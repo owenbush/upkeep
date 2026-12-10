@@ -68,6 +68,7 @@ CLI for these and keeps its own clients for everything it reads.
 | [Work on an issue](docs/guide/issue-loop.md) | `issues` → `issue:start` → `issue:publish`; forks, access, assignees and labels |
 | [Patch contributions](docs/guide/patches.md) | The work a merge-request view cannot see |
 | [Running checks](docs/guide/checks.md) | The isolated flow, and how it matches drupal.org CI |
+| [Review a merge request](docs/guide/reviewing-an-mr.md) | Step by step: check it, read it, comment on its lines, post |
 | [Review, merge and release](docs/guide/review-and-merge.md) | Looking at it, merging it, writing it up, releasing it |
 | [Working in an environment](docs/guide/environments.md) | A shell, a path, a running site |
 | [Fixtures](docs/guide/fixtures.md) | Check against real database state |

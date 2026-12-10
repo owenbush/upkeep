@@ -886,6 +886,14 @@ stdout is the diff and nothing else, so it pipes into any diff viewer.
 This is the change as written; mr:check tests it merged into the current
 target, which can differ when the target has moved on.
 
+With --review it opens the merge request in self-review instead, where you
+write comments on its lines, and saves them for mr:comment to post:
+
+  upkeep mr:diff pathauto 191 --review
+  upkeep mr:comment pathauto 191 --from <the file it names>
+
+Running --review again on the same merge request continues that review.
+
 ```
 upkeep mr:diff <module> <mr> [flags]
 ```
@@ -897,6 +905,8 @@ Changes **nothing**.
 | Option | What it does |
 | --- | --- |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--output=OUTPUT` | With --review, where to save the review (default: <cockpit>/reviews/<module>/mr-<mr>.xml) |
+| `--review` | Open the merge request in self-review to write comments on its lines, for mr:comment to post |
 
 ## `upkeep mr:logs`
 

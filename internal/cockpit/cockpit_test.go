@@ -124,6 +124,8 @@ func TestTheDerivedPathsAreAllUnderTheRoot(t *testing.T) {
 		"results":         cockpit.ResultsPath(),
 		"dashboard cache": cockpit.DashboardCachePath(),
 		"patch cache":     cockpit.PatchCachePath(),
+		"review cache":    cockpit.ReviewCachePath(),
+		"reviews":         cockpit.ReviewsPath(),
 	}
 
 	seen := map[string]string{}
@@ -144,7 +146,13 @@ func TestTheCachesAreNestedUnderOneDirectory(t *testing.T) {
 		t.Fatalf("new: %v", err)
 	}
 
-	for _, path := range []string{cockpit.DashboardCachePath(), cockpit.PatchCachePath()} {
+	// The reviews themselves are not a cache: they are what somebody wrote,
+	// and clearing caches must never take them.
+	if strings.HasPrefix(cockpit.ReviewsPath(), filepath.Join(cockpit.Root, "cache")+"/") {
+		t.Error("the reviews are under the cache directory")
+	}
+
+	for _, path := range []string{cockpit.DashboardCachePath(), cockpit.PatchCachePath(), cockpit.ReviewCachePath()} {
 		if !strings.HasPrefix(path, filepath.Join(cockpit.Root, "cache")+"/") {
 			t.Errorf("%q is not under the cache directory", path)
 		}

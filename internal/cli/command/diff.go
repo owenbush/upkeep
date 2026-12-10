@@ -1,6 +1,7 @@
 package command
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -19,7 +20,7 @@ import (
 // browser. This prints GitLab's own diff for the merge request — the one its
 // Changes tab shows and its inline comments attach to — from the API,
 // anonymously, with no environment.
-func NewMrDiff(clients cli.GitlabClients) *cobra.Command {
+func NewMrDiff(clients cli.GitlabClients, reviews ReviewOpener) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "mr:diff <module> <mr>",
 		Short: "Print a merge request's changes as a unified diff",
@@ -31,7 +32,15 @@ branch against where it was cut. Needs no token and no environment.
 
 stdout is the diff and nothing else, so it pipes into any diff viewer.
 This is the change as written; mr:check tests it merged into the current
-target, which can differ when the target has moved on.`,
+target, which can differ when the target has moved on.
+
+With --review it opens the merge request in self-review instead, where you
+write comments on its lines, and saves them for mr:comment to post:
+
+  upkeep mr:diff pathauto 191 --review
+  upkeep mr:comment pathauto 191 --from <the file it names>
+
+Running --review again on the same merge request continues that review.`,
 		Args: cobra.ExactArgs(2),
 	}
 	cli.Describe(cmd, cli.Traits{
@@ -40,8 +49,19 @@ target, which can differ when the target has moved on.`,
 	})
 	cli.AddCockpit(cmd)
 	cli.AddModuleCompletion(cmd)
+	cmd.Flags().Bool("review", false,
+		"Open the merge request in self-review to write comments on its lines, for mr:comment to post")
+	cmd.Flags().String("output", "",
+		"With --review, where to save the review (default: <cockpit>/reviews/<module>/mr-<mr>.xml)")
 
 	cmd.RunE = cli.Run(func(cmd *cobra.Command, args []string) (int, error) {
+		if cli.Switched(cmd, "review") {
+			return runMrReviewInTool(cmd, clients, reviews, args[0], args[1])
+		}
+		if cli.Flag(cmd, "output") != "" {
+			return 0, errors.New("--output names where a review is saved, so it goes with --review")
+		}
+
 		return runMrDiff(cmd, clients, args[0], args[1])
 	})
 

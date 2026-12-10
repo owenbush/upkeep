@@ -1,6 +1,6 @@
 # Which command do I want?
 
-Forty-one commands, organised by what you are trying to do rather than by name.
+Every command, organised by what you are trying to do rather than by name.
 
 The [command reference](../commands.md) lists every command, every flag and
 what each one changes. This page is the other question: *given where I am, what
@@ -41,6 +41,7 @@ remember that the dashboard tells you what to type.
 | --- | --- |
 | A verdict on a merge request | `upkeep mr:check <module> <iid>` |
 | To read its changes | `upkeep mr:diff <module> <iid>` |
+| To write a review on its lines | `upkeep mr:diff <module> <iid> --review` |
 | To post your review as inline comments | `upkeep mr:comment <module> <iid> --from review.xml` |
 | The logs of its failed CI jobs | `upkeep mr:logs <module> <iid>` |
 | A verdict on a specific core version | `upkeep mr:check <module> <iid> --version=12` |
@@ -54,7 +55,7 @@ remember that the dashboard tells you what to type.
 you a URL. Green checks, reading the change and looking at the thing are different
 acts, and you usually want all three.
 
-[Running checks →](./checks.md) · [Review and merge →](./review-and-merge.md)
+[Running checks →](./checks.md) · [Review a merge request →](./reviewing-an-mr.md) · [Review and merge →](./review-and-merge.md)
 
 ### Do the work yourself
 

@@ -2,6 +2,8 @@
 
 Reading the change, looking at the thing in a browser, the one-approval-per-merge fast lane, drafting release notes, and cutting the release.
 
+For a whole review from start to finish, see [Review a merge request](reviewing-an-mr.md).
+
 ## Read the change
 
 ```bash
@@ -27,6 +29,23 @@ upkeep mr:diff pathauto 191 | less -R
 `mr:diff` shows the change as written. `mr:check` tests it merged into the
 current target, which differs when the target has moved on since the branch
 was cut, so a clean diff and a red check are not a contradiction.
+
+## Write a review on its lines
+
+```bash
+upkeep mr:diff pathauto 191 --review
+```
+
+opens the merge request in [self-review](https://github.com/e0ipso/self-review), a
+separate review tool, where you comment on lines, suggest changes and finish the review.
+upkeep saves it to `<cockpit>/reviews/<module>/mr-<mr>.xml` (or `--output`) and names the
+`mr:comment` commands that post it. Running it again on the same merge request reopens
+the saved review. The review is of the merge request's exact commits, and the file
+records them, which is how `mr:comment` knows whether it is still current.
+
+The desktop app is used when it is installed, the browser version otherwise, and
+`UPKEEP_SELF_REVIEW` names either. The merge request is fetched into a copy of the
+project under `<cockpit>/cache/review/`, without file contents: no environment, no token.
 
 ## Post a review as inline comments
 
