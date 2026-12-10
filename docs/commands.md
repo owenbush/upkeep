@@ -645,9 +645,14 @@ Every open issue on a module, whether or not anyone has contributed to it —
 the difference from dashboard and patches, which both start from a
 contribution.
 
-  upkeep issues pathauto              every open issue
-  upkeep issues pathauto --unclaimed  only what nobody has started
-  upkeep issues pathauto --status=active
+  upkeep issues pathauto                         every open issue
+  upkeep issues pathauto --unclaimed             only what nobody has started
+  upkeep issues pathauto --status=review,rtbc    waiting on a maintainer
+  upkeep issues pathauto --search="alias cache"  titles containing both words
+  upkeep issues pathauto --branch=8.x-1.x        filed against that line
+  upkeep issues pathauto --category=bug --priority=critical,major
+
+Filters combine: an issue is listed only when it passes every one given.
 
 The merge-request column is filled from the dashboard cache, so run
 upkeep dashboard --refresh=<module> if it is empty.
@@ -663,9 +668,13 @@ Changes **nothing**; `--json` for one JSON document on stdout.
 
 | Option | What it does |
 | --- | --- |
+| `--branch=BRANCH` | Only issues filed against this release line, e.g. 2.0.x or 8.x-1.x |
+| `--category=CATEGORY` | Only these categories: bug, feature, plan, support, task (comma-separated or repeated) Default: `[]`. |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
 | `--json` | Emit the result as a single JSON document on stdout instead of a table |
-| `--status=STATUS` | Only this status: active, review, needs-work, rtbc, postponed (default: every open status) |
+| `--priority=PRIORITY` | Only these priorities: critical, major, normal, minor (comma-separated or repeated) Default: `[]`. |
+| `--search=SEARCH` | Only issues whose title contains every one of these words (case-insensitive) |
+| `--status=STATUS` | Only these statuses: active, postponed, review, needs-work, RTBC, to-port (comma-separated or repeated; default: every open status) Default: `[]`. |
 | `--unclaimed` | Only issues nobody has contributed to yet — the work that has not started |
 
 ## `upkeep module:add`

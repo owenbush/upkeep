@@ -13,15 +13,43 @@ upkeep issues pathauto --status=active
 ```
 
 ```
-ISSUE       STATUS      PRIORITY  CONTRIBUTION  TITLE
+ISSUE       STATUS      PRIORITY  VERSION  CONTRIBUTION  TITLE
 
-#3608478    RTBC        Major     !183          Memcache Transaction-Aware Issue After…
-#3616056    review      Normal    1 patch       Deprecated function: Using null as an…
-#3223746    review      Normal    unclaimed     JSON API response has empty path when…
-#3611658    active      Normal    unclaimed     Generator pattern cache grows unbounded…
+#3608478    RTBC        Major     8.x-1.x  !183          Memcache Transaction-Aware Issue After…
+#3616056    review      Normal    8.x-1.x  1 patch       Deprecated function: Using null as an…
+#3223746    review      Normal    8.x-1.x  unclaimed     JSON API response has empty path when…
+#3611658    active      Normal    8.x-1.x  unclaimed     Generator pattern cache grows unbounded…
 
 93 open issues · 42 awaiting you · 29 unclaimed
 ```
+
+### Narrowing the list
+
+A busy queue is easier to work through filtered. Every filter combines with
+the others, so an issue is listed only when it passes all of them:
+
+```bash
+upkeep issues pathauto --status=review,rtbc          # waiting on a maintainer
+upkeep issues pathauto --search="alias cache"        # titles containing both words
+upkeep issues pathauto --branch=8.x-1.x              # filed against that release line
+upkeep issues pathauto --category=bug --priority=critical,major
+```
+
+| Flag | Keeps | Values |
+| --- | --- | --- |
+| `--status` | issues in these statuses | `active`, `review`, `needs-work`, `RTBC`, `postponed`, … |
+| `--search` | titles containing every word, in any order and any case | free text |
+| `--branch` | issues whose version is on that line: `2.0.x` matches `2.0.x-dev`, `2.0.0` and `2.0.5` | a branch name |
+| `--category` | these categories | `bug`, `task`, `feature`, `support`, `plan` |
+| `--priority` | these priorities | `critical`, `major`, `normal`, `minor` |
+
+`--status`, `--category` and `--priority` take several values, comma-separated
+or by repeating the flag. A value upkeep does not recognise is refused, with the
+valid ones listed, rather than quietly ignored. An issue whose version field is
+empty is on no stated line, so `--branch` leaves it out and says how many it
+left out. The filters work the same on a project whose issues are on GitLab,
+where the version, category and priority come from the issue's labels.
+`--json` returns the filtered list.
 
 `unclaimed` is the point of the view: an issue nobody has contributed to is the
 most actionable row on the list. The old scan covered Needs Review and RTBC

@@ -199,25 +199,6 @@ func TestIssuesNarrowsTheScanByStatus(t *testing.T) {
 	}
 }
 
-// A status nobody recognises falls back to every open status rather than
-// refusing: answering a typo with an empty table would read as "this module
-// has no active issues".
-func TestIssuesFallsBackToEveryOpenStatus(t *testing.T) {
-	root := aDashboardCockpit(t)
-	server := aQuietGitlab(t)
-	asked := &recordingIssues{scriptedIssues: scriptedIssues{issues: aQueue()}}
-
-	code, _, _ := runIssuesCommand(t, asked, scriptedClients{client: gitlabClientFor(server)},
-		"issues", "pathauto", "--status=not-a-status", "--cockpit="+root)
-
-	if code != workflow.OK {
-		t.Errorf("exit %d", code)
-	}
-	if len(asked.scanned) != len(drupal.OpenStatuses()) {
-		t.Errorf("it scanned %v", asked.scanned)
-	}
-}
-
 // Every open status is spelled on the command line exactly as the table
 // prints it, so the word somebody reads is the word they can type.
 func TestEveryOpenStatusIsSelectableByItsOwnLabel(t *testing.T) {
