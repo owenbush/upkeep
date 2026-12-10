@@ -1360,6 +1360,60 @@ and was learned the hard way.
   JSON envelope's `command` names the payload's shape, not the CLI word, so
   it did not change (`patch:check` already said `check`). `api:probe` is
   hidden: a diagnostic, not part of what 1.0 promises.
+- **`mr:diff` and `patch:diff` show the code under review**, which nothing
+  did: `mr:check` gives a verdict and `mr:review` a site. `mr:diff` reads
+  GitLab's `raw_diffs` (anonymous, plain text, `gitlab.MergeRequestDiff`) —
+  the merge base to head, the Changes tab's diff, **not the merge ref** that
+  `mr:check` tests, because a review reads the contributor's change and that
+  is the diff GitLab anchors inline comments to. `patch:diff` is the patch
+  surface's choice and cached download, printed; no environment, nothing
+  applied. stdout is the diff alone, coloured by line prefix only on a
+  terminal, so it pipes into delta or less unchanged. **The groundwork for
+  posting a review back**: line comments need GitLab's `diff_refs`, and the
+  `/versions` endpoint that also carries them answers 401 anonymously.
+- **`mr:comment` posts a review as inline comments** (`internal/review`).
+  It reads self-review's `review.xml` (v1–v3, matched without namespace) and
+  places each comment from the merge request's **own diff**, because GitLab
+  anchors an added line by `new_line`, a removed one by `old_line` and an
+  unchanged one by both, while a review records one side: `FileDiff.Locate`
+  reads a hunk's lines and shifts a line outside every hunk by what the hunks
+  before it added or removed. Ranges are `line_range` with GitLab's
+  `line_code` (SHA-1 of the path and both numbers, GitLab's definition).
+  Verified on git.drupalcode.org (sdc_showcase !5): added, unchanged inside
+  and outside a hunk, a range and a suggestion all land as DiffNotes, and a
+  line outside the diff is **accepted**, not refused or demoted. A suggestion
+  is a GitLab `suggestion:-N+0` block only on the new side. A file-level
+  comment or a file not in the diff becomes a general comment naming it,
+  said in the preview. Comments with a `remote-id` came from the forge and
+  are skipped; replies and attachments are counted, not posted. **A review
+  of another head is refused**: `ReviewedHead` reads `remote-head-sha` or a
+  `<sha>..<sha>` in `git-diff-args`, and line numbers from another version
+  point at other lines. **What posted is recorded** beside the review
+  (`<review>.posted`, comment key → discussion id), so a run cut short by a
+  failure is repeated without double-posting; a refused credential stops at
+  the first comment. Gated like `issue:create`: gate, credential, question.
+  `diff_refs.start_sha` is read from the merge request, which answers
+  anonymously, so only the posts need the token.
+- **`mr:diff --review` opens a merge request in self-review**
+  (`adapter.SelfReview`, behind `command.ReviewOpener`). No environment: the
+  project is cloned `--filter=blob:none --no-checkout` into
+  `<cockpit>/cache/review/<project>` once, and each review fetches
+  `refs/merge-requests/<iid>/head` (which serves a fork's branch from the
+  project itself) and the base SHA. self-review runs **on exactly
+  `<base_sha>..<head_sha>`**, which it records as `git-diff-args` — that is
+  what `mr:comment`'s staleness check reads, verified end to end on pathauto
+  !191. The file goes to `<cockpit>/reviews/<module>/mr-<iid>.xml`, outside
+  `cache/` because it is somebody's writing; an existing one is passed as
+  `--resume-from`, which also makes an **agent's draft** editable: self-review
+  resumes a file it did not write (verified), and finishing stamps the exact
+  range on it. Desktop `self-review` before `self-review-serve`, or
+  `UPKEEP_SELF_REVIEW`; it is optional and never a dependency.
+  **`mr:comment` reads that same path when `--from` is not given**
+  (`defaultReviewPath`, keyed by the project's machine name so a registered
+  and an unregistered module agree), so posting needs only the module and the
+  number; `--output` elsewhere makes `--review` print the `--from` it needs. Its output goes
+  to stderr so stdout is the review file's path alone. Passthrough, not the
+  timed runner: it is interactive and has no business being killed.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the
   cockpit as a local web page: a second renderer over the same core, actions
   shelling out to `cmd/upkeep` so exit codes and redaction were inherited

@@ -61,5 +61,9 @@ func main() {
 		// git's own output is not relayed: the push's outcome is reported by
 		// the command, and a refusal carries git's words in its message.
 		Releases: adapter.NewReleasePusher(quiet),
+		// self-review talks to the terminal directly: it is interactive, and
+		// prints the address of its page when it runs without a display. Its
+		// output goes to stderr, so stdout stays the review file's path.
+		Reviews: adapter.NewSelfReview(quiet, os.Stdin, os.Stderr, os.Stderr),
 	}), os.Stderr))
 }

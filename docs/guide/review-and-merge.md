@@ -1,6 +1,86 @@
 # Review, merge and release
 
-Looking at the thing in a browser, the one-approval-per-merge fast lane, drafting release notes, and cutting the release.
+Reading the change, looking at the thing in a browser, the one-approval-per-merge fast lane, drafting release notes, and cutting the release.
+
+For a whole review from start to finish, see [Review a merge request](reviewing-an-mr.md).
+
+## Read the change
+
+```bash
+upkeep mr:diff pathauto 191
+upkeep patch:diff pathauto 3628857
+```
+
+print the code under review as a unified diff, with no token and no
+environment. `mr:diff` is the merge request as GitLab's Changes tab shows it:
+the contributor's branch against where it was cut, which is also what GitLab
+attaches inline comments to. `patch:diff` is the patch file itself, chosen the
+way `patch:apply` chooses (`--file`, `--latest`, or a prompt when there are
+several).
+
+stdout is the diff and nothing else, coloured only on a terminal, so it pipes
+into whatever viewer you use:
+
+```bash
+upkeep mr:diff pathauto 191 | delta
+upkeep mr:diff pathauto 191 | less -R
+```
+
+`mr:diff` shows the change as written. `mr:check` tests it merged into the
+current target, which differs when the target has moved on since the branch
+was cut, so a clean diff and a red check are not a contradiction.
+
+## Write a review on its lines
+
+```bash
+upkeep mr:diff pathauto 191 --review
+```
+
+opens the merge request in [self-review](https://github.com/e0ipso/self-review), a
+separate review tool, where you comment on lines, suggest changes and finish the review.
+upkeep saves it to `<cockpit>/reviews/<module>/mr-<mr>.xml`, which is where `mr:comment`
+looks for it, so posting needs only the module and the merge request number. `--output`
+saves it elsewhere, and upkeep then names the `--from` that posts it. Running it again on the same merge request reopens
+the saved review. The review is of the merge request's exact commits, and the file
+records them, which is how `mr:comment` knows whether it is still current.
+
+The desktop app is used when it is installed, the browser version otherwise, and
+`UPKEEP_SELF_REVIEW` names either. The merge request is fetched into a copy of the
+project under `<cockpit>/cache/review/`, without file contents: no environment, no token.
+
+## Post a review as inline comments
+
+```bash
+upkeep mr:comment pathauto 191 --dry-run
+upkeep mr:comment pathauto 191
+```
+
+posts the review `mr:diff --review` saved for that merge request as inline comments,
+each on the line it is about. `--from <file>` posts a review file from anywhere else:
+anything in [self-review](https://github.com/e0ipso/self-review)'s format, which is a
+separate tool, not part of upkeep.
+
+- **Lines are placed from the merge request's own diff.** An added line is
+  anchored by its new number, a removed one by its old number, and an unchanged
+  one by both, which upkeep works out from the diff when the review recorded
+  one side. Ranges stay ranges.
+- **A suggestion becomes one GitLab can apply**, on lines of the new file. On a
+  removed line it is shown as a code block instead, since there is nothing on
+  the new side to replace.
+- **What cannot go as written is said first.** A comment on the whole file, or
+  on a file the merge request does not touch, is posted as a general comment
+  naming the file. Attachments, replies, and threads that already exist on the
+  merge request are not posted, and the preview counts each.
+- **A review of an older version is refused.** When the review says which
+  commit it was of and the merge request has moved since, its line numbers
+  may point at other lines, so review it again. A review that does not say is
+  posted with a warning.
+- **It asks first.** Every comment is shown, then you confirm. Without a
+  terminal it refuses unless `--yes`, like the other commands that write under
+  your name, and it needs a GitLab token. `--dry-run` shows each comment
+  exactly as it would be posted and needs neither.
+- **It records what posted**, in a `.posted` file beside the review, so
+  running it again after a failure posts only what did not land.
 
 ## Review an MR in the browser
 

@@ -1,0 +1,36 @@
+From 0123456789 Mon Sep 17 00:00:00 2001
+Subject: a preamble git format-patch writes
+
+diff --git a/src/Cleaner.php b/src/Cleaner.php
+index 1111111..2222222 100644
+--- a/src/Cleaner.php
++++ b/src/Cleaner.php
+@@ -10,4 +10,5 @@ class Cleaner {
+ ten
+-eleven
++eleven, rewritten
++eleven and a half
+ twelve
+ thirteen
+@@ -40,3 +41,2 @@ class Cleaner {
+ forty
+-forty-one
+ forty-two
+diff --git a/old/Name.php b/new/Name.php
+similarity index 90%
+rename from old/Name.php
+rename to new/Name.php
+index 3333333..4444444 100644
+--- a/old/Name.php
++++ b/new/Name.php
+@@ -1 +1 @@
+-<?php // old
++<?php // new
+diff --git a/added.txt b/added.txt
+new file mode 100644
+index 0000000..5555555
+--- /dev/null
++++ b/added.txt
+@@ -0,0 +1,2 @@
++one
++two

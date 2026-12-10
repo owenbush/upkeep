@@ -21,6 +21,12 @@ To count them, `status` — like `base-artifacts:status` and
 it exists, so a malformed registry now fails these commands with exit 2 too,
 instead of being discovered later by a command that reads it.
 
+Two directories hold reviews, and `prune` touches neither:
+`<cockpit>/cache/review/` keeps one copy of each project you have reviewed
+(history without file contents, so it stays small, and safe to delete: the next
+review fetches it again), and `<cockpit>/reviews/` keeps the reviews you have
+written, which are yours and are never deleted for you.
+
 ```bash
 upkeep prune --all
 ```

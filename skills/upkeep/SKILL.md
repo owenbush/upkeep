@@ -72,6 +72,7 @@ These commands act in public under the maintainer's name:
 
 - `issue:publish` — pushes a branch and opens a merge request
 - `mr:needs-work` — posts a comment a contributor will read and act on
+- `mr:comment` — posts a review as inline comments on a merge request
 - `mr:merge` — merges a merge request
 - `release` — pushes a release tag (and a new release branch) to the project
 - `issue:create` — opens an issue (on a project whose issues are on GitLab)
@@ -87,15 +88,16 @@ These commands act in public under the maintainer's name:
 **Do not run these unless the person asked for that specific action in this
 session.** Prepare the work, then report the exact command for them to run.
 
-`issue:publish`, `mr:needs-work`, `release` and the other `issue:` commands above
+`issue:publish`, `mr:needs-work`, `mr:comment`, `release` and the other `issue:` commands above
 refuse without a terminal unless `--yes` is passed, and `mr:merge` refuses outright. Treat those refusals as correct rather than as
 something to work around: passing `--yes` to get past one is the agent
 equivalent of forging a signature.
 
 `mr:needs-work --dry-run` prints the comment and posts nothing, and
 `release --dry-run` checks the version and shows the tag, commit, branch and
-notes and pushes nothing, and `issue:create --dry-run` shows the issue and
-creates nothing. Those are the right way to prepare any of them for review.
+notes and pushes nothing, `issue:create --dry-run` shows the issue and
+creates nothing, and `mr:comment --dry-run` shows every comment exactly as it
+would be posted. Those are the right way to prepare any of them for review.
 On a project whose issues are on drupal.org `issue:create` writes nothing at
 all — it prints the link and the text for the person to paste.
 
@@ -207,6 +209,41 @@ where the agreed approach is.
 
 `comments` is `[]` when nobody has replied and `null` when the thread could not
 be read. Do not report "no comments" from a `null`.
+
+## Read the change before judging it
+
+```bash
+upkeep mr:diff <module> <iid>
+upkeep patch:diff <module> <nid> --latest
+```
+
+The code under review as a unified diff, read-only, with no token and no
+environment. Read it rather than inferring the change from a check result or a
+title. `mr:diff` is the branch as written; `mr:check` tests it merged into the
+current target, so the two can disagree when the target has moved.
+
+## Draft a review rather than posting one
+
+When asked to review a merge request, write the comments as a draft for the person
+to edit, never as posts. Use self-review's format at
+`<cockpit>/reviews/<module>/mr-<iid>.xml`:
+
+```xml
+<review xmlns="urn:self-review:v3" timestamp="2026-12-10T12:00:00Z">
+  <file path="src/Thing.php" change-type="modified" viewed="false">
+    <comment new-line-start="42" new-line-end="42" severity="minor" confidence="high">
+      <body>What and why, in a sentence or two.</body>
+      <category>question</category>
+    </comment>
+  </file>
+</review>
+```
+
+`new-line-*` counts lines of the new file as `mr:diff` shows them; `old-line-*` is
+only for a removed line. Then tell the person to run
+`upkeep mr:diff <module> <iid> --review`, which opens the draft for them to edit, and
+`mr:comment` to post it. Do not run either yourself: the first needs a person at
+the review tool and the second posts under their name.
 
 ## Any module, registered or not
 

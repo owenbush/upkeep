@@ -76,6 +76,32 @@ terminal.
 If an agent passes `--yes` to get past one of those without being asked to,
 that is the agent doing something wrong, not the gate being inconvenient.
 
+## Drafting a review
+
+An agent can prepare a review of a merge request without posting anything: it writes
+its comments in [self-review](https://github.com/e0ipso/self-review)'s format to
+`<cockpit>/reviews/<module>/mr-<mr>.xml`, the path `upkeep mr:diff <module> <mr> --review`
+opens. When you run that, self-review opens with the agent's comments in place, to keep,
+change or delete, and finishing the review records the exact commits it was of. Then
+`mr:comment` posts it, which is yours to run. See [Review a merge request](reviewing-an-mr.md).
+
+A minimal draft:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<review xmlns="urn:self-review:v3" timestamp="2026-12-10T12:00:00Z">
+  <file path="src/AliasCleaner.php" change-type="modified" viewed="false">
+    <comment new-line-start="204" new-line-end="204" severity="minor" confidence="medium">
+      <body>Is this regex safe for multibyte input?</body>
+      <category>question</category>
+    </comment>
+  </file>
+</review>
+```
+
+Line numbers count lines of the new file (`new-line-*`), or of the old file for a removed
+line (`old-line-*`), as `upkeep mr:diff` shows them.
+
 ## Reading the output
 
 Use `--json` and never parse the tables. See

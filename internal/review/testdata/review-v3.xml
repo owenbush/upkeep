@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<review xmlns="urn:self-review:v3" timestamp="2026-12-10T14:30:00Z" git-diff-args="1111111..f1deef1f5f42" repository="/tmp/x">
+  <file path="src/Cleaner.php" change-type="modified" viewed="true">
+    <comment new-line-start="11" new-line-end="11" severity="minor">
+      <body>Why rewrite this?</body>
+      <category>question</category>
+    </comment>
+    <comment new-line-start="11" new-line-end="12">
+      <body>Fold these together.</body>
+      <category>nit</category>
+      <suggestion><original-code>eleven, rewritten
+eleven and a half</original-code><proposed-code>eleven and a bit
+</proposed-code></suggestion>
+    </comment>
+    <comment old-line-start="41" old-line-end="41">
+      <body>Was this unused?</body>
+      <category>question</category>
+      <suggestion><original-code>forty-one</original-code><proposed-code>forty-one again</proposed-code></suggestion>
+    </comment>
+    <comment new-line-start="100" new-line-end="100">
+      <body>Outside every hunk.</body>
+      <category>nit</category>
+      <attachment path="a.png" media-type="image/png"/>
+    </comment>
+    <comment new-line-start="13">
+      <body>Only a start.</body>
+      <category>nit</category>
+    </comment>
+    <comment>
+      <body>The whole file needs a docblock.</body>
+      <category>nit</category>
+    </comment>
+    <comment new-line-start="12" remote-id="abc">
+      <body>Somebody else's thread.</body>
+      <category>question</category>
+      <reply><body>My new reply.</body></reply>
+    </comment>
+  </file>
+  <file path="not/in/the/diff.php" change-type="modified" viewed="true">
+    <comment new-line-start="3" new-line-end="4">
+      <body>Unrelated file.</body>
+      <category>bug</category>
+      <reply><body>A reply of my own.</body></reply>
+    </comment>
+  </file>
+</review>

@@ -1,6 +1,6 @@
 # Which command do I want?
 
-Forty-one commands, organised by what you are trying to do rather than by name.
+Every command, organised by what you are trying to do rather than by name.
 
 The [command reference](../commands.md) lists every command, every flag and
 what each one changes. This page is the other question: *given where I am, what
@@ -40,17 +40,22 @@ remember that the dashboard tells you what to type.
 | You want | Run |
 | --- | --- |
 | A verdict on a merge request | `upkeep mr:check <module> <iid>` |
+| To read its changes | `upkeep mr:diff <module> <iid>` |
+| To write a review on its lines | `upkeep mr:diff <module> <iid> --review` |
+| To post your review as inline comments | `upkeep mr:comment <module> <iid>` |
 | The logs of its failed CI jobs | `upkeep mr:logs <module> <iid>` |
 | A verdict on a specific core version | `upkeep mr:check <module> <iid> --version=12` |
 | To look at it in a browser, with a login | `upkeep mr:review <module> <iid>` |
 | A verdict on a patch posted to an issue | `upkeep patch:check <module> <nid>` |
+| To read a patch posted to an issue | `upkeep patch:diff <module> <nid>` |
 | To merge the ones that cleared every gate | `upkeep mr:merge --fast-lane` |
 | To tell a contributor it needs work | `upkeep mr:needs-work <module> <iid>` |
 
-`mr:check` runs the suite; `mr:review` runs nothing and hands you a URL. Green checks
-and looking at the thing are different acts, and you usually want both.
+`mr:check` runs the suite; `mr:diff` shows the code; `mr:review` runs nothing and hands
+you a URL. Green checks, reading the change and looking at the thing are different
+acts, and you usually want all three.
 
-[Running checks →](./checks.md) · [Review and merge →](./review-and-merge.md)
+[Running checks →](./checks.md) · [Review a merge request →](./reviewing-an-mr.md) · [Review and merge →](./review-and-merge.md)
 
 ### Do the work yourself
 

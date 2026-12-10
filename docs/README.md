@@ -21,12 +21,13 @@ module — registered or not.
 
 ## Daily flow
 
-- [Which command do I want?](guide/which-command.md) — forty-one commands by what you are trying to do, what each changes, and what can lose work
+- [Which command do I want?](guide/which-command.md) — every command by what you are trying to do, what each changes, and what can lose work
 - [The dashboard](guide/dashboard.md) — everything open, and what a row represents
 - [Work on an issue](guide/issue-loop.md) — `issues` → `issue:start` → `issue:publish`; forks, access, assignees and labels
 - [Work on somebody else's MR](guide/taking-over-an-mr.md) — `mr:checkout` → `check` → `issue:publish`
 - [Patch contributions](guide/patches.md) — the work a merge-request view cannot see
 - [Running checks](guide/checks.md) — the isolated flow, and how it matches drupal.org CI
+- [Review a merge request](guide/reviewing-an-mr.md) — step by step: check it, read it, write comments on its lines, post them
 - [Review, merge and release](guide/review-and-merge.md)
 - [Working in an environment](guide/environments.md) — a shell, a path, a running site
 - [Fixtures](guide/fixtures.md) — check against real database state
