@@ -37,9 +37,14 @@ func NewIssues(clients cli.GitlabClients, issues IssueClients) *cobra.Command {
 the difference from dashboard and patches, which both start from a
 contribution.
 
-  upkeep issues pathauto              every open issue
-  upkeep issues pathauto --unclaimed  only what nobody has started
-  upkeep issues pathauto --status=active
+  upkeep issues pathauto                         every open issue
+  upkeep issues pathauto --unclaimed             only what nobody has started
+  upkeep issues pathauto --status=review,rtbc    waiting on a maintainer
+  upkeep issues pathauto --search="alias cache"  titles containing both words
+  upkeep issues pathauto --branch=8.x-1.x        filed against that line
+  upkeep issues pathauto --category=bug --priority=critical,major
+
+Filters combine: an issue is listed only when it passes every one given.
 
 The merge-request column is filled from the dashboard cache, so run
 upkeep dashboard --refresh=<module> if it is empty.
@@ -52,13 +57,15 @@ To begin work on one: upkeep issue:start <module> <issue>.`,
 		JSON:       true,
 	})
 	cli.AddCockpit(cmd)
-	cmd.Flags().String("status", "",
-		"Only this status: active, review, needs-work, rtbc, postponed (default: every open status)")
+	cmd.Flags().StringSlice("status", nil,
+		"Only these statuses: "+strings.Join(statusFlagNames(), ", ")+
+			" (comma-separated or repeated; default: every open status)")
 	cmd.Flags().Bool("unclaimed", false,
 		"Only issues nobody has contributed to yet — the work that has not started")
+	addIssueFilterFlags(cmd)
 	cli.AddJSON(cmd)
 	cli.AddModuleCompletion(cmd)
-	registerStatusCompletion(cmd)
+	completeFrom(cmd, "status", statusFlagNames())
 
 	cmd.RunE = cli.Run(func(cmd *cobra.Command, args []string) (int, error) {
 		return runIssues(cmd, clients, issues, args[0])
@@ -70,6 +77,16 @@ To begin work on one: upkeep issue:start <module> <issue>.`,
 func runIssues(
 	cmd *cobra.Command, clients cli.GitlabClients, issues IssueClients, moduleName string,
 ) (int, error) {
+	// Checked before any request: a typo should not cost a scan of the queue.
+	statuses, err := selectedStatuses(cmd)
+	if err != nil {
+		return 0, err
+	}
+	filter, err := parseIssueFilter(cmd)
+	if err != nil {
+		return 0, err
+	}
+
 	where, err := cli.Cockpit(cmd)
 	if err != nil {
 		return 0, err
@@ -90,7 +107,7 @@ func runIssues(
 	// GitLab, and the line is printed before anything knows which. Where it
 	// was read is said afterwards, by the reader that decided.
 	cli.Progressf(cmd, "Reading %s issues ...", module.Name)
-	found := source.ProjectIssues(module.Name, selectedStatuses(cmd))
+	found := source.ProjectIssues(module.Name, statuses)
 	reportIssueQueue(cmd, source, module.Name)
 
 	// Merge requests come from the dashboard cache when there is one, and from
@@ -111,6 +128,11 @@ func runIssues(
 	contributions := patches.Pair(module.Name, found, mergeRequests, forkNids)
 	if cli.Switched(cmd, "unclaimed") {
 		contributions = onlyUnclaimed(contributions)
+	}
+	contributions, unversioned := filter.apply(contributions)
+	if unversioned > 0 {
+		cli.Warnf(cmd, "Not listed: %d %s no version, which --branch cannot place on a line.",
+			unversioned, map[bool]string{true: "issue names", false: "issues name"}[unversioned == 1])
 	}
 
 	cli.ReportScanWarnings(cmd, issues.Warnings())
@@ -216,6 +238,7 @@ func renderIssues(cmd *cobra.Command, contributions []patches.Contribution) {
 			"#" + fmt.Sprint(issue.Nid),
 			issue.Status.ShortLabel(),
 			orDash(issue.PriorityLabel(), "–"),
+			orDash(strings.TrimSuffix(issue.Version, "-dev"), "–"),
 			contributionCell(contribution),
 			dashboard.Truncate(issue.Title, 44),
 			nextIssueCommand(contribution),
@@ -224,7 +247,7 @@ func renderIssues(cmd *cobra.Command, contributions []patches.Contribution) {
 
 	palette := cli.NewPalette(cli.IsTerminal(cmd.OutOrStdout()))
 	cli.Table{
-		Headers: []string{"ISSUE", "STATUS", "PRIORITY", "CONTRIBUTION", "TITLE", "NEXT"},
+		Headers: []string{"ISSUE", "STATUS", "PRIORITY", "VERSION", "CONTRIBUTION", "TITLE", "NEXT"},
 		Rows:    rows,
 		Colourise: func(cells []string) []string {
 			return colourIssueRow(palette, cells)
@@ -237,6 +260,7 @@ func renderIssues(cmd *cobra.Command, contributions []patches.Contribution) {
 const (
 	issueStatusColumn = 1 + iota
 	issuePriorityColumn
+	issueVersionColumn
 	issueContributionColumn
 	issueTitleColumn
 	issueNextColumn
@@ -307,6 +331,10 @@ func colourIssueRow(palette cli.Palette, cells []string) []string {
 		painted[issuePriorityColumn] = palette.Paint(cli.Grey, "–")
 	}
 
+	if cells[issueVersionColumn] == "–" {
+		painted[issueVersionColumn] = palette.Paint(cli.Grey, "–")
+	}
+
 	// Highlighted rather than muted: unclaimed work is the point of the
 	// command, not an absence.
 	if cells[issueContributionColumn] == unclaimedCell {
@@ -361,34 +389,6 @@ func issuesSummary(
 		"Run the command in NEXT for any row · upkeep explain <term> for what a column means"
 }
 
-// selectedStatuses is which open statuses the scan covers.
-//
-// An unrecognised --status falls back to every open status rather than
-// refusing: the flag narrows a listing, and answering a typo with an empty
-// table would read as "this module has no active issues".
-func selectedStatuses(cmd *cobra.Command) []drupal.IssueStatus {
-	requested := strings.ToLower(cli.Flag(cmd, "status"))
-	if requested == "" {
-		return drupal.OpenStatuses()
-	}
-
-	// Every status wearing that label, not the first: two of drupal.org's
-	// statuses are both called "postponed" — plain, and "needs more info" —
-	// and a scan that took one of them would quietly omit half the postponed
-	// queue.
-	matched := make([]drupal.IssueStatus, 0, 2)
-	for _, status := range drupal.OpenStatuses() {
-		if strings.ToLower(statusFlagName(status)) == requested {
-			matched = append(matched, status)
-		}
-	}
-	if len(matched) > 0 {
-		return matched
-	}
-
-	return drupal.OpenStatuses()
-}
-
 // statusFlagName is how a status is spelled on the command line: its own short
 // label, hyphenated, so the word in the table and the word in the flag are the
 // same word.
@@ -401,28 +401,4 @@ func selectedStatuses(cmd *cobra.Command) []drupal.IssueStatus {
 // spelling of rtbc matches, and every other status does.
 func statusFlagName(status drupal.IssueStatus) string {
 	return strings.ReplaceAll(status.ShortLabel(), " ", "-")
-}
-
-// registerStatusCompletion suggests the statuses, which are the one set of
-// values this tool can enumerate without a network.
-//
-// Deduplicated, because two of drupal.org's open statuses share the short
-// label "postponed" — and a prompt offering the same word twice reads as a
-// bug in the tool rather than as a fact about drupal.org. Selecting it takes
-// both, which is what the flag does.
-func registerStatusCompletion(cmd *cobra.Command) {
-	_ = cmd.RegisterFlagCompletionFunc("status",
-		func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
-			seen := map[string]bool{}
-			names := make([]string, 0, len(drupal.OpenStatuses()))
-			for _, status := range drupal.OpenStatuses() {
-				if name := statusFlagName(status); !seen[name] {
-					seen[name] = true
-					names = append(names, name)
-				}
-			}
-			sort.Strings(names)
-
-			return names, cobra.ShellCompDirectiveNoFileComp
-		})
 }

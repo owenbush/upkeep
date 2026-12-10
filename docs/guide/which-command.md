@@ -27,6 +27,7 @@ remember that the dashboard tells you what to type.
 | One module's rows in detail | `upkeep dashboard <module>` |
 | Every open issue, including ones nobody has touched | `upkeep issues <module>` |
 | Only issues nobody has contributed to | `upkeep issues <module> --unclaimed` |
+| Issues on one release line, or matching some words | `upkeep issues <module> --branch=2.0.x --search="…"` |
 | What one issue asks for, and every comment on it | `upkeep issue <module> <nid>` |
 | Issues carrying patch files rather than merge requests | `upkeep patches [<module>]` |
 | What a word in the output means | `upkeep explain <term>` |

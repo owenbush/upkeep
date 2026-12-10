@@ -1021,6 +1021,19 @@ and was learned the hard way.
   work somebody had already done. The fork map is fetched with the merge
   requests, because it is the only thing that pairs a Project Update Bot MR to
   its issue. Any failure costs the CONTRIBUTION column, never the list.
+  **Filters narrow the list after the scan, except `--status`**
+  (`issuesfilter.go`). `--status` narrows the request itself; `--search`
+  (every word, in the title), `--branch`, `--category` and `--priority` filter
+  what came back, because neither queue can be asked for them in a way both
+  readers share, and ninety issues filter locally for nothing. `--branch`
+  matches through `drupal.BranchCandidates`, the patch surface's reading of
+  the version field, so `2.0.x` keeps `2.0.x-dev`, `2.0.0` and `2.0.5`; an
+  issue naming no version is left out and **counted on stderr**, since it is
+  on no stated line rather than on another one. **An unknown value is
+  refused (exit 2) before any read.** `--status` used to fall back to every
+  open status, reasoning that an empty table would read as "none" — but the
+  fall back printed the whole queue under a command line that said it had
+  been narrowed, which is the same lie the other way round.
 - **The issue loop** (`issues` / `issue:start` / `issue:publish`) is the entry point the
   tool lacked: every other verb begins at a contribution, so writing a fix
   happened outside it. `drupal.IssueStatus::open()` is the canonical scan —
