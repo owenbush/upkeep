@@ -86,13 +86,17 @@ version prints an address to open. Either way you see the diff and can:
   when it is posted.
 
 Press **Finish Review** when you are done. That saves the review and returns you to
-upkeep, which prints where it was saved and the commands for the next step:
+upkeep, which prints the commands for the next step:
 
 ```
 Review saved. See what would be posted, then post it:
-  upkeep mr:comment pathauto 191 --from ~/my-cockpit/reviews/pathauto/mr-191.xml --dry-run
-  upkeep mr:comment pathauto 191 --from ~/my-cockpit/reviews/pathauto/mr-191.xml
+  upkeep mr:comment pathauto 191 --dry-run
+  upkeep mr:comment pathauto 191
 ```
+
+The review is kept in the cockpit, at `reviews/pathauto/mr-191.xml`, which is where
+`mr:comment` looks for it. To keep it somewhere else, add `--output <file>`; upkeep then
+adds the `--from <file>` that finds it to the commands it prints.
 
 Closing self-review without finishing saves nothing. Running `--review` again on the
 same merge request opens the saved review, so you can come back to it.
@@ -104,8 +108,8 @@ The first review of a project fetches its history; later ones fetch only the bra
 ## 7. Post it
 
 ```bash
-upkeep mr:comment pathauto 191 --from ~/my-cockpit/reviews/pathauto/mr-191.xml --dry-run
-upkeep mr:comment pathauto 191 --from ~/my-cockpit/reviews/pathauto/mr-191.xml
+upkeep mr:comment pathauto 191 --dry-run
+upkeep mr:comment pathauto 191
 ```
 
 The dry run shows every comment exactly as it will be posted, and posts nothing. Then the

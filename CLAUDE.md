@@ -1407,7 +1407,11 @@ and was learned the hard way.
   `--resume-from`, which also makes an **agent's draft** editable: self-review
   resumes a file it did not write (verified), and finishing stamps the exact
   range on it. Desktop `self-review` before `self-review-serve`, or
-  `UPKEEP_SELF_REVIEW`; it is optional and never a dependency. Its output goes
+  `UPKEEP_SELF_REVIEW`; it is optional and never a dependency.
+  **`mr:comment` reads that same path when `--from` is not given**
+  (`defaultReviewPath`, keyed by the project's machine name so a registered
+  and an unregistered module agree), so posting needs only the module and the
+  number; `--output` elsewhere makes `--review` print the `--from` it needs. Its output goes
   to stderr so stdout is the review file's path alone. Passthrough, not the
   timed runner: it is interactive and has no business being killed.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the

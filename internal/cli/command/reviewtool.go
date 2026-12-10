@@ -10,6 +10,7 @@ import (
 
 	"github.com/owenbush/upkeep/internal/adapter"
 	"github.com/owenbush/upkeep/internal/cli"
+	"github.com/owenbush/upkeep/internal/cockpit"
 	"github.com/owenbush/upkeep/internal/workflow"
 )
 
@@ -17,6 +18,14 @@ import (
 // review is finished.
 type ReviewOpener interface {
 	Open(request adapter.ReviewRequest) error
+}
+
+// defaultReviewPath is where a merge request's review is kept: written there
+// by mr:diff --review and read from there by mr:comment, so neither needs
+// telling. Keyed by the project's machine name, which is what the module
+// argument resolves to whether or not it is registered.
+func defaultReviewPath(where *cockpit.Cockpit, projectPath string, iid int) string {
+	return filepath.Join(where.ReviewsPath(), path.Base(projectPath), fmt.Sprintf("mr-%d.xml", iid))
 }
 
 // runMrReviewInTool is mr:diff --review: the merge request opened in
@@ -31,15 +40,15 @@ func runMrReviewInTool(
 	if reviews == nil {
 		return 0, fmt.Errorf("this build of upkeep cannot open a review tool")
 	}
+	where, err := cli.Cockpit(cmd)
+	if err != nil {
+		return 0, err
+	}
 	projectPath, err := resolveProjectPath(cmd, moduleName)
 	if err != nil {
 		return 0, err
 	}
 	iid, err := cli.MrIID(rawIID)
-	if err != nil {
-		return 0, err
-	}
-	where, err := cli.Cockpit(cmd)
 	if err != nil {
 		return 0, err
 	}
@@ -60,7 +69,7 @@ func runMrReviewInTool(
 	name := path.Base(project.PathWithNamespace)
 	output := cli.Flag(cmd, "output")
 	if output == "" {
-		output = filepath.Join(where.ReviewsPath(), name, fmt.Sprintf("mr-%d.xml", iid))
+		output = defaultReviewPath(where, projectPath, iid)
 	}
 
 	cli.Progressf(cmd, "Opening MR !%d (%s) in self-review. Finish the review there to save it.",
@@ -82,9 +91,15 @@ func runMrReviewInTool(
 		return workflow.OK, nil
 	}
 
+	// The --from is only named when the review is somewhere mr:comment would
+	// not look by itself.
+	from := ""
+	if output != defaultReviewPath(where, projectPath, iid) {
+		from = " --from " + output
+	}
 	cli.Progressf(cmd, "Review saved. See what would be posted, then post it:\n"+
-		"  upkeep mr:comment %s %d --from %s --dry-run\n"+
-		"  upkeep mr:comment %s %d --from %s", moduleName, iid, output, moduleName, iid, output)
+		"  upkeep mr:comment %s %d%s --dry-run\n"+
+		"  upkeep mr:comment %s %d%s", moduleName, iid, from, moduleName, iid, from)
 	cli.Println(cmd, output)
 
 	return workflow.OK, nil

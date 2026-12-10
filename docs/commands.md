@@ -851,8 +851,12 @@ Posts the comments in a self-review review file as inline comments on a merge
 request, each on the line it is about. A suggestion becomes one GitLab can
 apply. Shows every comment and asks before posting anything.
 
-  upkeep mr:comment pathauto 191 --from review.xml --dry-run
-  upkeep mr:comment pathauto 191 --from review.xml
+  upkeep mr:diff pathauto 191 --review     write the review
+  upkeep mr:comment pathauto 191 --dry-run  see exactly what would be posted
+  upkeep mr:comment pathauto 191            post it
+
+The review is the one mr:diff --review saved for that merge request, at
+<cockpit>/reviews/<module>/mr-<mr>.xml. --from posts one saved elsewhere.
 
 Refuses when the review was of an older version of the merge request, since
 its line numbers would point at the wrong lines. What posted is recorded
@@ -871,7 +875,7 @@ Changes **drupal.org**; needs a GitLab token.
 | --- | --- |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
 | `--dry-run` | Show every comment as it would be posted, and post nothing |
-| `--from=FROM` | The review file to post (self-review's review.xml) (required) |
+| `--from=FROM` | Post this review file instead (default: the one mr:diff --review saved for this merge request) |
 | `--yes` / `-y` | Go ahead without a terminal to confirm at — posting the comments is deliberate |
 
 ## `upkeep mr:diff`

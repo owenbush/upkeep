@@ -53,6 +53,14 @@ func runReviewInTool(t *testing.T, scene *commentGitlab, reviews ReviewOpener, r
 		surface.Reviews = reviews
 	}
 
+	// A test naming its own cockpit gets that one, rather than having it
+	// overridden by the one appended here.
+	for _, arg := range args {
+		if strings.HasPrefix(arg, "--cockpit") {
+			return invokeWith(t, NewRoot(surface), append([]string{"mr:diff"}, args...)...)
+		}
+	}
+
 	return invokeWith(t, NewRoot(surface), append([]string{"mr:diff"}, append(args, "--cockpit="+root)...)...)
 }
 
@@ -82,7 +90,9 @@ func TestMrDiffReviewOpensTheMergeRequestInTheTool(t *testing.T) {
 	if stdout != wantOutput+"\n" {
 		t.Errorf("stdout %q", stdout)
 	}
-	if !strings.Contains(stderr, "upkeep mr:comment sdc_showcase 5 --from "+wantOutput+" --dry-run") {
+	// Saved where mr:comment looks by itself, so the commands need no --from.
+	if !strings.Contains(stderr, "  upkeep mr:comment sdc_showcase 5 --dry-run\n") ||
+		strings.Contains(stderr, "--from") {
 		t.Errorf("stderr:\n%s", stderr)
 	}
 }
@@ -102,6 +112,20 @@ func TestMrDiffReviewElsewhereOrAbandoned(t *testing.T) {
 	}
 }
 
+// A review saved somewhere else names itself in the commands.
+func TestMrDiffReviewSavedElsewhereIsNamed(t *testing.T) {
+	scene := aCommentGitlab(t)
+	output := filepath.Join(t.TempDir(), "mine.xml")
+
+	code, stdout, stderr := runReviewInTool(t, scene, &fakeReviews{save: true}, aDashboardCockpit(t),
+		"sdc_showcase", "5", "--review", "--output", output)
+
+	if code != workflow.OK || stdout != output+"\n" ||
+		!strings.Contains(stderr, "upkeep mr:comment sdc_showcase 5 --from "+output+" --dry-run") {
+		t.Errorf("exit %d, stdout %q:\n%s", code, stdout, stderr)
+	}
+}
+
 // Each refusal is exit 2 and opens nothing.
 func TestMrDiffReviewRefusals(t *testing.T) {
 	cases := map[string]struct {
@@ -113,6 +137,7 @@ func TestMrDiffReviewRefusals(t *testing.T) {
 		"--output without --review":   {&fakeReviews{}, nil, []string{"sdc_showcase", "5", "--output", "x.xml"}, "goes with --review"},
 		"a build with no review tool": {nil, nil, []string{"sdc_showcase", "5", "--review"}, "cannot open a review tool"},
 		"not a module name":           {&fakeReviews{}, nil, []string{"Not-A-Module", "5", "--review"}, "machine name"},
+		"no cockpit to keep it in":    {&fakeReviews{}, nil, []string{"sdc_showcase", "5", "--review", "--cockpit="}, "empty --cockpit"},
 		"not a merge request":         {&fakeReviews{}, nil, []string{"sdc_showcase", "!0", "--review"}, "positive integer"},
 		"a project GitLab lacks":      {&fakeReviews{}, nil, []string{"nowhere", "5", "--review"}, "could not be read"},
 		"a merge request it lacks":    {&fakeReviews{}, nil, []string{"sdc_showcase", "6", "--review"}, "MR !6"},

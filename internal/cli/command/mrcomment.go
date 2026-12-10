@@ -2,7 +2,6 @@ package command
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"sort"
@@ -35,8 +34,12 @@ func NewMrComment(clients cli.GitlabClients, prompts func(*cobra.Command) cli.Pr
 request, each on the line it is about. A suggestion becomes one GitLab can
 apply. Shows every comment and asks before posting anything.
 
-  upkeep mr:comment pathauto 191 --from review.xml --dry-run
-  upkeep mr:comment pathauto 191 --from review.xml
+  upkeep mr:diff pathauto 191 --review     write the review
+  upkeep mr:comment pathauto 191 --dry-run  see exactly what would be posted
+  upkeep mr:comment pathauto 191            post it
+
+The review is the one mr:diff --review saved for that merge request, at
+<cockpit>/reviews/<module>/mr-<mr>.xml. --from posts one saved elsewhere.
 
 Refuses when the review was of an older version of the merge request, since
 its line numbers would point at the wrong lines. What posted is recorded
@@ -51,7 +54,8 @@ did not.`,
 	cli.AddCockpit(cmd)
 	cli.AddModuleCompletion(cmd)
 	addWriteConfirmation(cmd, "posting the comments")
-	cmd.Flags().String("from", "", "The review file to post (self-review's review.xml) (required)")
+	cmd.Flags().String("from", "",
+		"Post this review file instead (default: the one mr:diff --review saved for this merge request)")
 	cmd.Flags().Bool("dry-run", false, "Show every comment as it would be posted, and post nothing")
 
 	cmd.RunE = cli.Run(func(cmd *cobra.Command, args []string) (int, error) {
@@ -65,17 +69,25 @@ func runMrComment(
 	cmd *cobra.Command, clients cli.GitlabClients, prompts func(*cobra.Command) cli.Prompt,
 	moduleName, rawIID string,
 ) (int, error) {
-	from := cli.Flag(cmd, "from")
-	if from == "" {
-		return 0, errors.New("name the review to post with --from <review.xml>")
-	}
 	iid, err := cli.MrIID(rawIID)
+	if err != nil {
+		return 0, err
+	}
+	where, err := cli.Cockpit(cmd)
 	if err != nil {
 		return 0, err
 	}
 	path, err := resolveProjectPath(cmd, moduleName)
 	if err != nil {
 		return 0, err
+	}
+	from := cli.Flag(cmd, "from")
+	if from == "" {
+		from = defaultReviewPath(where, path, iid)
+		if _, err := os.Stat(from); err != nil {
+			return 0, fmt.Errorf("there is no review of MR !%d at %s. Write one with "+
+				"`upkeep mr:diff %s %d --review`, or name a file with --from", iid, from, moduleName, iid)
+		}
 	}
 	raw, err := os.ReadFile(from)
 	if err != nil {

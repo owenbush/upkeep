@@ -38,8 +38,9 @@ upkeep mr:diff pathauto 191 --review
 
 opens the merge request in [self-review](https://github.com/e0ipso/self-review), a
 separate review tool, where you comment on lines, suggest changes and finish the review.
-upkeep saves it to `<cockpit>/reviews/<module>/mr-<mr>.xml` (or `--output`) and names the
-`mr:comment` commands that post it. Running it again on the same merge request reopens
+upkeep saves it to `<cockpit>/reviews/<module>/mr-<mr>.xml`, which is where `mr:comment`
+looks for it, so posting needs only the module and the merge request number. `--output`
+saves it elsewhere, and upkeep then names the `--from` that posts it. Running it again on the same merge request reopens
 the saved review. The review is of the merge request's exact commits, and the file
 records them, which is how `mr:comment` knows whether it is still current.
 
@@ -50,13 +51,14 @@ project under `<cockpit>/cache/review/`, without file contents: no environment, 
 ## Post a review as inline comments
 
 ```bash
-upkeep mr:comment pathauto 191 --from review.xml --dry-run
-upkeep mr:comment pathauto 191 --from review.xml
+upkeep mr:comment pathauto 191 --dry-run
+upkeep mr:comment pathauto 191
 ```
 
-posts a review written in [self-review](https://github.com/e0ipso/self-review)
-as inline comments on the merge request, each on the line it is about. self-review
-is a separate tool, not part of upkeep; its `review.xml` is what this reads.
+posts the review `mr:diff --review` saved for that merge request as inline comments,
+each on the line it is about. `--from <file>` posts a review file from anywhere else:
+anything in [self-review](https://github.com/e0ipso/self-review)'s format, which is a
+separate tool, not part of upkeep.
 
 - **Lines are placed from the merge request's own diff.** An added line is
   anchored by its new number, a removed one by its old number, and an unchanged
@@ -77,7 +79,7 @@ is a separate tool, not part of upkeep; its `review.xml` is what this reads.
   terminal it refuses unless `--yes`, like the other commands that write under
   your name, and it needs a GitLab token. `--dry-run` shows each comment
   exactly as it would be posted and needs neither.
-- **It records what posted**, in `review.xml.posted` beside the review, so
+- **It records what posted**, in a `.posted` file beside the review, so
   running it again after a failure posts only what did not land.
 
 ## Review an MR in the browser

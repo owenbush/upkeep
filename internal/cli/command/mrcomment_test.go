@@ -223,8 +223,13 @@ func TestMrCommentRefusals(t *testing.T) {
 		clients func(*commentGitlab) cli.GitlabClients
 		says    string
 	}{
-		"no review named": {
-			head: commentHead, args: func(string) []string { return nil }, says: "--from",
+		"no cockpit to look in": {
+			head: commentHead, args: func(string) []string { return []string{"--cockpit="} },
+			says: "empty --cockpit",
+		},
+		"no review saved for it": {
+			head: commentHead, args: func(string) []string { return nil },
+			says: "upkeep mr:diff sdc_showcase 5 --review",
 		},
 		"a review that cannot be read": {
 			head: commentHead, args: func(r string) []string { return []string{"--from", r + ".missing"} },
@@ -427,5 +432,29 @@ func TestMrCommentWarnsWhenItCannotRecordWhatPosted(t *testing.T) {
 	code, _, stderr := runMrCommentCommand(t, scene, nil, scriptedPrompt{}, "--from", review, "--yes")
 	if code != workflow.OK || len(scene.posted) != 2 || !strings.Contains(stderr, "could not record it") {
 		t.Errorf("exit %d, posted %d:\n%s", code, len(scene.posted), stderr)
+	}
+}
+
+// Without --from it posts the review mr:diff --review saved for this merge
+// request, found from the module and the number alone.
+func TestMrCommentFindsTheSavedReview(t *testing.T) {
+	scene := aCommentGitlab(t)
+	root := aDashboardCockpit(t)
+	saved := filepath.Join(root, "reviews", "sdc_showcase", "mr-5.xml")
+	if err := os.MkdirAll(filepath.Dir(saved), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(aReview(t, commentHead, twoComments))
+	if err := os.WriteFile(saved, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	code, _, stderr := runMrCommentCommand(t, scene, nil, scriptedPrompt{}, "--yes", "--cockpit="+root)
+
+	if code != workflow.OK || len(scene.posted) != 2 {
+		t.Fatalf("exit %d, posted %d:\n%s", code, len(scene.posted), stderr)
+	}
+	if ledger := readLedger(saved + ".posted"); len(ledger) != 2 {
+		t.Errorf("the record is not beside the saved review: %v", ledger)
 	}
 }

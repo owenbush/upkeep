@@ -42,7 +42,7 @@ remember that the dashboard tells you what to type.
 | A verdict on a merge request | `upkeep mr:check <module> <iid>` |
 | To read its changes | `upkeep mr:diff <module> <iid>` |
 | To write a review on its lines | `upkeep mr:diff <module> <iid> --review` |
-| To post your review as inline comments | `upkeep mr:comment <module> <iid> --from review.xml` |
+| To post your review as inline comments | `upkeep mr:comment <module> <iid>` |
 | The logs of its failed CI jobs | `upkeep mr:logs <module> <iid>` |
 | A verdict on a specific core version | `upkeep mr:check <module> <iid> --version=12` |
 | To look at it in a browser, with a login | `upkeep mr:review <module> <iid>` |
