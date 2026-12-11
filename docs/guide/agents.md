@@ -102,6 +102,22 @@ A minimal draft:
 Line numbers count lines of the new file (`new-line-*`), or of the old file for a removed
 line (`old-line-*`), as `upkeep mr:diff` shows them.
 
+### A walkthrough guide
+
+An agent can also write a walkthrough guide next to the draft, at
+`<cockpit>/reviews/<module>/mr-<mr>.guide.xml`. self-review then opens in guided mode: the
+changed files in named groups, in the order to read them, each with a one-line note on
+its role in the change, and an overview before the first file. A Guided/Flat switch in
+self-review goes back to the plain list at any time; it appears only when a guide was
+found. Nothing is hidden either way.
+
+Ask your agent for one ("review MR 191 on pathauto, with a walkthrough guide"). The
+upkeep skill tells it where to write the guide and what goes in it; self-review's own
+[`self-review-guide`](https://github.com/e0ipso/self-review/tree/main/.agents/skills/self-review-guide)
+skill writes one too, given `--guide-output` and that path. self-review reads the guide
+when it starts, so write it before running `--review`. An invalid guide is ignored, with
+the reason in the terminal, and the review opens flat.
+
 ## Reading the output
 
 Use `--json` and never parse the tables. See

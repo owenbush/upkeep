@@ -154,3 +154,8 @@ self-review's format to the path step 6 uses, `<cockpit>/reviews/<module>/mr-<mr
 and you then run step 6: self-review opens with the agent's comments in place, to keep,
 change or delete before you finish and post. `mr:comment` is one of the commands the
 [agent skill](agents.md) tells an agent not to run unasked.
+
+Ask for a walkthrough guide too and the agent writes one next to the draft,
+`mr-<mr>.guide.xml`. self-review then opens in guided mode, with the changed files grouped
+in reading order and an overview of the change, and a Guided/Flat switch to go back to
+the plain list. See [A walkthrough guide](agents.md#a-walkthrough-guide).
