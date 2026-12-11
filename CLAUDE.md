@@ -1406,7 +1406,12 @@ and was learned the hard way.
   `cache/` because it is somebody's writing; an existing one is passed as
   `--resume-from`, which also makes an **agent's draft** editable: self-review
   resumes a file it did not write (verified), and finishing stamps the exact
-  range on it. Desktop `self-review` before `self-review-serve`, or
+  range on it. **A walkthrough guide needs no code**: self-review loads
+  `<output-basename>.guide.xml` beside its `--output` at startup (verified with
+  self-review-serve 2.3.1), so an agent writing `mr-<iid>.guide.xml` there gets
+  guided mode; the skill says how. No `--flat`/`--guided` flag on purpose —
+  self-review's own Guided/Flat switch appears whenever a guide loaded, and it
+  has no option to ignore one. Desktop `self-review` before `self-review-serve`, or
   `UPKEEP_SELF_REVIEW`; it is optional and never a dependency.
   **`mr:comment` reads that same path when `--from` is not given**
   (`defaultReviewPath`, keyed by the project's machine name so a registered

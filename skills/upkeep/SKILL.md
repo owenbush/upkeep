@@ -240,7 +240,30 @@ to edit, never as posts. Use self-review's format at
 ```
 
 `new-line-*` counts lines of the new file as `mr:diff` shows them; `old-line-*` is
-only for a removed line. Then tell the person to run
+only for a removed line.
+
+When the person asks for a walkthrough guide, or the change spans more than a few
+files, also write one next to the draft, at `<cockpit>/reviews/<module>/mr-<iid>.guide.xml`.
+self-review then opens in guided mode: the files in named reading groups, each with a
+one-line role, and an overview first. If self-review's `self-review-guide` skill is
+installed, run it with `--guide-output` set to that path; otherwise write it yourself:
+
+```xml
+<guide xmlns="urn:self-review-guide:v1">
+  <overview>What the change does and where to start reading. Markdown.</overview>
+  <group name="Core change">
+    <rationale>Why this group comes first, in one sentence.</rationale>
+    <file path="src/Thing.php"><description>Its role in this change.</description></file>
+  </group>
+</guide>
+```
+
+Document order is reading order. Put every changed file in exactly one group, core
+change first and mechanical churn last. A guide orders the reading and never judges:
+no verdicts, and never call a file skippable. Write it before the person runs
+`--review`, which reads it only at startup.
+
+Then tell the person to run
 `upkeep mr:diff <module> <iid> --review`, which opens the draft for them to edit, and
 `mr:comment` to post it. Do not run either yourself: the first needs a person at
 the review tool and the second posts under their name.
