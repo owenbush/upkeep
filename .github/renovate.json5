@@ -1,0 +1,67 @@
+// Dependency updates, by Renovate (replacing Dependabot; same scope, same cadence).
+//
+// Two ecosystems, and the value is lopsided enough to be worth saying out loud.
+//
+// **github-actions is the one that earns its place.** Every action here is
+// pinned to a major (`actions/checkout@v4`, `goreleaser/goreleaser-action@v6`),
+// which floats inside that major and then goes silently stale when the next one
+// ships. Nothing in the repository or in CI would ever tell us; the jobs keep
+// passing on a version that stopped getting fixes.
+//
+// **gomod is cheap insurance rather than maintenance.** Three direct
+// dependencies, all slow-moving and widely used, so this will be quiet most
+// years. What it is for is the month one of them has a security release.
+//
+// Monthly, not weekly: at this dependency count weekly would mostly open
+// nothing, and a bot that usually opens nothing is a bot whose pull requests
+// stop getting read.
+//
+// **What Renovate does not touch here, and is not meant to.** These are pinned
+// deliberately and bumped by a human who has read the changelog:
+//
+//   - the Go version: `go`/`toolchain` in go.mod and `go-version` in the
+//     workflows (disabled below; Renovate would otherwise offer both)
+//   - ddev-drupal-contrib      internal/adapter/addon.go
+//   - ddev-upkeep              internal/adapter/fixtureaddon.go
+//   - drush's constraint hint  internal/adapter/drush.go
+//
+// The last three are Go constants no manager reads, so they need no rule. A
+// bumped pin there changes what every environment is built from, which is a
+// decision rather than an update.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended", "schedule:monthly"],
+
+  // Only these two. Anything else Renovate can parse (a stray composer.json,
+  // a Dockerfile in a fixture) is out of scope until somebody decides otherwise.
+  enabledManagers: ["github-actions", "gomod"],
+
+  // Dependabot tidied go.mod/go.sum as part of an update; Renovate only does
+  // when asked, and CI's `go mod tidy` job would fail its pull requests otherwise.
+  postUpdateOptions: ["gomodTidy"],
+
+  packageRules: [
+    {
+      // The Go toolchain is a decision, not an update (see above).
+      description: "Leave the Go version alone",
+      matchDatasources: ["golang-version"],
+      enabled: false,
+    },
+    {
+      // One pull request for the lot: a handful of actions whose bumps are
+      // almost always independent and uninteresting.
+      description: "Group all GitHub Actions updates",
+      matchManagers: ["github-actions"],
+      groupName: "GitHub Actions",
+    },
+    {
+      // Minor and patch together; a major arrives on its own, because a cobra
+      // major is a change to the command surface and wants reading rather than
+      // merging alongside a yaml patch.
+      description: "Group Go module minor and patch updates",
+      matchManagers: ["gomod"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "Go modules (minor and patch)",
+    },
+  ],
+}
