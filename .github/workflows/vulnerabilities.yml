@@ -1,11 +1,11 @@
 # Known vulnerabilities in code upkeep actually calls.
 #
-# The complement to Dependabot rather than a duplicate of it. Dependabot
+# The complement to Renovate rather than a duplicate of it. Renovate
 # answers "is there a newer version", which for three slow-moving dependencies
 # is usually no. This answers "is there a known vulnerability on a path we
 # call" — and most of what it finds is not a dependency at all but the
-# **standard library of the toolchain that built the binary**, which no
-# dependency bot looks at.
+# **standard library of the toolchain that built the binary**, which the
+# dependency bot here is deliberately told to leave alone.
 #
 # That is what it found on the day it was added, and nothing else would have.
 # The `go` directive said 1.24.4 and the scan reported 35 called
@@ -13,7 +13,7 @@
 # patch left 23: Go backports only to the two most recent minors, 1.24 had
 # stopped being one, and those 23 were never going to be fixed there. Moving to
 # 1.26 returned "No vulnerabilities found". Not one of the four gates, the race
-# detector, `go mod verify` or Dependabot would have said a word.
+# detector, `go mod verify` or Renovate would have said a word.
 #
 # **Its own workflow, because of the schedule.** The Go vulnerability database
 # changes without this repository changing, so a run triggered only by a push

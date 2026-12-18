@@ -1522,17 +1522,17 @@ warm module cache.
 
 **A fifth job, and it is a gate even though it is not one of the four.**
 `.github/workflows/vulnerabilities.yml` runs `govulncheck` over `./...`, and
-it is the complement to Dependabot rather than a duplicate: Dependabot asks
+it is the complement to Renovate rather than a duplicate: Renovate asks
 whether a newer version exists, which for three slow-moving dependencies is
 usually no, while this asks whether a known vulnerability sits on a path upkeep
 calls. **Most of what it finds is the standard library of the toolchain**,
-which no dependency bot looks at. It earned its place on the day it was added:
+which the dependency bot is deliberately told to leave alone (`.github/renovate.json5`). It earned its place on the day it was added:
 the `go` directive said 1.24.4 and the scan reported **35 called
 vulnerabilities, every one of them stdlib**; raising the floor to the last 1.24
 patch left 23, because Go backports only to the two most recent minors and
 1.24 had stopped being one, so those 23 were never going to be fixed there.
 The toolchain moved to 1.26 and the scan came back clean. Not one of the four
-gates, the race detector, `go mod verify` or Dependabot would have said a
+gates, the race detector, `go mod verify` or Renovate would have said a
 word. It reads the toolchain from `go.mod` rather than naming one, so what is
 scanned is the floor anyone building this is held to, and a vulnerability fixed
 only in a later minor fails the build until that floor moves — which is the
