@@ -43,8 +43,16 @@
   packageRules: [
     {
       // The Go toolchain is a decision, not an update (see above).
-      description: "Leave the Go version alone",
+      description: "Leave the Go version alone (go.mod)",
       matchDatasources: ["golang-version"],
+      enabled: false,
+    },
+    {
+      // setup-go's `go-version` is looked up through another datasource, so
+      // the rule above misses it; the first run offered "go to 1.27" here.
+      description: "Leave the Go version alone (workflows)",
+      matchManagers: ["github-actions"],
+      matchDepNames: ["go"],
       enabled: false,
     },
     {
