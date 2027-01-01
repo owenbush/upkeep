@@ -132,12 +132,21 @@ Even with the tree fixed, drush needs naming. Core `12.0.0-beta1` pins
 | `13.x-dev` | symfony `^6 \|\| ^7` | no |
 | `14.x-dev` | guzzle `^7.8.2 \|\| ^8.0`, symfony `^7 \|\| ^8` | **yes** |
 
-None of drush's tagged releases supports guzzle 8, so composer's own
-suggestion — `--with-all-dependencies` — cannot help: no guzzle and no symfony
-satisfies both sides at once. Only `14.x-dev` does, and it has no release.
+At the time none of drush's tagged releases supported guzzle 8, so composer's
+own suggestion — `--with-all-dependencies` — could not help: no guzzle and no
+symfony satisfied both sides at once. Only `14.x-dev` did, and it had no release.
+
+**Since then:** Drush 14 was abandoned without a release, and Drush 15.0.0
+(25 December 2026) carries those same guzzle and symfony ranges. A core 12
+build now resolves a released Drush with no flag. Drush 15 also replaces the
+`drush` command with Drupal core's `dr`; upkeep reads which one an environment
+has from its lock and drives either (#108).
+
+The flag is still the answer when a newer core's pre-release outruns every
+Drush release. The hint names the newest development line:
 
 ```bash
-upkeep base-artifacts:build --version=12 --stability=beta --drush='^14@dev'
+upkeep base-artifacts:build --version=13 --stability=alpha --drush='^15@dev'
 ```
 
 Not `^13@dev`. That was this page's advice once and it was wrong: `13.x-dev`

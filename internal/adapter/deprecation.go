@@ -3,8 +3,6 @@ package adapter
 import (
 	"fmt"
 	"path/filepath"
-	"strconv"
-	"strings"
 
 	"github.com/owenbush/upkeep/internal/check"
 	"github.com/owenbush/upkeep/internal/proc"
@@ -40,11 +38,10 @@ func (d *DdevContrib) runDeprecationCheck(environment Environment) check.Result 
 		if reason := d.ensureUpgradeStatus(environment); reason != "" {
 			return check.NotAvailable(check.Deprecation, reason)
 		}
-		command = []string{
-			"ddev", "drush",
+		command = siteCLIFor(environment.ProjectPath).command(
 			UpgradeStatusAnalyzeCommand(lockedVersions(environment.ProjectPath)[UpgradeStatusPackage]),
 			environment.ModuleName,
-		}
+		)
 	}
 
 	process := d.runner.Capture(command, environment.ProjectPath, checkTimeout)
@@ -79,8 +76,9 @@ func (d *DdevContrib) ensureUpgradeStatus(environment Environment) string {
 		}
 	}
 
+	cli := siteCLIFor(environment.ProjectPath)
 	enable := d.runner.Capture(
-		[]string{"ddev", "drush", "pm:install", "-y", upgradeStatusModule},
+		cli.command("pm:install", "-y", upgradeStatusModule),
 		environment.ProjectPath, checkTimeout,
 	)
 	if !succeeded(enable) {
@@ -91,7 +89,7 @@ func (d *DdevContrib) ensureUpgradeStatus(environment Environment) string {
 	}
 
 	if _, ok := d.runner.TryRun(
-		[]string{"ddev", "drush", "pm:install", "-y", environment.ModuleName},
+		cli.command("pm:install", "-y", environment.ModuleName),
 		environment.ProjectPath, checkTimeout,
 	); !ok {
 		d.log(fmt.Sprintf(
@@ -111,11 +109,7 @@ func (d *DdevContrib) ensureUpgradeStatus(environment Environment) string {
 // a branch alias, or no lock — gets the current name, since an unconstrained
 // require installs the newest release.
 func UpgradeStatusAnalyzeCommand(version string) string {
-	digits := strings.TrimPrefix(strings.TrimPrefix(version, "dev-"), "v")
-	if end := strings.IndexAny(digits, ".-"); end >= 0 {
-		digits = digits[:end]
-	}
-	if major, err := strconv.Atoi(digits); err == nil && major < 5 {
+	if major, known := lockedMajor(version); known && major < 5 {
 		return "upgrade_status:analyze"
 	}
 
