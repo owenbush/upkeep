@@ -3,6 +3,7 @@ package command
 import (
 	"errors"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -33,10 +34,18 @@ type recordingSecurityReleaser struct {
 func (r *recordingSecurityReleaser) PrepareSecurityRelease(
 	request adapter.SecurityReleaseRequest,
 ) (*adapter.PreparedSecurityRelease, error) {
+	if request.Building == nil {
+		panic("the build is not announced")
+	}
+	// A refusal stands for one over the checkout, which comes before the
+	// build is announced, as the adapter orders them.
+	announce := request.Building
+	request.Building = nil
 	r.requests = append(r.requests, request)
 	if r.prepareErr != nil {
 		return nil, r.prepareErr
 	}
+	announce()
 	prepared := r.prepared
 
 	return &prepared, nil
@@ -124,7 +133,7 @@ func TestSecurityReleasePushesTheFixWithItsTag(t *testing.T) {
 		Checkout: dir, FetchURL: "https://git.drupalcode.org/project/pathauto.git",
 		Branch: "2.0.x", Tip: tipOf20x, Message: "Security fix",
 	}
-	if len(releaser.requests) != 1 || releaser.requests[0] != wantRequest {
+	if len(releaser.requests) != 1 || !reflect.DeepEqual(releaser.requests[0], wantRequest) {
 		t.Errorf("asked to build %+v, want %+v", releaser.requests, wantRequest)
 	}
 	wantPush := adapter.ReleasePush{
@@ -141,7 +150,7 @@ func TestSecurityReleasePushesTheFixWithItsTag(t *testing.T) {
 		"Security release 2.0.2 of project/pathauto", "Tag:     2.0.2",
 		"Commit:  " + releasedCommit + ` ("Security fix")`, "On:      2.0.x, at its tip aaaaaaaa",
 		"Fix:     dddddddd in the checkout", "Push to: git@git.drupal.org:project/pathauto.git",
-		"1 file changed", "Pushed cccccccc to 2.0.x and tagged it 2.0.2.",
+		"Building the release commit", "1 file changed", "Pushed cccccccc to 2.0.x and tagged it 2.0.2.",
 		`tick "Security update"`, "https://www.drupal.org/node/add/project-release/17345",
 	} {
 		if !strings.Contains(stderr, expected) {
@@ -352,6 +361,9 @@ func TestSecurityReleaseRefuses(t *testing.T) {
 			}
 			if len(releaser.pushes) != 0 || (len(releaser.requests) != 0) != tc.built {
 				t.Errorf("built %d, pushed %d", len(releaser.requests), len(releaser.pushes))
+			}
+			if strings.Contains(stderr, "Building the release commit") {
+				t.Errorf("a refusal was announced as a build:\n%s", stderr)
 			}
 			if strings.Contains(stderr, "3555555") {
 				t.Errorf("the refusal names the issue:\n%s", stderr)

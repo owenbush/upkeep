@@ -96,6 +96,7 @@ func privateForkRefusal(cmd *cobra.Command) error {
 			"issue goes public before the coordinated release, so upkeep will not run it here. "+
 			"For other work, run it from outside this checkout; for the fix itself, follow the "+
 			"instructions in the security issue. To test a change here, run upkeep security:check; "+
-			"it needs no token and caches nothing",
+			"it needs no token and caches nothing. The release is upkeep security:release, which "+
+			"the maintainer runs in their own terminal once the Security Team gives the go-ahead",
 		cmd.Name(), name)
 }

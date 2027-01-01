@@ -127,6 +127,8 @@ func TestASecurityFixIsReleasedOntoTheTip(t *testing.T) {
 	stand := aSecurityStandIn(t)
 	stand.landOnCanonical("other.txt", "unrelated\n")
 	request := stand.request()
+	announced := 0
+	request.Building = func() { announced++ }
 
 	prepared, err := stand.pusher.PrepareSecurityRelease(request)
 	if err != nil {
@@ -134,6 +136,9 @@ func TestASecurityFixIsReleasedOntoTheTip(t *testing.T) {
 	}
 	defer prepared.Remove()
 
+	if announced != 1 {
+		t.Errorf("the build was announced %d times", announced)
+	}
 	if prepared.Fix != refIn(t, stand.checkout, "HEAD") {
 		t.Errorf("fix %s is not the checkout's HEAD", prepared.Fix)
 	}
@@ -262,12 +267,19 @@ func TestASecurityReleaseRefuses(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			stand := aSecurityStandIn(t)
 			request := stand.request()
+			announced := false
+			request.Building = func() { announced = true }
 			tc.arrange(stand, &request)
 
 			prepared, err := stand.pusher.PrepareSecurityRelease(request)
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				prepared.Remove()
 				t.Fatalf("err = %v, want %q", err, tc.want)
+			}
+			// A refusal over the checkout is not announced as a build.
+			checkout := name == "uncommitted changes" || name == "not a repository"
+			if announced == checkout {
+				t.Errorf("announced=%t for a refusal over the checkout=%t", announced, checkout)
 			}
 			stand.scratchIsEmpty()
 		})

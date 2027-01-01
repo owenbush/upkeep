@@ -30,6 +30,10 @@ type SecurityReleaseRequest struct {
 	Tip string
 	// Message is the commit message: generic, by the Security Team's rule.
 	Message string
+	// Building is called once the checkout has passed its checks, just
+	// before the clone: the moment to say the build has started, so a
+	// refusal over the checkout is not announced as one. Nil says nothing.
+	Building func()
 }
 
 // PreparedSecurityRelease is the commit built in a scratch clone, ready to
@@ -71,6 +75,9 @@ func (p *ReleasePusher) PrepareSecurityRelease(request SecurityReleaseRequest) (
 	checkout, fix, unpushed, err := p.readFix(request.Checkout)
 	if err != nil {
 		return nil, err
+	}
+	if request.Building != nil {
+		request.Building()
 	}
 
 	dir, err := os.MkdirTemp(p.scratch, "upkeep-security-release-")

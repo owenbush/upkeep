@@ -117,13 +117,13 @@ func runSecurityRelease(
 		return 0, err
 	}
 
-	cli.Progressf(cmd, "Building the release commit")
 	prepared, err := releaser.PrepareSecurityRelease(adapter.SecurityReleaseRequest{
 		Checkout: dir,
 		FetchURL: adapter.HTTPSURL(plan.project.PathWithNamespace),
 		Branch:   plan.branch,
 		Tip:      plan.sha,
 		Message:  message,
+		Building: func() { cli.Progressf(cmd, "Building the release commit") },
 	})
 	if err != nil {
 		return 0, err

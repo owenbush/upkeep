@@ -100,8 +100,9 @@ func TestEveryOutwardCommandRefusesInAPrivateFork(t *testing.T) {
 			t.Errorf("%s did not say why: %q", cmd.Name(), stderr.String())
 		}
 		// And what can be run here instead.
-		if !strings.Contains(stderr.String(), "upkeep security:check") {
-			t.Errorf("%s did not name security:check: %q", cmd.Name(), stderr.String())
+		if !strings.Contains(stderr.String(), "upkeep security:check") ||
+			!strings.Contains(stderr.String(), "upkeep security:release, which the maintainer runs") {
+			t.Errorf("%s did not name security:check and security:release: %q", cmd.Name(), stderr.String())
 		}
 		// The URL names the module and the issue; only the remote's name is said.
 		if strings.Contains(stderr.String(), "3555555") || strings.Contains(stderr.String(), "mymodule-security") {
