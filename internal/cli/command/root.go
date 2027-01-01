@@ -38,6 +38,9 @@ type Surface struct {
 	// Releases pushes release tags. Nil refuses at the push, after every
 	// check has run.
 	Releases ReleasePusher
+	// SecurityReleases builds and pushes a security release. Nil refuses
+	// security:release before it reads anything.
+	SecurityReleases SecurityReleaser
 	// Reviews opens a merge request in a review tool. Nil refuses
 	// mr:diff --review, which only a build wired to one can do.
 	Reviews ReviewOpener
@@ -118,6 +121,7 @@ func NewRoot(surface Surface) *cobra.Command {
 		NewStart(engines, issues),
 		NewSecurityCheck(engines),
 		NewSecurityCheckout(engines, surface.Prompts),
+		NewSecurityRelease(clients, issues, surface.Prompts, surface.SecurityReleases),
 		NewSecurityRemove(engines),
 		NewStatus(volumes, sizer),
 		NewVersion(),

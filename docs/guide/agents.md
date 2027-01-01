@@ -98,8 +98,9 @@ upkeep holds to that in two places:
 For testing the fix, `upkeep security:checkout <fork-url>` clones the fork into an
 environment of its own, and `upkeep security:check`, run from inside that checkout,
 runs the checks there. The first needs you at a terminal to type the token, so an agent
-cannot run it; the second needs no token and caches nothing, so an agent can. See
-[Security issues](security-issues.md).
+cannot run it; the second needs no token and caches nothing, so an agent can.
+`upkeep security:release` publishes the fix once the Security Team says go, and needs
+you at a terminal too. See [Security issues](security-issues.md).
 
 The skill tells an agent the same, and to hand you the command rather than fetch or
 push itself. None of this is the real protection: the token that reaches the fork is.

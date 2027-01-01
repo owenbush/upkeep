@@ -5,9 +5,10 @@ Security issues for Drupal projects are worked in a private fork per issue, in t
 itself is work item 1 in that fork. Nothing from one goes public before the
 coordinated release that the Security Team arranges with you.
 
-upkeep helps with one part of that: **testing your fix across the checks drupal.org CI
-runs, on your own machine, before the release.** It does not read, list or comment on
-security issues, and it does not push: those stay in your browser and your own git.
+upkeep helps with two parts of that: **testing your fix across the checks drupal.org CI
+runs, on your own machine, before the release**, and **making the release** once the
+Security Team gives the go-ahead. It does not read, list or comment on security issues,
+and it never pushes to the fork: those stay in your browser and your own git.
 
 The Security Team's pages are the authority, and this guide follows them:
 
@@ -82,13 +83,51 @@ in `security/` or `drupal-security/`: `issue:publish`, `mr:needs-work`, `mr:comm
 `--yes` to get past it, and dry runs are refused too. See
 [Agents](agents.md#security-issues).
 
-## Push and release
+## Push your fix for review
 
 Push your fix to the fork yourself, from the working copy, and open the merge request in
 the fork as the Security Team's page describes. git asks for the token again.
 
-The release (applying the fix to the public project on the agreed day) is not something
-upkeep does yet.
+## Release
+
+Once the Security Team gives the go-ahead (usually on an agreed Tuesday, after 17:00
+UTC), in your own terminal, from inside the checkout:
+
+```bash
+upkeep security:release 2.0.5 --dry-run   # build and show the commit, push nothing
+upkeep security:release 2.0.5
+```
+
+This:
+
+1. Checks the version as [`upkeep release`](review-and-merge.md#cutting-a-release)
+   does: newer than the last release on its line, and on that line's branch, which
+   must already exist.
+2. Takes the fix from the checkout's last commit: everything it has that the release
+   branch does not. Commit the fix first; uncommitted changes are refused.
+3. Applies it to the tip of the release branch in a scratch clone of the public project,
+   as **one commit with a generic message** ("Security fix", or `--message`), so the
+   fork's own commits and their messages stay private. If it doesn't apply cleanly,
+   bring the fix up to date in the fork and run it again.
+4. Shows the commit, the files it changes and where it goes, then asks.
+5. Pushes the commit and the tag together over SSH: both land or neither does. If
+   anything reached the branch in the meantime, nothing is pushed.
+
+It needs no token: the fix comes from the checkout on your machine, and the public
+project is read anonymously and pushed to over SSH, as `release` does. It needs you at
+a terminal, with no `--yes`.
+
+It warns, without refusing, when:
+
+- it is not Tuesday after 17:00 UTC;
+- the fix includes test files, which the Security Team asks you to commit after the
+  advisory;
+- the checkout's commit is not what its branch in the fork has, so it may not be what was
+  reviewed.
+
+It ends with the link for creating the release on drupal.org. Choose the tag, tick
+**Security update**, and keep the notes to the advisory; the Security Team publishes
+the advisory itself.
 
 ## Afterwards
 

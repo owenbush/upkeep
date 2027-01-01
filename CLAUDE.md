@@ -1468,6 +1468,29 @@ and was learned the hard way.
   `security:check` while it may not run `security:checkout`. One checkout per
   core, each its own clone: sharing one working copy across environments would
   need a path the container can see outside its project, and it cannot.
+- **`security:release` publishes the fix without a token** (#106, step 3;
+  `adapter/securityrelease.go`, `command/securityrelease.go`). Run from inside
+  the checkout, it takes the fix from the checkout's HEAD **on this machine**
+  rather than downloading the merge request's diff: whether a fine-grained
+  token can read `.diff`/`raw_diffs` was an open question, and the checkout
+  already holds the fix, fetched with the token the person typed. A scratch
+  clone of the public release branch (anonymous HTTPS, verified to be at the
+  tip the version was checked against) fetches HEAD from the checkout's path
+  and `merge --squash`es it, then commits with a generic message — squashed
+  so the fork's commits and messages never reach the public history, merged
+  rather than diffed-and-applied so a fix cut from an older commit of the line
+  lands on the tip three-way, and a conflict refuses. The push is branch and
+  tag in one `--atomic` push over SSH, as `release`: the branch update is a
+  fast-forward, so anything landing meanwhile refuses both. The version obeys
+  `internal/release`, and the line's branch must exist — a security fix goes
+  on a line in use, and `release` creates new lines. **Warnings, never
+  refusals**: outside Tuesday 17:00 UTC onward, test files in the fix (the
+  team wants exploit-revealing tests after the advisory), and a HEAD that is
+  not its upstream in the fork (maybe not what was reviewed). Uncommitted
+  tracked changes are refused, since the release is the commit. Terminal
+  required, no `--yes`, and no `--yes` flag also keeps it out of the
+  private-fork guard, which is the point: it is the one outward command meant
+  to run inside the checkout.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the
   cockpit as a local web page: a second renderer over the same core, actions
   shelling out to `cmd/upkeep` so exit codes and redaction were inherited

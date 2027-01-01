@@ -95,6 +95,7 @@ drupalorg-cli 0.10.3+.
 | --- | --- |
 | The issue's private fork in an environment of its own (at your terminal) | `upkeep security:checkout <fork-url>` |
 | To check your fix, from inside that checkout | `upkeep security:check` |
+| To release the fix, once the Security Team says go (at your terminal, from inside the checkout) | `upkeep security:release <version>` |
 | To remove those checkouts afterwards | `upkeep security:remove <fork-url>` |
 
 [Security issues →](./security-issues.md)

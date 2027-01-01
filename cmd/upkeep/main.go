@@ -39,6 +39,7 @@ func main() {
 	// it still goes through the package that strips the credential, because
 	// "every child" is the rule and an exception is how a rule stops holding.
 	quiet := proc.New(nil, nil, redactor)
+	releases := adapter.NewReleasePusher(quiet)
 
 	warn := func(note string) { fmt.Fprintln(os.Stderr, "Warning: "+note) }
 	clients := cli.NewResolvedClients(warn)
@@ -60,7 +61,8 @@ func main() {
 		DrupalOrg: drupalorgcli.New(gitlab.NewTokenResolver("", "", warn), 0),
 		// git's own output is not relayed: the push's outcome is reported by
 		// the command, and a refusal carries git's words in its message.
-		Releases: adapter.NewReleasePusher(quiet),
+		Releases:         releases,
+		SecurityReleases: releases,
 		// self-review talks to the terminal directly: it is interactive, and
 		// prints the address of its page when it runs without a display. Its
 		// output goes to stderr, so stdout stays the review file's path.
