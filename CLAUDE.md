@@ -1419,6 +1419,25 @@ and was learned the hard way.
   number; `--output` elsewhere makes `--review` print the `--from` it needs. Its output goes
   to stderr so stdout is the review file's path alone. Passthrough, not the
   timed runner: it is interactive and has no business being killed.
+- **No outward command runs from inside a private security fork** (#106,
+  `command/privatefork.go`, `security.PrivateForkRemote`). Security issues are
+  worked in a private fork per issue (`security/<issue>-<module>-security` on
+  git.drupalcode.org) and nothing from one goes public before the coordinated
+  release; the Security Team's advice is to run agents *inside* that checkout,
+  on files only. So `guardPrivateForks` wraps every command behind the write
+  gate, plus `mr:merge`, aliases included, to refuse when the working
+  directory's repository has a remote in `security/` or `drupal-security/`.
+  **No `--yes`**, unlike the write gate: that one lets a person authorise a
+  public action in advance, while here the action is what must not happen.
+  Dry runs too, because one rule is easier to trust than one with exceptions.
+  `PushWork` checks the module working copy as well, because the Security
+  Team's page describes adding the fork to an existing clone. Detection reads
+  the repository's `config` (following worktrees' `gitdir`/`commondir`) rather
+  than running git. The refusal names the remote, **never its URL**, which
+  names the module and the issue and may be read by an agent whose output
+  leaves the machine. It is a guardrail, not the boundary: the boundary is that
+  the token reaching the fork is not one upkeep or an agent holds, which the
+  token guide says. `outward`'s set is pinned by name in its test.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the
   cockpit as a local web page: a second renderer over the same core, actions
   shelling out to `cmd/upkeep` so exit codes and redaction were inherited

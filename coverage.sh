@@ -44,7 +44,7 @@ internal/release             100.0
 internal/report               97.1
 internal/results              96.0
 internal/review              100.0
-internal/security             93.9
+internal/security             98.3
 internal/workflow            100.0
 EOF
 )

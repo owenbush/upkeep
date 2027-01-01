@@ -137,6 +137,9 @@ func NewRoot(surface Surface) *cobra.Command {
 		renamed("modules:untrack", NewModulesUntrack()),
 	)
 
+	// Last, so it reaches every outward command, aliases included.
+	guardPrivateForks(root)
+
 	return root
 }
 

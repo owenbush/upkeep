@@ -160,6 +160,7 @@ func TestTheSkillStillExplainsTheTraps(t *testing.T) {
 		"allow_failure", // why a green pipeline is not a clean one
 		"--json",        // that it should not parse the tables
 		"merge ref",     // that the branch passing is not CI passing
+		"security/",     // that a private security fork is files only (#106)
 	} {
 		if !strings.Contains(body, rule) {
 			t.Errorf("the skill no longer explains %q", rule)
