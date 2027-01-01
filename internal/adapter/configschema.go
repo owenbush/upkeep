@@ -250,7 +250,7 @@ func (d *DdevContrib) checkConfigSchema(environment Environment, result check.Re
 	defer func() { _ = os.Remove(scriptPath) }()
 
 	process := d.runner.Capture(
-		[]string{"ddev", "drush", "php:script", configSchemaContainerPath},
+		siteCLIFor(environment.ProjectPath).command("php:script", configSchemaContainerPath),
 		environment.ProjectPath, checkTimeout,
 	)
 	report := ParseSchemaReport(process.Output)

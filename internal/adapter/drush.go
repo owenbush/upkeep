@@ -27,7 +27,7 @@ const ToolRequireFlag = "drush"
 // ToolRequireFlagHelp is what `--help` says about it.
 const ToolRequireFlagHelp = "Composer constraint for " + DrushPackage +
 	", for a core whose dependencies no released version satisfies yet " +
-	"(e.g. \"^14@dev\"). Recorded in the artifact meta and reused by every " +
+	"(e.g. \"^15@dev\"). Recorded in the artifact meta and reused by every " +
 	"environment seeded from this set"
 
 // ToolRequire is the composer argument that installs the toolchain.
@@ -42,6 +42,9 @@ func ToolRequire(constraint string) string {
 	return DrushPackage + ":" + strings.TrimSpace(constraint)
 }
 
+// drushDevBranch is the newest Drush development line, for ToolRequireHint.
+const drushDevBranch = "^15@dev"
+
 // ToolRequireHint is what to add when installing the toolchain fails, and it
 // is only ever about a pre-release core.
 //
@@ -55,8 +58,16 @@ func ToolRequire(constraint string) string {
 //	                               symfony ^7 || ^8       — yes
 //
 // So composer's own suggestion, `--with-all-dependencies`, cannot help: no
-// guzzle and no symfony satisfies both sides at once. Only 14.x-dev does, and
-// it has no release.
+// guzzle and no symfony satisfies both sides at once. Only 14.x-dev did, and
+// it never had a release.
+//
+// **That table is history now, and the reason for the hint is not** (#108).
+// Drush 14 was abandoned unreleased, and Drush 15.0.0 (25 December 2026)
+// carries 14.x's guzzle and symfony ranges, so a core 12 build resolves a
+// released Drush with no flag at all. The hint stays for the next major that
+// outruns every release, and names drushDevBranch — the newest development
+// line, which is the one a newer core is supported on first. Update it when
+// Drush opens a new major.
 //
 // `^13@dev` is the answer this used to give and it was wrong — 13.x-dev clears
 // guzzle, which is the constraint composer complains about first, and then
@@ -84,8 +95,8 @@ func ToolRequireHint(coreVersion, constraint string) string {
 			"require a dependency no release of it supports yet, and composer's "+
 			"--with-all-dependencies cannot bridge that — no version satisfies both sides.\n"+
 			"A development branch usually can. To build against one, naming the branch yourself:\n"+
-			"  upkeep base-artifacts:build --version=%s --stability=%s --%s='^14@dev'",
+			"  upkeep base-artifacts:build --version=%s --stability=%s --%s='%s'",
 		DrushPackage, coreVersion,
-		baseartifact.MajorOf(coreVersion), baseartifact.StabilityOf(coreVersion), ToolRequireFlag,
+		baseartifact.MajorOf(coreVersion), baseartifact.StabilityOf(coreVersion), ToolRequireFlag, drushDevBranch,
 	)
 }

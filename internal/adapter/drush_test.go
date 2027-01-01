@@ -37,7 +37,7 @@ func TestTheToolchainHintFiresOnlyForAnUnconstrainedPreRelease(t *testing.T) {
 	// It must name the flag and carry a runnable line: the whole point is that
 	// composer's forty lines never mention there is a flag.
 	for _, want := range []string{
-		"--" + ToolRequireFlag + "='^14@dev'", // pasteable, with the branch that works
+		"--" + ToolRequireFlag + "='^15@dev'", // pasteable, with the newest development line
 		"--version=12",                        // the core this run was about
 		"--stability=beta",                    // and the stability it was built at
 		DrushPackage,
@@ -50,8 +50,12 @@ func TestTheToolchainHintFiresOnlyForAnUnconstrainedPreRelease(t *testing.T) {
 	// 13.x-dev clears guzzle and then fails on symfony against core 12, so
 	// suggesting it sends somebody to a second identical wall. This assertion
 	// is the correction: it was the advice once.
-	if strings.Contains(hint, "^13@dev") {
-		t.Errorf("the hint suggests a branch that cannot resolve against core 12:%s", hint)
+	// 14.x was abandoned unreleased (#108); naming it sends somebody to a
+	// branch with no future.
+	for _, dead := range []string{"^13@dev", "^14@dev"} {
+		if strings.Contains(hint, dead) {
+			t.Errorf("the hint suggests %s, which cannot be the answer:%s", dead, hint)
+		}
 	}
 
 	// A released core: the toolchain resolves, so a failure is something else
@@ -61,7 +65,7 @@ func TestTheToolchainHintFiresOnlyForAnUnconstrainedPreRelease(t *testing.T) {
 	}
 	// A constraint was already given: repeating the suggestion that was taken
 	// buries whatever composer actually said. Same rule as UnresolvableHint.
-	if got := ToolRequireHint("12.0.0-beta1", "^14@dev"); got != "" {
+	if got := ToolRequireHint("12.0.0-beta1", "^15@dev"); got != "" {
 		t.Errorf("an answered run got the hint again:%s", got)
 	}
 }

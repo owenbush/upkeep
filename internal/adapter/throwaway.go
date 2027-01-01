@@ -2,10 +2,13 @@ package adapter
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/owenbush/upkeep/internal/baseartifact"
+	"github.com/owenbush/upkeep/internal/filesystem"
 	"github.com/owenbush/upkeep/internal/proc"
 )
 
@@ -91,9 +94,7 @@ func (s *ThrowawaySite) CleanInstallAndDump(
 	}
 
 	s.log("Installing Drupal (minimal profile, module-free) ...")
-	if _, err := s.runner.Run([]string{
-		"ddev", "drush", "site:install", "minimal", "-y", "--account-pass=admin",
-	}, throwawayPath, throwawayTimeout); err != nil {
+	if err := s.install(throwawayPath); err != nil {
 		return baseartifact.InstallEnvironment{}, err
 	}
 
@@ -120,6 +121,29 @@ func (s *ThrowawaySite) CleanInstallAndDump(
 	}
 
 	return environment, nil
+}
+
+// install runs Drupal's installer in the throwaway project (siteinstall.go).
+// The script is written to the project root and removed afterwards; the
+// throwaway tree is deleted anyway, but the dump is what survives it.
+func (s *ThrowawaySite) install(throwawayPath string) error {
+	scriptPath := filepath.Join(throwawayPath, siteInstallScriptName)
+	if err := filesystem.Write(scriptPath, []byte(SiteInstallScript), filesystem.ModeShared); err != nil {
+		return fmt.Errorf("could not write the install script: %w", err)
+	}
+	defer func() { _ = os.Remove(scriptPath) }()
+
+	output, err := s.runner.Run(
+		[]string{"ddev", "exec", "--raw", "php", siteInstallContainerPath}, throwawayPath, throwawayTimeout,
+	)
+	if err != nil {
+		return err
+	}
+	if !strings.Contains(output, siteInstallDone) {
+		return fmt.Errorf("the Drupal installer stopped without finishing:\n%s", strings.TrimSpace(output))
+	}
+
+	return nil
 }
 
 // Teardown disposes of the throwaway project.

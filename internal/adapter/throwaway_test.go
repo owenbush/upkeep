@@ -1,32 +1,49 @@
 package adapter
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
+
+// throwawayRunner is a recording runner whose installer finishes, as a real
+// one prints its marker.
+func throwawayRunner() *recordingRunner {
+	return newRunner().answer(siteInstallScriptName, "Installing...\n"+siteInstallDone+"\n")
+}
+
+// aThrowawayDir is a real directory standing in for the throwaway project,
+// since the install script is written into it.
+func aThrowawayDir(t *testing.T) string {
+	t.Helper()
+
+	return t.TempDir()
+}
 
 // A throwaway install is a sequence, and every step depends on the one before
 // it: the tree copied before the project is configured, the project started
 // before composer runs in it, drush present before the site is installed, and
 // the dump taken only once there is a site to dump.
 func TestAThrowawayInstallRunsItsStepsInOrder(t *testing.T) {
-	runner := newRunner().
+	runner := throwawayRunner().
 		answer("php -r", "8.3.14\n").
 		answer("describe", `{"raw":{"dbinfo":{"database_type":"mariadb","database_version":"10.11"}}}`)
 
+	scratch := aThrowawayDir(t)
 	environment, err := NewThrowawaySite(runner, nil).CleanInstallAndDump(
-		"11", "/artifacts/11/tree", "/scratch/upkeep-base-d11-abc", "upkeep-base-d11-abc", "/artifacts/11/dump.sql.gz", "11.4.8", "",
+		"11", "/artifacts/11/tree", scratch, "upkeep-base-d11-abc", "/artifacts/11/dump.sql.gz", "11.4.8", "",
 	)
 	if err != nil {
 		t.Fatalf("install: %v\n%s", err, runner.transcript())
 	}
 
 	steps := [][]string{
-		{"cp -a", "/artifacts/11/tree", "/scratch/upkeep-base-d11-abc"},
+		{"cp -a", "/artifacts/11/tree", scratch},
 		{"ddev config", "--project-type=drupal11", "--project-name=upkeep-base-d11-abc"},
 		{"ddev start"},
 		{"composer require drush/drush"},
-		{"drush site:install minimal"},
+		{"ddev exec --raw php", siteInstallContainerPath},
 		{"export-db", "--gzip=true"},
 	}
 	last := -1
@@ -53,10 +70,10 @@ func TestAThrowawayInstallRunsItsStepsInOrder(t *testing.T) {
 // The canonical tree stays module-free: drush goes only into the throwaway
 // copy, which is why the copy exists at all.
 func TestDrushGoesOnlyIntoTheThrowawayCopy(t *testing.T) {
-	runner := newRunner()
+	runner := throwawayRunner()
 
 	if _, err := NewThrowawaySite(runner, nil).CleanInstallAndDump(
-		"11", "/artifacts/11/tree", "/scratch/throwaway", "throwaway", "/artifacts/11/dump.sql.gz", "11.4.8", "",
+		"11", "/artifacts/11/tree", aThrowawayDir(t), "throwaway", "/artifacts/11/dump.sql.gz", "11.4.8", "",
 	); err != nil {
 		t.Fatalf("install: %v", err)
 	}
@@ -92,13 +109,13 @@ func TestTheDatabaseEngineIsRecordedOrSaidToBeUnknown(t *testing.T) {
 		"unparseable":                 {describe: "not json", want: "unknown"},
 		"the engine would not answer": {fails: true, want: "unknown"},
 	} {
-		runner := newRunner().answer("describe", scripted.describe)
+		runner := throwawayRunner().answer("describe", scripted.describe)
 		if scripted.fails {
 			runner.fails("describe")
 		}
 
 		environment, err := NewThrowawaySite(runner, nil).CleanInstallAndDump(
-			"11", "/tree", "/scratch/throwaway", "throwaway", "/dump.sql.gz", "11.4.8", "",
+			"11", "/tree", aThrowawayDir(t), "throwaway", "/dump.sql.gz", "11.4.8", "",
 		)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
@@ -112,16 +129,19 @@ func TestTheDatabaseEngineIsRecordedOrSaidToBeUnknown(t *testing.T) {
 // No step of a throwaway install may be swallowed: a build that carried on
 // past a failed one would export a dump of a site that was never installed.
 func TestNoThrowawayStepIsSwallowed(t *testing.T) {
+	// One directory for every run, because a failure is scripted by the
+	// whole command line, path included.
+	scratch := aThrowawayDir(t)
 	install := func(runner *recordingRunner) error {
 		runner.answer("php -r", "8.3.14\n")
 		_, err := NewThrowawaySite(runner, nil).CleanInstallAndDump(
-			"11", "/tree", "/scratch/throwaway", "throwaway", "/dump.sql.gz", "11.4.8", "",
+			"11", "/tree", scratch, "throwaway", "/dump.sql.gz", "11.4.8", "",
 		)
 
 		return err
 	}
 
-	healthy := newRunner()
+	healthy := throwawayRunner()
 	if err := install(healthy); err != nil {
 		t.Fatalf("the healthy run failed: %v", err)
 	}
@@ -133,7 +153,7 @@ func TestNoThrowawayStepIsSwallowed(t *testing.T) {
 		if strings.Contains(command, "describe") {
 			continue
 		}
-		failing := newRunner()
+		failing := throwawayRunner()
 		failing.fails(command)
 		if err := install(failing); err == nil {
 			swallowed = append(swallowed, command)
@@ -149,7 +169,7 @@ func TestNoThrowawayStepIsSwallowed(t *testing.T) {
 // removal would leave containers running and volumes orphaned.
 func TestThrowawayTeardownDeletesThroughTheEngineFirst(t *testing.T) {
 	environment := anEnvironment(t)
-	runner := newRunner()
+	runner := throwawayRunner()
 
 	NewThrowawaySite(runner, nil).Teardown(environment.ProjectPath, "throwaway")
 
@@ -166,7 +186,7 @@ func TestThrowawayTeardownDeletesThroughTheEngineFirst(t *testing.T) {
 // registered to delete, and that is not a problem worth reporting as one.
 func TestAThrowawayNeverRegisteredIsTornDownAnyway(t *testing.T) {
 	environment := anEnvironment(t)
-	runner := newRunner()
+	runner := throwawayRunner()
 	runner.fails("ddev delete")
 
 	var said []string
@@ -183,7 +203,7 @@ func TestAThrowawayNeverRegisteredIsTornDownAnyway(t *testing.T) {
 
 // A tree that is not there is nothing to tear down.
 func TestAThrowawayThatIsNotThereIsNotTornDown(t *testing.T) {
-	runner := newRunner()
+	runner := throwawayRunner()
 
 	NewThrowawaySite(runner, nil).Teardown("/scratch/never-existed", "throwaway")
 
@@ -196,7 +216,7 @@ func TestAThrowawayThatIsNotThereIsNotTornDown(t *testing.T) {
 // a finished build over: the artifacts are already written.
 func TestATreeThatWillNotGoIsReportedRatherThanFatal(t *testing.T) {
 	environment := anEnvironment(t)
-	runner := newRunner()
+	runner := throwawayRunner()
 	runner.fails("rm -rf")
 
 	var said []string
@@ -210,12 +230,12 @@ func TestATreeThatWillNotGoIsReportedRatherThanFatal(t *testing.T) {
 
 // The constraint reaches the container, rather than stopping at the flag.
 func TestAToolchainConstraintReachesTheComposerRequire(t *testing.T) {
-	runner := newRunner().
+	runner := throwawayRunner().
 		answer("php -r", "8.3.14\n").
 		answer("describe", `{"raw":{"dbinfo":{"database_type":"mariadb","database_version":"10.11"}}}`)
 
 	if _, err := NewThrowawaySite(runner, nil).CleanInstallAndDump(
-		"12", "/tree", "/scratch/throwaway", "throwaway", "/dump.sql.gz",
+		"12", "/tree", aThrowawayDir(t), "throwaway", "/dump.sql.gz",
 		"12.0.0-beta1", "^13@dev",
 	); err != nil {
 		t.Fatalf("install: %v\n%s", err, runner.transcript())
@@ -238,12 +258,12 @@ func TestAToolchainConstraintReachesTheComposerRequire(t *testing.T) {
 // actual meaning — no release of this tool resolves against this core yet — is
 // never stated, and which never mentions that there is a flag.
 func TestAFailedToolchainInstallNamesTheFlag(t *testing.T) {
-	runner := newRunner().
+	runner := throwawayRunner().
 		answer("php -r", "8.3.14\n").
 		fails("composer require")
 
 	_, err := NewThrowawaySite(runner, nil).CleanInstallAndDump(
-		"12", "/tree", "/scratch/throwaway", "throwaway", "/dump.sql.gz", "12.0.0-beta1", "",
+		"12", "/tree", aThrowawayDir(t), "throwaway", "/dump.sql.gz", "12.0.0-beta1", "",
 	)
 	if err == nil {
 		t.Fatal("a failed toolchain install was swallowed")
@@ -254,14 +274,68 @@ func TestAFailedToolchainInstallNamesTheFlag(t *testing.T) {
 
 	// On a released core the same failure gets no such advice: the toolchain
 	// resolves there, so this would be a guess dressed as a diagnosis.
-	released := newRunner().answer("php -r", "8.3.14\n").fails("composer require")
+	released := throwawayRunner().answer("php -r", "8.3.14\n").fails("composer require")
 	_, err = NewThrowawaySite(released, nil).CleanInstallAndDump(
-		"11", "/tree", "/scratch/throwaway", "throwaway", "/dump.sql.gz", "11.4.8", "",
+		"11", "/tree", aThrowawayDir(t), "throwaway", "/dump.sql.gz", "11.4.8", "",
 	)
 	if err == nil {
 		t.Fatal("a failed toolchain install was swallowed")
 	}
 	if strings.Contains(err.Error(), "--"+ToolRequireFlag) {
 		t.Errorf("a released core was given pre-release advice: %v", err)
+	}
+}
+
+// The installer script is written into the project for the install, and
+// gone afterwards; it is Drupal's installer, not drush, on every core.
+func TestTheSiteIsInstalledByDrupalsInstaller(t *testing.T) {
+	scratch := aThrowawayDir(t)
+	runner := throwawayRunner()
+
+	if _, err := NewThrowawaySite(runner, nil).CleanInstallAndDump(
+		"10", "/tree", scratch, "throwaway", "/dump.sql.gz", "10.5.3", "",
+	); err != nil {
+		t.Fatalf("install: %v\n%s", err, runner.transcript())
+	}
+
+	if !runner.didRun("ddev exec --raw php " + siteInstallContainerPath) {
+		t.Errorf("the installer did not run:\n%s", runner.transcript())
+	}
+	for _, line := range runner.ran {
+		if strings.Contains(line, "drush") && !strings.Contains(line, "composer require") {
+			t.Errorf("drush was run: %s", line)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(scratch, siteInstallScriptName)); !os.IsNotExist(err) {
+		t.Errorf("the install script was left behind: %v", err)
+	}
+}
+
+// An installer that returns without its marker did not finish, and no dump
+// is taken of a site that may be half installed.
+func TestAnUnfinishedInstallStopsTheBuild(t *testing.T) {
+	runner := newRunner().answer(siteInstallScriptName, "PHP Fatal error: something\n")
+
+	_, err := NewThrowawaySite(runner, nil).CleanInstallAndDump(
+		"11", "/tree", aThrowawayDir(t), "throwaway", "/dump.sql.gz", "11.5.1", "",
+	)
+
+	if err == nil || !strings.Contains(err.Error(), "stopped without finishing") ||
+		!strings.Contains(err.Error(), "PHP Fatal error") {
+		t.Fatalf("err = %v", err)
+	}
+	if runner.didRun("export-db") {
+		t.Error("a dump was taken of an unfinished install")
+	}
+}
+
+// A project directory the script cannot be written into stops the build.
+func TestAnUnwritableThrowawayStopsTheBuild(t *testing.T) {
+	_, err := NewThrowawaySite(throwawayRunner(), nil).CleanInstallAndDump(
+		"11", "/tree", filepath.Join(t.TempDir(), "missing"), "throwaway", "/dump.sql.gz", "11.5.1", "",
+	)
+
+	if err == nil || !strings.Contains(err.Error(), "could not write the install script") {
+		t.Fatalf("err = %v", err)
 	}
 }
