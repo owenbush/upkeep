@@ -93,6 +93,7 @@ func (d *DdevContrib) syncModuleDependencies(projectPath, moduleName string) err
 			return err
 		}
 		d.log("Installing the module's own dependencies (" + strings.Join(packages, ", ") + ") ...")
+		d.applyAdvisoryIgnores(projectPath)
 		command := append([]string{"ddev", "composer", "require"}, packages...)
 		if _, err := d.runner.Run(append(command, "--no-interaction"), projectPath, 0); err != nil {
 			return err

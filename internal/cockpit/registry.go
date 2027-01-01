@@ -39,13 +39,16 @@ type Registry struct {
 	// order is the machine names in the order the file listed them, because
 	// Go map iteration is random and the surveys render in file order.
 	order []string
+	// advisories is what environments may proceed past (advisories.go).
+	advisories []AdvisoryIgnore
 }
 
 // registryFile is the on-disk shape. The values stay yaml.Node so a wrong type
 // is reported by this loader, with the module named, rather than by the
 // decoder with a line number and no context.
 type registryFile struct {
-	Modules yaml.Node `yaml:"modules"`
+	Modules    yaml.Node `yaml:"modules"`
+	Advisories yaml.Node `yaml:"advisories"`
 }
 
 // RegistryFromFile loads and validates a registry.
@@ -67,6 +70,11 @@ func RegistryFromFile(path string) (*Registry, error) {
 		return nil, fmt.Errorf("module registry %q is not valid YAML: %w", path, err)
 	}
 
+	advisories, err := readAdvisories(path, file.Advisories)
+	if err != nil {
+		return nil, err
+	}
+
 	// A missing top-level "modules" key leaves the node zero. An explicitly
 	// null one (`modules:` with nothing under it) is the scaffold's own empty
 	// registry and is legitimate.
@@ -76,7 +84,7 @@ func RegistryFromFile(path string) (*Registry, error) {
 		)
 	}
 	if file.Modules.Tag == "!!null" {
-		return &Registry{modules: map[string]Module{}}, nil
+		return &Registry{modules: map[string]Module{}, advisories: advisories}, nil
 	}
 	if file.Modules.Kind != yaml.MappingNode {
 		return nil, fmt.Errorf(
@@ -84,7 +92,7 @@ func RegistryFromFile(path string) (*Registry, error) {
 		)
 	}
 
-	registry := &Registry{modules: map[string]Module{}}
+	registry := &Registry{modules: map[string]Module{}, advisories: advisories}
 	// A mapping node's Content alternates key, value.
 	for i := 0; i+1 < len(file.Modules.Content); i += 2 {
 		module, err := buildModule(path, file.Modules.Content[i].Value, file.Modules.Content[i+1])
@@ -197,4 +205,9 @@ func (r *Registry) Find(name string) (Module, bool) {
 	module, found := r.modules[name]
 
 	return module, found
+}
+
+// AdvisoryIgnores is what environments may proceed past, in file order.
+func (r *Registry) AdvisoryIgnores() []AdvisoryIgnore {
+	return append([]AdvisoryIgnore(nil), r.advisories...)
 }

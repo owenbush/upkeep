@@ -80,7 +80,7 @@ func (e *Editor) Add(modules []Module) ([]string, error) {
 		return []string{}, nil
 	}
 
-	if err := e.publish(document); err != nil {
+	if err := e.publish(document, existing.AdvisoryIgnores()); err != nil {
 		return nil, err
 	}
 
@@ -126,7 +126,7 @@ func (e *Editor) SetCoreVersions(name string, versions []string) (Module, error)
 		)
 	}
 
-	if err := e.publish(document); err != nil {
+	if err := e.publish(document, existing.AdvisoryIgnores()); err != nil {
 		return Module{}, err
 	}
 
@@ -166,7 +166,7 @@ func (e *Editor) Remove(name string) (Module, error) {
 		)
 	}
 
-	if err := e.publish(document); err != nil {
+	if err := e.publish(document, existing.AdvisoryIgnores()); err != nil {
 		return Module{}, err
 	}
 
@@ -181,8 +181,17 @@ func (e *Editor) Remove(name string) (Module, error) {
 // then renamed into place. Shared by every edit rather than copied into each,
 // because a second copy of this could drift from the first and the registry is
 // the tool's single source of truth.
-func (e *Editor) publish(document *yaml.Node) error {
-	encoded, err := yaml.Marshal(map[string]*yaml.Node{"modules": document})
+//
+// advisories is written back every time, so an edit to the modules never drops
+// the advisory ignores and an edit to those never drops a module.
+func (e *Editor) publish(document *yaml.Node, advisories []AdvisoryIgnore) error {
+	root := &yaml.Node{Kind: yaml.MappingNode, Content: []*yaml.Node{
+		{Kind: yaml.ScalarNode, Value: "modules"}, document,
+	}}
+	if section := advisoriesNode(advisories); section != nil {
+		root.Content = append(root.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: "advisories"}, section)
+	}
+	encoded, err := yaml.Marshal(root)
 	if err != nil {
 		return fmt.Errorf("cannot render the registry: %w", err)
 	}
@@ -214,6 +223,70 @@ func (e *Editor) publish(document *yaml.Node) error {
 	published = true
 
 	return nil
+}
+
+// SetAdvisoryIgnore adds an advisory ignore, or replaces the one for the same
+// package in its place, and leaves the modules alone. It returns whether one
+// was replaced.
+func (e *Editor) SetAdvisoryIgnore(ignore AdvisoryIgnore) (bool, error) {
+	if err := CheckAdvisoryIgnore(ignore); err != nil {
+		return false, err
+	}
+	existing, err := RegistryFromFile(e.registryPath)
+	if err != nil {
+		return false, err
+	}
+
+	ignores, replaced := existing.AdvisoryIgnores(), false
+	for i, each := range ignores {
+		if each.Package == ignore.Package {
+			ignores[i], replaced = ignore, true
+		}
+	}
+	if !replaced {
+		ignores = append(ignores, ignore)
+	}
+
+	return replaced, e.publish(modulesDocument(existing), ignores)
+}
+
+// RemoveAdvisoryIgnore drops the advisory ignore for a package and returns
+// it, so the caller can say what was given up. An unknown package is a
+// refusal.
+func (e *Editor) RemoveAdvisoryIgnore(pkg string) (AdvisoryIgnore, error) {
+	existing, err := RegistryFromFile(e.registryPath)
+	if err != nil {
+		return AdvisoryIgnore{}, err
+	}
+
+	kept, removed, found := []AdvisoryIgnore{}, AdvisoryIgnore{}, false
+	for _, each := range existing.AdvisoryIgnores() {
+		if each.Package == pkg {
+			removed, found = each, true
+
+			continue
+		}
+		kept = append(kept, each)
+	}
+	if !found {
+		return AdvisoryIgnore{}, fmt.Errorf("no advisory ignore for %q in %s", pkg, e.registryPath)
+	}
+
+	return removed, e.publish(modulesDocument(existing), kept)
+}
+
+// modulesDocument is the registry's modules as an ordered node, unchanged.
+func modulesDocument(existing *Registry) *yaml.Node {
+	document := &yaml.Node{Kind: yaml.MappingNode}
+	for _, name := range existing.Names() {
+		module, _ := existing.Find(name)
+		document.Content = append(document.Content,
+			&yaml.Node{Kind: yaml.ScalarNode, Value: module.Name},
+			mappingFor(entry{Project: module.Project, CoreVersions: module.CoreVersions}),
+		)
+	}
+
+	return document
 }
 
 // mappingFor renders one module's definition as a node, so it can be placed in

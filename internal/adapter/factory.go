@@ -42,12 +42,19 @@ func (f *DdevContribFactory) Build(
 		return nil, err
 	}
 
-	return NewDdevContrib(
+	engine := NewDdevContrib(
 		baseartifact.NewLayout(where.BaseArtifactsPath()),
 		projectsRoot,
 		proc.New(processLog, onIdle, f.redactor),
 		stageLog,
-	), nil
+	)
+	// An unreadable registry applies no ignores here; the command that needs
+	// the registry reports why it cannot be read, in its own words.
+	if registry, err := cockpit.RegistryFromFile(where.RegistryPath()); err == nil {
+		engine.WithAdvisoryIgnores(registry.AdvisoryIgnores())
+	}
+
+	return engine, nil
 }
 
 // BuildArtifacts is the base-artifact builder for one cockpit.

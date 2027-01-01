@@ -7,6 +7,7 @@ import (
 
 	"github.com/owenbush/upkeep/internal/baseartifact"
 	"github.com/owenbush/upkeep/internal/check"
+	"github.com/owenbush/upkeep/internal/cockpit"
 	"github.com/owenbush/upkeep/internal/proc"
 )
 
@@ -105,6 +106,10 @@ type DdevContrib struct {
 	projectsRoot string
 	runner       proc.Runner
 	log          Log
+	// advisories are the cockpit's advisory ignores (advisories.go), and
+	// advisoriesSaid whether this run has said it is applying them.
+	advisories     []cockpit.AdvisoryIgnore
+	advisoriesSaid bool
 }
 
 // NewDdevContrib builds the engine. A nil log discards progress.

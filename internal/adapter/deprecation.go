@@ -65,6 +65,7 @@ func (d *DdevContrib) runDeprecationCheck(environment Environment) check.Result 
 func (d *DdevContrib) ensureUpgradeStatus(environment Environment) string {
 	if _, installed := lockedVersions(environment.ProjectPath)[UpgradeStatusPackage]; !installed {
 		d.log("Installing " + UpgradeStatusPackage + " for the deprecation check ...")
+		d.applyAdvisoryIgnores(environment.ProjectPath)
 		require := d.runner.Capture([]string{
 			"ddev", "composer", "require", "--dev", "--no-interaction", UpgradeStatusPackage,
 		}, environment.ProjectPath, proc.DefaultTimeout)

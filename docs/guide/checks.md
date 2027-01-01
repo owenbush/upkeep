@@ -323,6 +323,11 @@ upkeep base-artifacts:build --version=11 --force
 [Base artifacts](../base-artifacts.md) has the mechanism and the other causes.
 Composer's own output names whichever one it is, and reaching it needs `-v`.
 
+If Composer says a package "was not loaded, because it is affected by security
+advisories" and no release of the thing pinning it allows a fixed version yet, a
+rebuild won't help. Let environments proceed past that package's advisories with
+[`upkeep advisories:ignore`](cockpit.md#let-environments-install-a-package-with-a-security-advisory).
+
 ## When a failing check's output is cut
 
 The console echoes the tail of a failed check's output, and says so when it

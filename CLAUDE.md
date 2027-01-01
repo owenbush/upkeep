@@ -1444,6 +1444,29 @@ and was learned the hard way.
   marker, and output without it stops the build before any dump. upgrade_status
   5.1 ships a `dr` command of the same name and exit code, so the deprecation
   check needed only the tool swapped.
+- **A cockpit can let environments proceed past security advisories, per
+  package** (#110; `cockpit/advisories.go`, `adapter/advisories.go`,
+  `command/advisories.go`). Composer 2.11 blocks package versions with
+  published advisories during require/update, and core 11.5.1's
+  core-recommended pins `masterminds/html5 ~2.12.0`, every release of which
+  has one — so the check toolchain (`require --with-all-dependencies`) could
+  not be installed for that core at all. A setting, not a hard-coded
+  exception, because the next upstream pin will be another package: an
+  `advisories.ignore` mapping in `registry.yml` of package to
+  `{constraint, reason}`, reason required, managed by `advisories`,
+  `advisories:ignore` and `advisories:unignore` so nobody edits the file.
+  **Every registry edit now writes both halves** (`Editor.publish` takes the
+  ignores), or a module edit would have silently dropped them. The factory
+  reads them from the registry (an unreadable one applies none; the command
+  reports it) and the engine writes them into the *environment's*
+  composer.json as `config.policy.advisories.ignore` before each of its five
+  `composer require` calls, through `ddev exec --raw composer config --json`,
+  replacing the whole value (removal is `--unset`) and skipping the round trip
+  when composer.json already holds exactly that. Never into the base tree.
+  Said once per run with every package and reason; a Composer too old to take
+  the key is a warning, because the require after it may need nothing
+  ignored. Verified on real ddev: core 11.5.1, the ignore set, and the full
+  check suite ran where the toolchain install had refused.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the
   cockpit as a local web page: a second renderer over the same core, actions
   shelling out to `cmd/upkeep` so exit codes and redaction were inherited
