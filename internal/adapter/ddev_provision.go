@@ -19,6 +19,29 @@ func (d *DdevContrib) EnsureEnv(module cockpit.Module, coreMajor string) (Enviro
 	if err != nil {
 		return Environment{}, err
 	}
+
+	return d.ensure(module, coreMajor, projectName, d.clonePublic(module))
+}
+
+// cloneWorkingCopy puts the module's git working copy at dest. Ordinary
+// environments clone the public project anonymously; a security checkout
+// clones its private fork with a person typing the token.
+type cloneWorkingCopy func(dest string) error
+
+// clonePublic clones the module's canonical project, anonymously.
+func (d *DdevContrib) clonePublic(module cockpit.Module) cloneWorkingCopy {
+	return func(dest string) error {
+		_, err := d.runner.Run([]string{"git", "clone", HTTPSURL(module.Project), dest}, "", 0)
+
+		return err
+	}
+}
+
+// ensure is EnsureEnv for any environment identity: reuse a healthy one,
+// re-provision a stale one that holds no local work, or build one.
+func (d *DdevContrib) ensure(
+	module cockpit.Module, coreMajor, projectName string, clone cloneWorkingCopy,
+) (Environment, error) {
 	projectPath := d.projectPath(projectName)
 
 	artifactMeta, err := d.requireArtifactMeta(coreMajor)
@@ -59,7 +82,7 @@ func (d *DdevContrib) EnsureEnv(module cockpit.Module, coreMajor string) (Enviro
 		}
 	}
 
-	return d.provision(module, coreMajor, artifactMeta, projectName, projectPath)
+	return d.provision(module, coreMajor, artifactMeta, projectName, projectPath, clone)
 }
 
 // Teardown disposes of the environment for (module, core major), containers
@@ -69,6 +92,13 @@ func (d *DdevContrib) Teardown(module cockpit.Module, coreMajor string) error {
 	if err != nil {
 		return err
 	}
+
+	return d.teardownGuarded(projectName)
+}
+
+// teardownGuarded tears a project down unless its working copy holds local
+// work, and treats one that is not there as already gone.
+func (d *DdevContrib) teardownGuarded(projectName string) error {
 	projectPath := d.projectPath(projectName)
 
 	// Both, because either half can outlive the other: a deleted tree can
@@ -220,6 +250,7 @@ func (d *DdevContrib) provision(
 	coreMajor string,
 	artifactMeta baseartifact.Meta,
 	projectName, projectPath string,
+	clone cloneWorkingCopy,
 ) (Environment, error) {
 	d.log(fmt.Sprintf(
 		"Provisioning environment %s (module %s, Drupal %s) ...", projectName, module.Name, coreMajor,
@@ -243,7 +274,7 @@ func (d *DdevContrib) provision(
 		return Environment{}, err
 	}
 
-	environment, err := d.build(module, coreMajor, artifactMeta, projectName, projectPath)
+	environment, err := d.build(module, coreMajor, artifactMeta, projectName, projectPath, clone)
 	if err == nil {
 		return environment, nil
 	}
@@ -272,6 +303,7 @@ func (d *DdevContrib) build(
 	coreMajor string,
 	artifactMeta baseartifact.Meta,
 	projectName, projectPath string,
+	clone cloneWorkingCopy,
 ) (Environment, error) {
 	treePath, err := d.layout.TreePath(coreMajor)
 	if err != nil {
@@ -288,9 +320,7 @@ func (d *DdevContrib) build(
 	}
 
 	d.log("Cloning the module working copy ...")
-	if _, err := d.runner.Run([]string{
-		"git", "clone", HTTPSURL(module.Project), moduleWorkingCopy(projectPath),
-	}, "", 0); err != nil {
+	if err := clone(moduleWorkingCopy(projectPath)); err != nil {
 		return Environment{}, err
 	}
 

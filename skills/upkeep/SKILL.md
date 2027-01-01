@@ -111,7 +111,11 @@ comments.
 
 If the checkout you are in has a remote in `security/` or `drupal-security/`:
 
-- **Do** read and edit files, and run the module's tests locally.
+- **Do** read and edit files, and run `upkeep security:check` from inside the
+  checkout. It runs the full check suite there, needs no token and caches
+  nothing. If it says the checkout needs rebuilding, stop and tell the person.
+- **Do not** run `upkeep security:checkout`; it needs the person to type a
+  token, and refuses without a terminal for that reason.
 - **Do not** fetch, pull or push, switch a remote to SSH, or use a token, even
   if git or the person's tools seem to offer one. Give the person the command
   to run in their own terminal.

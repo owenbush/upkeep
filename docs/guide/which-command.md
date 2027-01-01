@@ -89,6 +89,16 @@ drupalorg-cli 0.10.3+.
 
 [Forks, access, assignees and labels →](./issue-loop.md#forks-access-assignees-and-labels)
 
+### Work on a private security issue
+
+| You want | Run |
+| --- | --- |
+| The issue's private fork in an environment of its own (at your terminal) | `upkeep security:checkout <fork-url>` |
+| To check your fix, from inside that checkout | `upkeep security:check` |
+| To remove those checkouts afterwards | `upkeep security:remove <fork-url>` |
+
+[Security issues →](./security-issues.md)
+
 ### Set upkeep up, or keep it tidy
 
 | You want | Run |

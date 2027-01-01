@@ -32,6 +32,7 @@ module — registered or not.
 - [Working in an environment](guide/environments.md) — a shell, a path, a running site
 - [Fixtures](guide/fixtures.md) — check against real database state
 - [Agents](guide/agents.md) — letting an AI agent drive upkeep, and where it stops
+- [Security issues](guide/security-issues.md) — testing a fix in a private security fork before the release
 
 ## Reference
 

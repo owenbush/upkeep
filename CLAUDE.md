@@ -1300,8 +1300,10 @@ and was learned the hard way.
   and `Canonicalize`/`IsWithin` containment. `Commit` holds the only direct
   file write in `internal/`.
 - `internal/security/` — `Redactor` (scrubs credential material out of process
-  output before it is logged, rendered, or cached) and `ScrubbedEnvironment`
-  (removes `UPKEEP_GITLAB_TOKEN` from every child process environment).
+  output before it is logged, rendered, or cached), `ScrubbedEnvironment`
+  (removes `UPKEEP_GITLAB_TOKEN` from every child process environment), and
+  private security forks: recognising a checkout of one (`PrivateForkRemote`)
+  and reading one from a pasted URL (`ParseFork`).
 - `internal/notes/`, `internal/config/` — release-notes drafting; config resolution.
 - **Release notes are decided by history, not dates** (#86). `release:notes` listed
   merged merge requests updated after the last tag's commit date, and the
@@ -1438,6 +1440,34 @@ and was learned the hard way.
   leaves the machine. It is a guardrail, not the boundary: the boundary is that
   the token reaching the fork is not one upkeep or an agent holds, which the
   token guide says. `outward`'s set is pinned by name in its test.
+- **`security:checkout` / `security:check` / `security:remove` test a fix
+  in a private fork without upkeep holding its token** (#106, step 2;
+  `internal/security/checkout.go`, `adapter/securitycheckout.go`,
+  `command/security.go`). A security checkout is an ordinary environment with
+  three differences, each the point. **The clone is typed into**:
+  `git -c credential.helper= clone -c credential.helper=` through
+  `proc.Passthrough`, because git prompts on `/dev/tty` and the timed runner
+  puts its child in a process group of its own, which a terminal read would
+  stop. The second `-c` writes the empty helper into the new repository, so a
+  later push there asks again rather than storing. upkeep still never hands
+  git a credential, and `security:checkout` refuses without a terminal and has
+  no `--yes`. **The name is a hash** (`upkeepsec-<sha256(path)[:12]>-d<core>`):
+  engine project names are listed by tools upkeep does not control, and one
+  carrying the module would tell anybody — an agent on unrelated work included
+  — which module has an unreleased security issue. It also deliberately misses
+  the inventory's `upkeep-…-d<n>` shape, because prune tears down by
+  (module, core) and for one of these would have named the *public*
+  environment; `security:remove` is the way out, through the same
+  local-work guard as every teardown (`teardownGuarded`). **The public project
+  is a `public` remote with push URL `no-push`**, the Security Team's advice for
+  public clones applied to the one place upkeep creates one. `security:check`
+  takes no module: it finds the checkout holding the working directory
+  (`ReuseSecurityEnv`), caches nothing (as `check`), and **never provisions** —
+  a stale checkout is a refusal naming `security:checkout`, because a rebuild
+  re-clones and needs a person to type the token, and an agent may run
+  `security:check` while it may not run `security:checkout`. One checkout per
+  core, each its own clone: sharing one working copy across environments would
+  need a path the container can see outside its project, and it cannot.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the
   cockpit as a local web page: a second renderer over the same core, actions
   shelling out to `cmd/upkeep` so exit codes and redaction were inherited

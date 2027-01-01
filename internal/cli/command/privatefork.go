@@ -95,6 +95,7 @@ func privateForkRefusal(cmd *cobra.Command) error {
 			"fork (remote %q is in the Security Team's private group). Nothing from a security "+
 			"issue goes public before the coordinated release, so upkeep will not run it here. "+
 			"For other work, run it from outside this checkout; for the fix itself, follow the "+
-			"instructions in the security issue",
+			"instructions in the security issue. To test a change here, run upkeep security:check; "+
+			"it needs no token and caches nothing",
 		cmd.Name(), name)
 }

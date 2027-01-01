@@ -261,6 +261,12 @@ func describeWorkingCopy(
 		)
 	}
 
+	return reportWorkingCopy(cmd, status), nil
+}
+
+// reportWorkingCopy names the branch a run checks and warns when uncommitted
+// changes are part of it, returning the branch ("" when detached).
+func reportWorkingCopy(cmd *cobra.Command, status adapter.WorkingCopyStatus) string {
 	branch := status.CurrentBranch
 	shown := branch
 	if shown == "" {
@@ -275,7 +281,7 @@ func describeWorkingCopy(
 		}
 	}
 
-	return branch, nil
+	return branch
 }
 
 // cacheVerdict persists the run where the dashboard's LOCAL column and the

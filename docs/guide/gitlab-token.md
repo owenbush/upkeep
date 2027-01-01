@@ -77,5 +77,6 @@ upkeep that means:
   `UPKEEP_GITLAB_TOKEN`, not in `drupal-pat`. Enter it only when git asks for it,
   in your own terminal.
 
-upkeep refuses its public commands inside a security checkout; see
-[Security issues](agents.md#security-issues) in the agents guide.
+`upkeep security:checkout` is built that way: git asks for the fork's token during the
+clone, and nothing stores it. upkeep refuses its public commands inside a security
+checkout. See [Security issues](security-issues.md).

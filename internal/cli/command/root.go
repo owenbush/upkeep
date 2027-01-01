@@ -116,6 +116,9 @@ func NewRoot(surface Surface) *cobra.Command {
 		NewPublish(engines, clients, issues),
 		NewReview(engines, clients),
 		NewStart(engines, issues),
+		NewSecurityCheck(engines),
+		NewSecurityCheckout(engines, surface.Prompts),
+		NewSecurityRemove(engines),
 		NewStatus(volumes, sizer),
 		NewVersion(),
 	)
