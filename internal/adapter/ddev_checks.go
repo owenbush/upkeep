@@ -149,9 +149,8 @@ func (d *DdevContrib) runCheck(environment Environment, one check.Type, nodeFail
 		})
 
 	case check.ModuleInstall:
-		installed := d.runCommandCheck(environment, one, []string{
-			"ddev", "drush", "pm:install", environment.ModuleName, "-y",
-		})
+		installed := d.runCommandCheck(environment, one,
+			siteCLIFor(environment.ProjectPath).command("pm:install", environment.ModuleName, "-y"))
 		if installed.Status != check.Passed {
 			return installed
 		}
@@ -481,15 +480,14 @@ func notInstalled(projectPath string, packages []string) []string {
 func (d *DdevContrib) Serve(environment Environment) (ServeResult, error) {
 	d.log(fmt.Sprintf("Ensuring module %s is installed ...", environment.ModuleName))
 
+	cli := siteCLIFor(environment.ProjectPath)
 	if _, err := d.runner.Run(
-		[]string{"ddev", "drush", "pm:install", environment.ModuleName, "-y"}, environment.ProjectPath, 0,
+		cli.command("pm:install", environment.ModuleName, "-y"), environment.ProjectPath, 0,
 	); err != nil {
 		return ServeResult{}, err
 	}
 
-	login, minted := d.runner.TryRun(
-		[]string{"ddev", "drush", "uli", "--uri=" + environment.PrimaryURL}, environment.ProjectPath, 0,
-	)
+	login, minted := d.runner.TryRun(cli.loginLink(environment.PrimaryURL), environment.ProjectPath, 0)
 
 	result := ServeResult{URL: environment.PrimaryURL}
 	if minted {

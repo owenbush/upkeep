@@ -1252,7 +1252,10 @@ and was learned the hard way.
   fails on symfony. Checking the one dependency in the error message is how
   that happened, and a test now pins `^13@dev` out of the hint. A flag rather
   than a fallback for the same reason `--stability` is one, with the added one
-  that an unpinned dev branch can break overnight. **The constraint is persisted and the stability is not**, an
+  that an unpinned dev branch can break overnight. **Since #108 that table is
+  history**: 14.x was abandoned unreleased and Drush 15.0.0 carries its ranges,
+  so core 12 resolves a release with no flag; the hint survives for the next
+  major and names `drushDevBranch` (`^15@dev`). **The constraint is persisted and the stability is not**, an
   asymmetry that is the point: `meta.yml` takes `tool_require`, because
   `check`/`mr:review`/`env:dev` do not take the flag and should not, so a set built
   with a constraint provisioning then ignored would be a working artifact set
@@ -1491,6 +1494,28 @@ and was learned the hard way.
   required, no `--yes`, and no `--yes` flag also keeps it out of the
   private-fork guard, which is the point: it is the one outward command meant
   to run inside the checkout.
+- **Two site CLIs, chosen per environment from the lock** (#108,
+  `adapter/sitecli.go`). Drush 15 replaced its entrypoint with Drupal core's
+  `dr` — `vendor/bin/drush` is a stub that prints "call dr" and exits 1 — and
+  conflicts with core below 11.5, so an unconstrained require gives Drush 13
+  on core 10 and 11.0–11.4 and Drush 15 from 11.5. Core 10 is end of life and
+  still in use, so both are driven: `siteCLIFor` reads `drush/drush`'s major
+  from `composer.lock` (15+ is `dr`; an unreadable version falls back to
+  whether `vendor/bin/dr` exists). `dr` is `ddev exec --raw vendor/bin/dr`,
+  never `ddev dr`: that command arrived in ddev 1.25.3 and upkeep supports
+  1.24.10, and `--raw` skips the shell that would eat php:eval's backslash.
+  The two differ in exactly two places — the base URL is `--uri` for drush and
+  `--url` for dr, and `dr status` has no `--field`, so the bootstrap gate asks
+  `php:eval 'echo \Drupal::VERSION;'`. **The clean install is Drupal's own
+  installer on every core** (`siteinstall.go`, a PHP script through
+  `ddev exec --raw php`), not `site:install`, which Drush 15 dropped: `dr
+  install` is core's SQLite quick-start and, measured on ddev with core
+  11.5.1, said "Drupal is already installed" over a MySQL database with no
+  tables. `install_drupal()` is what site:install called, and with ddev's
+  settings.php naming the database it installs there; the script ends with a
+  marker, and output without it stops the build before any dump. upgrade_status
+  5.1 ships a `dr` command of the same name and exit code, so the deprecation
+  check needed only the tool swapped.
 - **There is no browser UI, and that is a decision.** `upkeep ui` served the
   cockpit as a local web page: a second renderer over the same core, actions
   shelling out to `cmd/upkeep` so exit codes and redaction were inherited

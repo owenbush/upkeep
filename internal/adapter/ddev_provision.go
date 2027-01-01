@@ -418,7 +418,7 @@ func (d *DdevContrib) assertBootstraps(
 	projectName, projectPath, coreMajor string,
 ) (EngineDescription, error) {
 	version, err := d.runner.Run(
-		[]string{"ddev", "drush", "status", "--field=drupal-version"}, projectPath, 0,
+		siteCLIFor(projectPath).coreVersion(), projectPath, 0,
 	)
 	if err != nil {
 		return EngineDescription{}, err
