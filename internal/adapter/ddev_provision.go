@@ -330,6 +330,7 @@ func (d *DdevContrib) build(
 	// artifact set unusable by every command that did not repeat it.
 	toolPackage := ToolRequire(artifactMeta.ToolRequire)
 	d.log("Requiring " + toolPackage + " (container-side composer) ...")
+	d.applyAdvisoryIgnores(projectPath)
 	if _, err := d.runner.Run([]string{
 		"ddev", "composer", "require", toolPackage, "--no-interaction",
 	}, projectPath, 0); err != nil {

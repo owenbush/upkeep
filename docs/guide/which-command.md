@@ -98,6 +98,7 @@ drupalorg-cli 0.10.3+.
 | To watch a module | `upkeep module:add <module>` |
 | To test a module against another core version | `upkeep module:cores <module> <core>` |
 | To stop watching one | `upkeep module:remove <module>` |
+| To let environments install a package despite its security advisories | `upkeep advisories:ignore <package> --reason="…"` |
 | To see where the disk went | `upkeep status` |
 | To get the disk back | `upkeep prune` |
 

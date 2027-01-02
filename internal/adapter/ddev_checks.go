@@ -347,6 +347,7 @@ func (d *DdevContrib) ensureCheckToolchain(environment Environment) error {
 		CoreDevRequirement(InstalledCoreVersion(environment.ProjectPath, artifactMeta.CoreVersion)),
 	}
 	command = append(command, ToolchainPackages...)
+	d.applyAdvisoryIgnores(environment.ProjectPath)
 	if _, err := d.runner.Run(command, environment.ProjectPath, 0); err != nil {
 		return err
 	}
@@ -453,6 +454,7 @@ func (d *DdevContrib) installModuleDevRequirements(environment Environment) {
 
 		return
 	}
+	d.applyAdvisoryIgnores(environment.ProjectPath)
 	if _, installed := d.runner.TryRun(command, environment.ProjectPath, 0); !installed {
 		d.log(DevRequirementsUnavailable(packages))
 	}

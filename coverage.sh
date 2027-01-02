@@ -22,12 +22,12 @@ cd "$(dirname "$0")"
 # package                     floor  why it is not higher
 FLOORS=$(
 	cat <<'EOF'
-internal/adapter              96.5
+internal/adapter              96.6
 internal/baseartifact         96.4
 internal/check               100.0
 internal/cli                  99.7
 internal/cli/command          98.4
-internal/cockpit              95.0
+internal/cockpit              96.0
 internal/config              100.0
 internal/dashboard            97.0
 internal/drupal               81.6

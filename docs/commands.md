@@ -16,6 +16,9 @@ Conventions worth knowing before the list:
 
 | Command | What it does |
 | --- | --- |
+| [`advisories`](#upkeep-advisories) | List the packages whose security advisories environments proceed past |
+| [`advisories:ignore`](#upkeep-advisoriesignore) | Let environments install a package despite its security advisories |
+| [`advisories:unignore`](#upkeep-advisoriesunignore) | Stop letting environments install a package despite its security advisories |
 | [`base-artifacts:build`](#upkeep-base-artifactsbuild) | Build the canonical per-core base artifacts: resolved base tree and clean-install DB dump |
 | [`base-artifacts:status`](#upkeep-base-artifactsstatus) | List which core versions have base artifacts, with build dates and sizes |
 | [`check`](#upkeep-check) | Check the module working copy as it stands, through the full isolated check flow |
@@ -77,6 +80,9 @@ program reads.
 
 | Command | Changes | Needs a token | `--json` | `--fixture` | Can lose |
 | --- | --- | --- | --- | --- | --- |
+| [`advisories`](#upkeep-advisories) | nothing | – | – | – | – |
+| [`advisories:ignore`](#upkeep-advisoriesignore) | the cockpit | – | – | – | – |
+| [`advisories:unignore`](#upkeep-advisoriesunignore) | the cockpit | – | – | – | – |
 | [`base-artifacts:build`](#upkeep-base-artifactsbuild) | the cockpit | – | – | – | replaces that core's existing artifact set, with --force |
 | [`base-artifacts:status`](#upkeep-base-artifactsstatus) | nothing | – | – | – | – |
 | [`check`](#upkeep-check) | an environment | – | yes | yes | overwrites the database with --fixture |
@@ -124,6 +130,80 @@ program reads.
 | [`status`](#upkeep-status) | nothing | – | yes | – | – |
 | [`version`](#upkeep-version) | nothing | – | – | – | – |
 
+
+## `upkeep advisories`
+
+Lists the packages whose security advisories this cockpit's environments proceed
+past, with the versions each covers and why.
+
+  upkeep advisories
+
+Set one with upkeep advisories:ignore, remove one with upkeep advisories:unignore.
+
+```
+upkeep advisories [flags]
+```
+
+Changes **nothing**.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+
+## `upkeep advisories:ignore`
+
+Lets this cockpit's environments install a package's versions that have
+published security advisories, which Composer otherwise refuses.
+
+  upkeep advisories:ignore masterminds/html5 --constraint="<2.13.1" \
+    --reason="Core 11.5.1 pins ~2.12.0; drop once core moves the pin"
+
+For a pin you cannot change, such as a Drupal core release requiring a version
+with an advisory, so the check toolchain can still be installed. --reason is
+required. --constraint limits it to the affected versions, so it stops applying
+once a fixed version is allowed; without it, every version is covered. Setting
+a package again replaces its entry.
+
+Applied to each environment's composer.json before upkeep runs composer there,
+and never to the base artifacts. Every run that applies it says so. Needs
+Composer 2.11 or later in the container.
+
+```
+upkeep advisories:ignore <package> [flags]
+```
+
+Changes **the cockpit**.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--constraint=CONSTRAINT` | Only these versions, e.g. "<2.13.1"; every version when omitted |
+| `--reason=REASON` | Why it is safe to proceed past this package's advisories (required) |
+
+## `upkeep advisories:unignore`
+
+Removes a package's advisory ignore, so environments refuse its versions with
+security advisories again, as Composer does.
+
+  upkeep advisories:unignore masterminds/html5
+
+Each environment drops it the next time upkeep runs composer there.
+
+```
+upkeep advisories:unignore <package> [flags]
+```
+
+Changes **the cockpit**.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
 
 ## `upkeep base-artifacts:build`
 
