@@ -134,3 +134,38 @@ Check what is registered:
 ```bash
 upkeep modules
 ```
+
+## Let environments install a package with a security advisory
+
+Composer 2.11 refuses to install a package version that has a published security
+advisory. Usually that's what you want. It gets in the way when something you can't
+change pins an affected version. For example, Drupal core 11.5.1 requires
+`masterminds/html5 ~2.12.0`, and every 2.12 release has advisories, so the check
+tools can't be installed for that core until core moves the pin.
+
+Tell your cockpit's environments to proceed past one package's advisories:
+
+```bash
+upkeep advisories:ignore masterminds/html5 --constraint="<2.13.1" \
+  --reason="Core 11.5.1 pins ~2.12.0; drop once core moves the pin"
+```
+
+- `--reason` is required, and is written into each environment with the setting.
+- `--constraint` limits it to the affected versions, so it stops applying once a fixed
+  version is allowed. Leave it out to cover every version.
+- It's stored in `registry.yml` and applied to each environment's `composer.json`
+  before upkeep runs Composer there. The base artifacts are never changed.
+- Every run that applies it says so, with the package and the reason.
+- It needs Composer 2.11 or later in the container.
+
+Environments are disposable test sites, which is what makes this reasonable there.
+Don't copy the setting into a site that serves real traffic.
+
+List what's ignored, and remove an entry when it's no longer needed:
+
+```bash
+upkeep advisories
+upkeep advisories:unignore masterminds/html5
+```
+
+Each environment drops a removed entry the next time upkeep runs Composer in it.
