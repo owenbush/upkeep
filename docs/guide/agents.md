@@ -76,6 +76,37 @@ terminal.
 If an agent passes `--yes` to get past one of those without being asked to,
 that is the agent doing something wrong, not the gate being inconvenient.
 
+## Security issues
+
+Security issues are worked in a private fork per issue, in the `security` group on
+git.drupalcode.org, and nothing from one goes public before the coordinated release.
+The Security Team's advice for agents is in
+[Working safely in a private security fork](https://classic.drupal.org/drupal-security-team/working-safely-in-a-private-security-fork):
+the agent works on files in the checkout, and you fetch, push and comment yourself.
+
+upkeep holds to that in two places:
+
+- **Every command that acts in public refuses inside a security checkout** — anything
+  whose remote is in `security/` or `drupal-security/`. That is `issue:publish`,
+  `mr:needs-work`, `mr:comment`, `mr:merge`, `release`, `issue:create` and the `issue:`
+  commands that post. There is no `--yes` to get past it: the refusal is not asking
+  whether you are sure, it is saying the action must not happen. Dry runs are refused
+  too. Run the command from outside the checkout if it is for other work.
+- **`issue:publish` refuses a module working copy that has a security fork as a
+  remote**, because any branch in it might hold the unreleased fix.
+
+For testing the fix, `upkeep security:checkout <fork-url>` clones the fork into an
+environment of its own, and `upkeep security:check`, run from inside that checkout,
+runs the checks there. The first needs you at a terminal to type the token, so an agent
+cannot run it; the second needs no token and caches nothing, so an agent can.
+`upkeep security:release` publishes the fix once the Security Team says go, and needs
+you at a terminal too. See [Security issues](security-issues.md).
+
+The skill tells an agent the same, and to hand you the command rather than fetch or
+push itself. None of this is the real protection: the token that reaches the fork is.
+Keep it out of reach of agents, and keep the `security` group out of the token upkeep
+uses. See [GitLab token](gitlab-token.md#security-issues).
+
 ## Drafting a review
 
 An agent can prepare a review of a merge request without posting anything: it writes

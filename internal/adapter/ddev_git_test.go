@@ -1645,3 +1645,31 @@ func TestNoDependenciesMeansNoStabilitySetting(t *testing.T) {
 		t.Errorf("composer ran for a module requiring only core:\n%s", runner.transcript())
 	}
 }
+
+// A working copy with a private security fork as a remote may hold an
+// unreleased fix, so publishing from it is refused before anything runs (#106).
+func TestPushingRefusesAWorkingCopyWithAPrivateSecurityFork(t *testing.T) {
+	environment := anEnvironment(t)
+	gitDir := filepath.Join(moduleWorkingCopy(environment.ProjectPath), ".git")
+	if err := os.MkdirAll(gitDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	config := "[remote \"origin\"]\n\turl = https://git.drupalcode.org/project/pathauto.git\n" +
+		"[remote \"sec\"]\n\turl = https://git.drupalcode.org/security/3555555-pathauto-security.git\n"
+	if err := os.WriteFile(filepath.Join(gitDir, "config"), []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	runner := cleanOn("3603341-fix")
+	remote := IssueForkRemote(3603341, "git@git.drupal.org:issue/pathauto-3603341.git")
+	_, err := engineWith(runner).PushWork(environment, NamedIssueBranch(3603341, "3603341-fix"), remote)
+	if err == nil || !strings.Contains(err.Error(), "private security fork") {
+		t.Fatalf("got %v", err)
+	}
+	if strings.Contains(err.Error(), "3555555") {
+		t.Errorf("the refusal printed the fork's address: %v", err)
+	}
+	if runner.didRun("push") {
+		t.Errorf("it pushed:\n%s", runner.transcript())
+	}
+}

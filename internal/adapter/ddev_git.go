@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/owenbush/upkeep/internal/gitlab"
+	"github.com/owenbush/upkeep/internal/security"
 )
 
 // ApplyMr checks out the merge request's code in the module working copy.
@@ -437,6 +438,20 @@ func (d *DdevContrib) PushWork(
 	remote GitRemote,
 ) (string, error) {
 	dir := moduleWorkingCopy(environment.ProjectPath)
+
+	// A working copy that also has a private security fork as a remote may
+	// hold an unreleased fix on any branch, and publishing pushes to drupal.org
+	// in public (#106). The Security Team's page describes adding the fork to
+	// an existing clone, so this is checked on the working copy itself as well
+	// as on the directory the command was run from.
+	if security.PrivateForkRemote(dir) != "" {
+		return "", fmt.Errorf(
+			"cannot publish %q: the module working copy in %s has a private security fork as a "+
+				"remote, and nothing from a security issue goes public before the coordinated "+
+				"release. Remove that remote from this working copy, or do the security work in "+
+				"a checkout of its own",
+			branch.Name, environment.ProjectName)
+	}
 
 	status := InspectWorkingCopy(dir, d.runner)
 	if status.IsDirty() {

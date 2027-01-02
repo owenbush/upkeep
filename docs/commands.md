@@ -63,6 +63,10 @@ Conventions worth knowing before the list:
 | [`prune`](#upkeep-prune) | Reclaim disposable state; dry-run unless --yes |
 | [`release`](#upkeep-release) | Tag a release on drupal.org: check the version, push the tag, print the notes |
 | [`release:notes`](#upkeep-releasenotes) | Draft paste-ready release notes: merged MRs since the branch's last tag |
+| [`security:check`](#upkeep-securitycheck) | Run the checks in the security checkout you are standing in |
+| [`security:checkout`](#upkeep-securitycheckout) | Clone a private security fork into an environment of its own |
+| [`security:release`](#upkeep-securityrelease) | Release the fix in the security checkout you are standing in |
+| [`security:remove`](#upkeep-securityremove) | Remove every security checkout of a fork |
 | [`status`](#upkeep-status) | Report cockpit state; --disk itemizes real measured disk usage |
 | [`version`](#upkeep-version) | Print the upkeep version |
 
@@ -127,6 +131,10 @@ program reads.
 | [`prune`](#upkeep-prune) | the cockpit | – | – | – | deletes environments, cached results and fixture snapshots, with --yes |
 | [`release`](#upkeep-release) | drupal.org | – | – | – | – |
 | [`release:notes`](#upkeep-releasenotes) | nothing | – | – | – | – |
+| [`security:check`](#upkeep-securitycheck) | an environment | – | – | – | – |
+| [`security:checkout`](#upkeep-securitycheckout) | an environment | – | – | – | – |
+| [`security:release`](#upkeep-securityrelease) | drupal.org | – | – | – | – |
+| [`security:remove`](#upkeep-securityremove) | an environment | – | – | – | deletes the fork's security checkouts, refusing any that hold local work |
 | [`status`](#upkeep-status) | nothing | – | yes | – | – |
 | [`version`](#upkeep-version) | nothing | – | – | – | – |
 
@@ -1370,6 +1378,141 @@ Changes **nothing**.
 | `--branch=BRANCH` | Release branch to draft for (default: the newest release branch, else the default branch) |
 | `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
 | `--format=FORMAT` | Output format: markdown or html (drupal.org's release node) Default: `markdown`. |
+
+## `upkeep security:check`
+
+Runs the full check suite against the security checkout holding the current
+directory, as upkeep check does for an ordinary working copy.
+
+  cd "$(upkeep security:checkout <fork-url>)"
+  upkeep security:check
+
+Needs no token and reaches nothing private: the environment is already there.
+Caches nothing, so no result about unreleased code can reach the dashboard or the
+fast-lane gate. It never rebuilds a stale checkout, because that clones the fork
+again and needs a person to type the token; it names the command that does.
+
+Exits 0 all green, 1 a check failed, 2 it could not run at all.
+
+```
+upkeep security:check [flags]
+```
+
+Changes **an environment**.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
+| `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
+
+## `upkeep security:checkout`
+
+Clones a private security fork into an environment of its own, for testing a fix
+before the coordinated release.
+
+  upkeep security:checkout https://git.drupalcode.org/security/<issue>-<module>-security
+  upkeep security:checkout <fork-url> --version=10
+
+Takes the fork's page, its clone URL, or any page inside it (the issue is work
+item 1 in the fork). git asks for your username and a password during the clone:
+at the password prompt, paste a fine-grained token for that fork alone, not your
+account password. upkeep does not read it, and git is told
+not to store it, both for the clone and in the checkout.
+
+Needs a person at a terminal, and has no --yes: the token is typed, never
+read from upkeep's own token file or the environment. The public project is added
+as a remote named "public" whose push URL is "no-push".
+
+stdout is the working copy's path alone, so cd "$(upkeep security:checkout ...)"
+works. Then edit there and run upkeep security:check. Push to the fork yourself;
+git asks for the token again.
+
+The environment's name is a hash and says nothing about the module or the issue.
+upkeep status and prune do not list it; remove it with upkeep security:remove.
+
+```
+upkeep security:checkout <fork-url> [flags]
+```
+
+Changes **an environment**.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
+| `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
+| `--version=VERSION` | Target core major version; must be one the module tracks. Defaults to the first core version listed for it. |
+
+## `upkeep security:release`
+
+Applies the fix in the security checkout holding the current directory to the
+public project's release branch, as one commit with a generic message, and
+pushes that commit and its tag together.
+
+  cd <the security checkout>
+  upkeep security:release 2.0.5
+  upkeep security:release 2.0.5 --dry-run
+
+Run it only once the Security Team has given the go-ahead. The fix is the
+checkout's last commit: everything it has that the release branch does not,
+squashed, so the fork's own history and commit messages stay private. Commit
+the fix first, and push it to the fork so the commit released is the commit
+reviewed; upkeep warns when the checkout's branch is ahead of the fork.
+
+Needs no token: the fix comes from the checkout on this machine, the release
+branch is cloned anonymously, and the push is over SSH, as release does. The
+version follows release's rules, and the line's branch must already exist.
+
+Warns, without refusing, outside the usual window (a Tuesday after 17:00 UTC)
+and when the fix includes test files, which the Security Team asks to be
+committed after the advisory. Shows the commit before pushing and asks; needs a
+person at a terminal, and has no --yes. --dry-run builds and shows the commit,
+and pushes nothing. Ends with the link for creating the release on drupal.org,
+where "Security update" must be ticked.
+
+```
+upkeep security:release <version> [flags]
+```
+
+Changes **drupal.org**.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--dry-run` | Build and show the commit, and push nothing |
+| `--message=MESSAGE` | The commit message; keep it generic, it is public before the advisory is Default: `Security fix`. |
+
+## `upkeep security:remove`
+
+Removes the environments security:checkout made for a fork, on every core.
+
+  upkeep security:remove <fork-url>
+
+Refuses one whose working copy holds work that exists nowhere else (uncommitted
+changes, unpushed commits, a local branch), as any teardown does, and says how
+to clear it. Prune never removes these, because it cannot tell them apart from
+the module's ordinary environments without naming the module.
+
+```
+upkeep security:remove <fork-url> [flags]
+```
+
+Changes **an environment**. Careful: it deletes the fork's security checkouts, refusing any that hold local work.
+
+**Options**
+
+| Option | What it does |
+| --- | --- |
+| `--cockpit=COCKPIT` | Path to the cockpit directory (defaults to $UPKEEP_COCKPIT, then the nearest directory at or above the current one holding a registry) |
+| `--projects-root=PROJECTS-ROOT` | Directory holding the engine environments (defaults to $UPKEEP_PROJECTS_ROOT, then <cockpit>/projects/ if it exists, then ~/.upkeep/projects) |
+| `--verbose` / `-v` | Show every line of the engine's own output rather than the latest |
 
 ## `upkeep status`
 

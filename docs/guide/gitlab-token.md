@@ -56,3 +56,27 @@ module's open MRs and head pipeline):
 ```bash
 upkeep api:probe conditions_helper
 ```
+
+## Security issues
+
+If you maintain a module covered by the Security Team, you may be invited to
+private security issues. Each is worked in a private fork in the `security`
+group, and **a token with the classic `api` scope reaches every private fork you
+are invited to** — as does any agent or script that reads it from the places
+above.
+
+The Security Team's advice, in
+[Working safely in a private security fork](https://classic.drupal.org/drupal-security-team/working-safely-in-a-private-security-fork),
+is to keep the `security` group out of your everyday token and to work each
+security issue with a separate fine-grained token for that fork alone. For
+upkeep that means:
+
+- **Use a fine-grained token for upkeep**, limited to the groups or projects you
+  maintain, and leave the `security` group out of it.
+- **Never put a security fork's token where upkeep reads it** — not in
+  `UPKEEP_GITLAB_TOKEN`, not in `drupal-pat`. Enter it only when git asks for it,
+  in your own terminal.
+
+`upkeep security:checkout` is built that way: git asks for the fork's token during the
+clone, and nothing stores it. upkeep refuses its public commands inside a security
+checkout. See [Security issues](security-issues.md).

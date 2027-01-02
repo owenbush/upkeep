@@ -5,6 +5,7 @@ import (
 	"github.com/owenbush/upkeep/internal/check"
 	"github.com/owenbush/upkeep/internal/cockpit"
 	"github.com/owenbush/upkeep/internal/gitlab"
+	"github.com/owenbush/upkeep/internal/security"
 )
 
 // Environment is a provisioned (module x core-version) maintenance
@@ -132,6 +133,22 @@ type Engine interface {
 	// Teardown disposes of the environment for (module, core major),
 	// containers and volumes included.
 	Teardown(module cockpit.Module, coreMajor string) error
+
+	// EnsureSecurityEnv provisions or reuses the environment whose working
+	// copy is a clone of a private security fork. Provisioning has the person
+	// at the terminal type the token; nothing stores it.
+	EnsureSecurityEnv(module cockpit.Module, fork security.Fork, coreMajor string) (Environment, error)
+
+	// ReuseSecurityEnv is the security checkout holding a directory, started.
+	// It never provisions, and answers ErrNotInSecurityCheckout outside one.
+	ReuseSecurityEnv(dir string) (Environment, error)
+
+	// RemoveSecurityEnvs tears down every security checkout of a fork and
+	// names what it removed.
+	RemoveSecurityEnvs(fork security.Fork) ([]string, error)
+
+	// InspectEnvironment reads the git state of an environment's working copy.
+	InspectEnvironment(environment Environment) WorkingCopyStatus
 }
 
 // The one engine implementation, asserted against the interface here rather

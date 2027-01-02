@@ -1,6 +1,8 @@
 package adapter
 
 import (
+	"io"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -106,6 +108,14 @@ type DdevContrib struct {
 	projectsRoot string
 	runner       proc.Runner
 	log          Log
+
+	// interactive runs a child wired to the person at the terminal, for the
+	// one step a person has to take part in: typing the token a security
+	// fork's clone asks for. A seam so a test can stand in for the clone.
+	interactive func(command []string, dir string, stdin io.Reader, stdout, stderr io.Writer) (*int, error)
+	stdin       io.Reader
+	stderr      io.Writer
+
 	// advisories are the cockpit's advisory ignores (advisories.go), and
 	// advisoriesSaid whether this run has said it is applying them.
 	advisories     []cockpit.AdvisoryIgnore
@@ -123,7 +133,10 @@ func NewDdevContrib(
 		log = func(string) {}
 	}
 
-	return &DdevContrib{layout: layout, projectsRoot: projectsRoot, runner: runner, log: log}
+	return &DdevContrib{
+		layout: layout, projectsRoot: projectsRoot, runner: runner, log: log,
+		interactive: proc.Passthrough, stdin: os.Stdin, stderr: os.Stderr,
+	}
 }
 
 // projectPath is where an environment lives on disk.

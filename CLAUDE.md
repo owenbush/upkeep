@@ -1303,8 +1303,10 @@ and was learned the hard way.
   and `Canonicalize`/`IsWithin` containment. `Commit` holds the only direct
   file write in `internal/`.
 - `internal/security/` — `Redactor` (scrubs credential material out of process
-  output before it is logged, rendered, or cached) and `ScrubbedEnvironment`
-  (removes `UPKEEP_GITLAB_TOKEN` from every child process environment).
+  output before it is logged, rendered, or cached), `ScrubbedEnvironment`
+  (removes `UPKEEP_GITLAB_TOKEN` from every child process environment), and
+  private security forks: recognising a checkout of one (`PrivateForkRemote`)
+  and reading one from a pasted URL (`ParseFork`).
 - `internal/notes/`, `internal/config/` — release-notes drafting; config resolution.
 - **Release notes are decided by history, not dates** (#86). `release:notes` listed
   merged merge requests updated after the last tag's commit date, and the
@@ -1422,6 +1424,78 @@ and was learned the hard way.
   number; `--output` elsewhere makes `--review` print the `--from` it needs. Its output goes
   to stderr so stdout is the review file's path alone. Passthrough, not the
   timed runner: it is interactive and has no business being killed.
+- **No outward command runs from inside a private security fork** (#106,
+  `command/privatefork.go`, `security.PrivateForkRemote`). Security issues are
+  worked in a private fork per issue (`security/<issue>-<module>-security` on
+  git.drupalcode.org) and nothing from one goes public before the coordinated
+  release; the Security Team's advice is to run agents *inside* that checkout,
+  on files only. So `guardPrivateForks` wraps every command behind the write
+  gate, plus `mr:merge`, aliases included, to refuse when the working
+  directory's repository has a remote in `security/` or `drupal-security/`.
+  **No `--yes`**, unlike the write gate: that one lets a person authorise a
+  public action in advance, while here the action is what must not happen.
+  Dry runs too, because one rule is easier to trust than one with exceptions.
+  `PushWork` checks the module working copy as well, because the Security
+  Team's page describes adding the fork to an existing clone. Detection reads
+  the repository's `config` (following worktrees' `gitdir`/`commondir`) rather
+  than running git. The refusal names the remote, **never its URL**, which
+  names the module and the issue and may be read by an agent whose output
+  leaves the machine. It is a guardrail, not the boundary: the boundary is that
+  the token reaching the fork is not one upkeep or an agent holds, which the
+  token guide says. `outward`'s set is pinned by name in its test.
+- **`security:checkout` / `security:check` / `security:remove` test a fix
+  in a private fork without upkeep holding its token** (#106, step 2;
+  `internal/security/checkout.go`, `adapter/securitycheckout.go`,
+  `command/security.go`). A security checkout is an ordinary environment with
+  three differences, each the point. **The clone is typed into**:
+  `git -c credential.helper= clone -c credential.helper=` through
+  `proc.Passthrough`, because git prompts on `/dev/tty` and the timed runner
+  puts its child in a process group of its own, which a terminal read would
+  stop. The second `-c` writes the empty helper into the new repository, so a
+  later push there asks again rather than storing. upkeep still never hands
+  git a credential, and `security:checkout` refuses without a terminal and has
+  no `--yes`. **The name is a hash** (`upkeepsec-<sha256(path)[:12]>-d<core>`):
+  engine project names are listed by tools upkeep does not control, and one
+  carrying the module would tell anybody — an agent on unrelated work included
+  — which module has an unreleased security issue. It also deliberately misses
+  the inventory's `upkeep-…-d<n>` shape, because prune tears down by
+  (module, core) and for one of these would have named the *public*
+  environment; `security:remove` is the way out, through the same
+  local-work guard as every teardown (`teardownGuarded`). **The public project
+  is a `public` remote with push URL `no-push`**, the Security Team's advice for
+  public clones applied to the one place upkeep creates one. `security:check`
+  takes no module: it finds the checkout holding the working directory
+  (`ReuseSecurityEnv`), caches nothing (as `check`), and **never provisions** —
+  a stale checkout is a refusal naming `security:checkout`, because a rebuild
+  re-clones and needs a person to type the token, and an agent may run
+  `security:check` while it may not run `security:checkout`. One checkout per
+  core, each its own clone: sharing one working copy across environments would
+  need a path the container can see outside its project, and it cannot.
+- **`security:release` publishes the fix without a token** (#106, step 3;
+  `adapter/securityrelease.go`, `command/securityrelease.go`). Run from inside
+  the checkout, it takes the fix from the checkout's HEAD **on this machine**
+  rather than downloading the merge request's diff: whether a fine-grained
+  token can read `.diff`/`raw_diffs` was an open question, and the checkout
+  already holds the fix, fetched with the token the person typed. A scratch
+  clone of the public release branch (anonymous HTTPS, verified to be at the
+  tip the version was checked against) fetches HEAD from the checkout's path
+  and `merge --squash`es it, then commits with a generic message — squashed
+  so the fork's commits and messages never reach the public history, merged
+  rather than diffed-and-applied so a fix cut from an older commit of the line
+  lands on the tip three-way, and a conflict refuses. The push is branch and
+  tag in one `--atomic` push over SSH, as `release`: the branch update is a
+  fast-forward, so anything landing meanwhile refuses both. The version obeys
+  `internal/release`, and the line's branch must exist — a security fix goes
+  on a line in use, and `release` creates new lines. **Warnings, never
+  refusals**: outside Tuesday 17:00 UTC onward, test files in the fix (the
+  team wants exploit-revealing tests after the advisory), and a HEAD the fork
+  may not have reviewed: on no branch of it (asked of every remote-tracking
+  ref, because a branch made locally has no upstream — the case the first
+  version missed, found in a real dry run), or behind its branch there. Uncommitted
+  tracked changes are refused, since the release is the commit. Terminal
+  required, no `--yes`, and no `--yes` flag also keeps it out of the
+  private-fork guard, which is the point: it is the one outward command meant
+  to run inside the checkout.
 - **Two site CLIs, chosen per environment from the lock** (#108,
   `adapter/sitecli.go`). Drush 15 replaced its entrypoint with Drupal core's
   `dr` — `vendor/bin/drush` is a stub that prints "call dr" and exits 1 — and
