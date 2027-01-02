@@ -171,6 +171,7 @@ func TestSecurityReleaseWarnsWithoutRefusing(t *testing.T) {
 	at(t, "2027-01-05T16:59:00Z")
 	releaser := aSecurityReleaser()
 	releaser.prepared.Unpushed = true
+	releaser.prepared.Upstream = "eeeeeeeeeeee"
 	releaser.prepared.Files = []string{
 		"src/Alias.php", "lib/FooTest.php", "tests/fixture.yml", "sub/tests/data.yml", "src/Contests.php",
 	}
@@ -183,7 +184,8 @@ func TestSecurityReleaseWarnsWithoutRefusing(t *testing.T) {
 		t.Fatalf("exit %d, pushed %d (%s)", code, len(releaser.pushes), stderr)
 	}
 	for _, expected := range []string{
-		"dddddddd is not what its branch in the fork has",
+		"dddddddd is on no branch of the fork",
+		"which is at eeeeeeee",
 		"tests (lib/FooTest.php, tests/fixture.yml, sub/tests/data.yml)",
 		"it is Tuesday 16:59 UTC",
 	} {

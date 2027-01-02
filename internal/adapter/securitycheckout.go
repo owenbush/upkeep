@@ -88,8 +88,8 @@ func (d *DdevContrib) EnsureSecurityEnv(
 // the token, then adds the public project as a remote nothing can push to.
 func (d *DdevContrib) cloneFork(module cockpit.Module, fork security.Fork) cloneWorkingCopy {
 	return func(dest string) error {
-		d.log("git asks for a username and a token now. Use a token that reaches this fork " +
-			"only; it is not stored.")
+		d.log("git asks for your username and a password now. At the password prompt, paste " +
+			"a token that reaches this fork only, not your account password; it is not stored.")
 
 		// -c before clone empties the helpers for the clone itself; -c after
 		// it writes the same into the new repository, so a later fetch or

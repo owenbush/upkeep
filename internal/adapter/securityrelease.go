@@ -49,9 +49,16 @@ type PreparedSecurityRelease struct {
 	Files []string
 	// Stat is git's summary of the change, for showing before the push.
 	Stat string
-	// Unpushed is set when the checkout's commit is not what its branch's
-	// upstream in the fork has, so may not be the fix the team reviewed.
+	// Unpushed is set when no branch of the fork holds the checkout's
+	// commit, as of git's last fetch: it exists only on this machine, so the
+	// Security Team cannot have reviewed it. Asked of every remote-tracking
+	// branch rather than only the upstream, because a branch made locally has
+	// no upstream and is the clearest case of all.
 	Unpushed bool
+	// Upstream is the commit the checkout's branch has in the fork, set only
+	// when the fix is on the fork but that branch has moved on from it: the
+	// reviewed fix may include more than what is about to be released.
+	Upstream string
 }
 
 // Remove deletes the scratch clone.
@@ -72,7 +79,7 @@ const securityCloneTimeout = 10 * time.Minute
 // of the line still lands on the tip, and a conflict stops it rather than
 // releasing something nobody reviewed.
 func (p *ReleasePusher) PrepareSecurityRelease(request SecurityReleaseRequest) (*PreparedSecurityRelease, error) {
-	checkout, fix, unpushed, err := p.readFix(request.Checkout)
+	state, err := p.readFix(request.Checkout)
 	if err != nil {
 		return nil, err
 	}
@@ -84,9 +91,11 @@ func (p *ReleasePusher) PrepareSecurityRelease(request SecurityReleaseRequest) (
 	if err != nil {
 		return nil, fmt.Errorf("could not make a scratch clone for the release: %w", err)
 	}
-	prepared := &PreparedSecurityRelease{Dir: dir, Fix: fix, Unpushed: unpushed}
+	prepared := &PreparedSecurityRelease{
+		Dir: dir, Fix: state.fix, Unpushed: state.unpushed, Upstream: state.upstream,
+	}
 
-	if err := p.buildSecurityCommit(prepared, checkout, request); err != nil {
+	if err := p.buildSecurityCommit(prepared, state.top, request); err != nil {
 		prepared.Remove()
 
 		return nil, err
@@ -95,13 +104,19 @@ func (p *ReleasePusher) PrepareSecurityRelease(request SecurityReleaseRequest) (
 	return prepared, nil
 }
 
+// fixState is what readFix learns about the checkout.
+type fixState struct {
+	top, fix, upstream string
+	unpushed           bool
+}
+
 // readFix is the checkout's top level and HEAD, refusing uncommitted changes
 // to tracked files: the release is the commit, and an edit left out of it is
 // an edit the release would silently drop.
-func (p *ReleasePusher) readFix(dir string) (string, string, bool, error) {
+func (p *ReleasePusher) readFix(dir string) (fixState, error) {
 	top, err := p.runner.Run([]string{"git", "-C", dir, "rev-parse", "--show-toplevel"}, "", releaseTimeout)
 	if err != nil {
-		return "", "", false, fmt.Errorf("could not find the checkout's repository: %w", err)
+		return fixState{}, fmt.Errorf("could not find the checkout's repository: %w", err)
 	}
 	top = strings.TrimSpace(top)
 
@@ -109,10 +124,10 @@ func (p *ReleasePusher) readFix(dir string) (string, string, bool, error) {
 		"git", "-C", top, "status", "--porcelain", "--untracked-files=no",
 	}, "", releaseTimeout)
 	if err != nil {
-		return "", "", false, err
+		return fixState{}, err
 	}
 	if strings.TrimSpace(changes) != "" {
-		return "", "", false, errors.New(
+		return fixState{}, errors.New(
 			"the checkout has uncommitted changes. The release is made from the checkout's last " +
 				"commit, so commit the fix (and push it to the fork for review) first",
 		)
@@ -120,17 +135,31 @@ func (p *ReleasePusher) readFix(dir string) (string, string, bool, error) {
 
 	fix, err := p.runner.Run([]string{"git", "-C", top, "rev-parse", "HEAD"}, "", releaseTimeout)
 	if err != nil {
-		return "", "", false, err
+		return fixState{}, err
 	}
-	fix = strings.TrimSpace(fix)
+	state := fixState{top: top, fix: strings.TrimSpace(fix)}
 
-	// No upstream is not a finding: a checkout made by hand may have none.
+	// The public project's branches are remote-tracking too, and cannot hold
+	// an unreleased fix; a HEAD they do hold releases nothing and is refused
+	// later as an empty change.
+	holders, err := p.runner.Run([]string{
+		"git", "-C", top, "for-each-ref", "--contains", state.fix, "--format=%(refname)", "refs/remotes",
+	}, "", releaseTimeout)
+	if err != nil {
+		return fixState{}, err
+	}
+	state.unpushed = strings.TrimSpace(holders) == ""
+
+	// No upstream is not a finding here: whether the fix is on the fork at all
+	// is asked above.
 	upstream, tracked := p.runner.TryRun([]string{
 		"git", "-C", top, "rev-parse", "--verify", "--quiet", "@{upstream}",
 	}, "", releaseTimeout)
-	unpushed := tracked && strings.TrimSpace(upstream) != fix
+	if upstream = strings.TrimSpace(upstream); tracked && !state.unpushed && upstream != state.fix {
+		state.upstream = upstream
+	}
 
-	return top, fix, unpushed, nil
+	return state, nil
 }
 
 // buildSecurityCommit clones the release branch, takes the fix from the

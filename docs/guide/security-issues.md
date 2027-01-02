@@ -37,8 +37,9 @@ Add `--version=10` for a core other than the module's first.
 
 This builds an environment as `check` uses, with two differences:
 
-- **Its working copy is a clone of the fork.** git asks for your username and the
-  token during the clone. upkeep never sees it, and git is told not to store it, both
+- **Its working copy is a clone of the fork.** git asks for your username and a
+  password during the clone. At the password prompt, paste the token, not your account
+  password: git.drupalcode.org accepts only a token there. upkeep never sees it, and git is told not to store it, both
   for the clone and in the checkout itself, so a later push asks again.
 - **The public project is a remote named `public`, with the push URL `no-push`.** You
   can fetch it to compare with what is released; nothing can be pushed to it from here.
@@ -122,8 +123,11 @@ It warns, without refusing, when:
 - it is not Tuesday after 17:00 UTC;
 - the fix includes test files, which the Security Team asks you to commit after the
   advisory;
-- the checkout's commit is not what its branch in the fork has, so it may not be what was
-  reviewed.
+- the checkout's commit is on no branch of the fork, as of git's last fetch, so the
+  Security Team cannot have reviewed it (a branch you made locally and never pushed is
+  the usual case);
+- the checkout's branch in the fork has moved on from the commit, so the reviewed fix may
+  include more than what would be released.
 
 It ends with the link for creating the release on drupal.org. Choose the tag, tick
 **Security update**, and keep the notes to the advisory; the Security Team publishes

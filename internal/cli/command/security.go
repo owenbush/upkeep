@@ -29,8 +29,9 @@ before the coordinated release.
   upkeep security:checkout <fork-url> --version=10
 
 Takes the fork's page, its clone URL, or any page inside it (the issue is work
-item 1 in the fork). git asks for a username and a token during the clone; use a
-fine-grained token for that fork alone. upkeep does not read it, and git is told
+item 1 in the fork). git asks for your username and a password during the clone:
+at the password prompt, paste a fine-grained token for that fork alone, not your
+account password. upkeep does not read it, and git is told
 not to store it, both for the clone and in the checkout.
 
 Needs a person at a terminal, and has no --yes: the token is typed, never

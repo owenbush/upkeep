@@ -99,6 +99,16 @@ func (s *securityStandIn) landOnCanonical(name, content string) {
 	s.git(other, "push", "--quiet", "origin", "2.0.x")
 }
 
+// pushFixToFork pushes the checkout's fix branch to a private fork of its
+// own and tracks it there, as a fix put up for the Security Team's review is.
+func (s *securityStandIn) pushFixToFork() {
+	s.t.Helper()
+	fork := filepath.Join(s.t.TempDir(), "fork.git")
+	s.git(filepath.Dir(fork), "init", "--quiet", "--bare", fork)
+	s.git(s.checkout, "remote", "add", "fork", fork)
+	s.git(s.checkout, "push", "--quiet", "--set-upstream", "fork", "fix")
+}
+
 func (s *securityStandIn) request() SecurityReleaseRequest {
 	return SecurityReleaseRequest{
 		Checkout: filepath.Join(s.checkout, "src"),
@@ -125,6 +135,7 @@ func (s *securityStandIn) scratchIsEmpty() {
 // subdirectory of the checkout, as somebody standing in src/ would.
 func TestASecurityFixIsReleasedOntoTheTip(t *testing.T) {
 	stand := aSecurityStandIn(t)
+	stand.pushFixToFork()
 	stand.landOnCanonical("other.txt", "unrelated\n")
 	request := stand.request()
 	announced := 0
@@ -148,8 +159,8 @@ func TestASecurityFixIsReleasedOntoTheTip(t *testing.T) {
 	if !strings.Contains(prepared.Stat, "src/a.php") || !strings.Contains(prepared.Stat, "1 file changed") {
 		t.Errorf("stat %q", prepared.Stat)
 	}
-	if prepared.Unpushed {
-		t.Error("a checkout with no upstream was read as unpushed")
+	if prepared.Unpushed || prepared.Upstream != "" {
+		t.Errorf("a fix that is its branch's tip in the fork was warned about: %+v", prepared)
 	}
 	if parent := stand.git(prepared.Dir, "rev-parse", prepared.SHA+"^"); parent != request.Tip {
 		t.Errorf("commit's parent %s, want the tip %s", parent, request.Tip)
@@ -203,20 +214,55 @@ func TestASecurityReleaseIsNotForcedOverNewWork(t *testing.T) {
 	}
 }
 
-// The checkout's upstream in the fork not being at its HEAD is reported, so
-// the release can say the commit may not be what the team reviewed.
-func TestAnUnpushedFixIsReported(t *testing.T) {
-	stand := aSecurityStandIn(t)
-	stand.git(stand.checkout, "branch", "--quiet", "--set-upstream-to=origin/2.0.x")
-
-	prepared, err := stand.pusher.PrepareSecurityRelease(stand.request())
-	if err != nil {
-		t.Fatalf("prepare: %v", err)
+// A fix on no branch of the fork is reported, with or without an upstream,
+// and so is a branch in the fork that has moved on from it: either way the
+// release may not be what the team reviewed.
+func TestAFixTheForkDoesNotHaveIsReported(t *testing.T) {
+	cases := []struct {
+		name     string
+		arrange  func(*securityStandIn)
+		unpushed bool
+		upstream bool
+	}{
+		{"made locally, never pushed", func(*securityStandIn) {}, true, false},
+		{"tracking a branch that lacks it", func(s *securityStandIn) {
+			s.git(s.checkout, "branch", "--quiet", "--set-upstream-to=origin/2.0.x")
+		}, true, false},
+		{"ahead of what was pushed", func(s *securityStandIn) {
+			s.pushFixToFork()
+			s.write(s.checkout, "src/a.php", "one\nfixed again\nthree\n")
+			s.git(s.checkout, "commit", "--quiet", "-am", "more")
+		}, true, false},
+		{"behind its branch in the fork", func(s *securityStandIn) {
+			s.pushFixToFork()
+			s.write(s.checkout, "src/a.php", "one\nfixed again\nthree\n")
+			s.git(s.checkout, "commit", "--quiet", "-am", "more")
+			s.git(s.checkout, "push", "--quiet")
+			s.git(s.checkout, "reset", "--quiet", "--hard", "HEAD~")
+		}, false, true},
 	}
-	defer prepared.Remove()
 
-	if !prepared.Unpushed {
-		t.Error("a HEAD ahead of its upstream was not reported")
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			stand := aSecurityStandIn(t)
+			c.arrange(stand)
+
+			prepared, err := stand.pusher.PrepareSecurityRelease(stand.request())
+			if err != nil {
+				t.Fatalf("prepare: %v", err)
+			}
+			defer prepared.Remove()
+
+			if prepared.Unpushed != c.unpushed {
+				t.Errorf("unpushed = %v, want %v", prepared.Unpushed, c.unpushed)
+			}
+			if (prepared.Upstream != "") != c.upstream {
+				t.Errorf("upstream = %q, want set: %v", prepared.Upstream, c.upstream)
+			}
+			if c.upstream && prepared.Upstream != refIn(t, stand.checkout, "refs/remotes/fork/fix") {
+				t.Errorf("upstream %s is not the fork's branch", prepared.Upstream)
+			}
+		})
 	}
 }
 
@@ -335,6 +381,7 @@ func TestASecurityReleaseStopsOnAnyGitFailure(t *testing.T) {
 	}{
 		{"status --porcelain", 0, "scripted failure"},
 		{"rev-parse HEAD", 0, "scripted failure"},
+		{"for-each-ref --contains", 0, "scripted failure"},
 		{"rev-parse HEAD", 1, "scripted failure"},
 		{"fetch --quiet", 0, "could not take the fix from the checkout"},
 		{"diff --cached", 0, "scripted failure"},

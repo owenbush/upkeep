@@ -253,9 +253,14 @@ func describeSecurityRelease(
 // and refuses none of it: the go-ahead and the judgement are theirs.
 func warnAboutSecurityRelease(cmd *cobra.Command, prepared *adapter.PreparedSecurityRelease) {
 	if prepared.Unpushed {
-		cli.Warnf(cmd, "the checkout's commit %s is not what its branch in the fork has, so it may "+
-			"not be the fix the Security Team reviewed. Push it to the fork first if it should be.",
-			short(prepared.Fix))
+		cli.Warnf(cmd, "the checkout's commit %s is on no branch of the fork (as of git's last "+
+			"fetch), so the Security Team cannot have reviewed it. Push it to the fork first if it "+
+			"should be.", short(prepared.Fix))
+	}
+	if prepared.Upstream != "" {
+		cli.Warnf(cmd, "the checkout's commit %s is not the tip of its branch in the fork, which is "+
+			"at %s, so it may not be the fix the Security Team reviewed. Pull first if it should be.",
+			short(prepared.Fix), short(prepared.Upstream))
 	}
 	if tests := testFiles(prepared.Files); len(tests) > 0 {
 		cli.Warnf(cmd, "the fix includes tests (%s). The Security Team asks for tests that reveal the "+

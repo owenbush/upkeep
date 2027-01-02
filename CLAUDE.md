@@ -1488,8 +1488,10 @@ and was learned the hard way.
   `internal/release`, and the line's branch must exist — a security fix goes
   on a line in use, and `release` creates new lines. **Warnings, never
   refusals**: outside Tuesday 17:00 UTC onward, test files in the fix (the
-  team wants exploit-revealing tests after the advisory), and a HEAD that is
-  not its upstream in the fork (maybe not what was reviewed). Uncommitted
+  team wants exploit-revealing tests after the advisory), and a HEAD the fork
+  may not have reviewed: on no branch of it (asked of every remote-tracking
+  ref, because a branch made locally has no upstream — the case the first
+  version missed, found in a real dry run), or behind its branch there. Uncommitted
   tracked changes are refused, since the release is the commit. Terminal
   required, no `--yes`, and no `--yes` flag also keeps it out of the
   private-fork guard, which is the point: it is the one outward command meant
